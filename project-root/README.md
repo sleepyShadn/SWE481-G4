@@ -7,7 +7,8 @@ This project involves developing a full-stack web application that enables users
 - Shahad Almuhaisin - ID: 444200988
 - Roaa Alshahri - ID: 444200999
 - Mashael Albugami - ID: 442202218
-- Ghadi Alayed - ID: 442202651
+- Ghadi Alayed - ID: 442202651  
+
 
 ## Technical Stack:
 - Database: PostgreSQL
