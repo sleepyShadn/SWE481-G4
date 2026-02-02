@@ -1,16 +1,27 @@
-# Ignore Play! working directory #
-bin/
-/db
-.eclipse
-/lib/
-/logs/
-/modules
-/project/project
-/project/target
-/target
-tmp/
-test-result
-server.pid
-*.eml
-/dist/
-.cache
+# Ignoring VSCode related files
+.vscode/
+
+# ===== Backend: (Play Framework) =====
+backend/bin/
+backend/db/
+backend/lib/
+backend/logs/
+backend/tmp/
+backend/test-result/
+backend/server.pid
+backend/*.eml
+
+#  ===== Play build output  =====
+backend/target/
+backend/project/target/
+backend/project/project/
+
+# ===== Frontend: (Angular)=====
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/.cache/
+frontend/coverage/
+frontend/*.local
+
+
