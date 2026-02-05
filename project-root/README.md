@@ -12,4 +12,4 @@ This project involves developing a full-stack web application that enables users
 ## Technical Stack:
 - Database: PostgreSQL
 - Frontend: Angular 2+
-- Backend: Play Framework
+- Backend: Spring Boot
