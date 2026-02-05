@@ -21,20 +21,20 @@ frontend/node_modules/
 # ===== Editor =====
 .vscode/
 
-# ===== Backend: Play Framework =====
 backend/bin/
-backend/db/
-backend/lib/
 backend/logs/
-backend/tmp/
-backend/test-result/
-backend/server.pid
-backend/*.eml
-
-# Play / sbt build output
 backend/target/
-backend/project/target/
-backend/project/project/
+backend/out/
+backend/.gradle/
+backend/build/
+.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot specific
+backend/*.jar
+backend/*.war
+backend/*.zip
+backend/*.tar.gz
+backend/server.pid
 
 # ===== Frontend: Angular =====
 frontend/node_modules/
