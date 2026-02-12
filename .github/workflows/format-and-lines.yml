@@ -1,0 +1,66 @@
+name: Format & Line Checks
+
+on:
+  pull_request:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  format_lines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check line endings (LF), trailing spaces, EOF newline
+        run: |
+          python3 - << 'PY'
+          import pathlib, sys
+
+          # File types to check (add/remove if needed)
+          exts = {
+              ".ts",".tsx",".js",".jsx",".html",".css",".scss",".json",".md",
+              ".java",".kt",".yml",".yaml",".xml",".properties",".sql"
+          }
+
+          # Folders to ignore
+          ignore_dirs = {".git","node_modules","dist","build","target",".angular",".gradle",".idea",".vscode"}
+
+          issues = []
+
+          for p in pathlib.Path(".").rglob("*"):
+              if not p.is_file():
+                  continue
+              if any(part in ignore_dirs for part in p.parts):
+                  continue
+              if p.suffix.lower() not in exts:
+                  continue
+
+              data = p.read_bytes()
+              # Skip binary files
+              try:
+                  text = data.decode("utf-8")
+              except UnicodeDecodeError:
+                  continue
+
+              # 1) CRLF check
+              if "\r\n" in text:
+                  issues.append(f"{p}: contains CRLF (\\r\\n). Use LF only.")
+
+              # 2) trailing whitespace
+              for i, line in enumerate(text.splitlines(True), 1):
+                  stripped = line.rstrip("\n").rstrip("\r")
+                  if stripped.endswith((" ", "\t")):
+                      issues.append(f"{p}:{i}: trailing whitespace")
+                      break
+
+              # 3) newline at EOF
+              if text and not text.endswith("\n"):
+                  issues.append(f"{p}: missing newline at end of file")
+
+          if issues:
+              print("Format/line issues found:")
+              print("\n".join(issues[:300]))
+              sys.exit(1)
+
+          print("OK: line endings and whitespace look good.")
+          PY
