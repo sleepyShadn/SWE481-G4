@@ -1,0 +1,35 @@
+<div class="login">
+  <h2>Login</h2>
+
+  <p class="error" *ngIf="error">{{ error }}</p>
+
+  <form (ngSubmit)="submit()" #f="ngForm" novalidate>
+    <label for="email">Email</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      [(ngModel)]="email"
+      placeholder="admin@demo.com"
+      required
+      email
+      autocomplete="username"
+    />
+
+    <label for="password">Password</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      [(ngModel)]="password"
+      placeholder="admin123"
+      required
+      minlength="4"
+      autocomplete="current-password"
+    />
+
+    <button type="submit" [disabled]="f.invalid || loading">
+      {{ loading ? 'Logging in...' : 'Login' }}
+    </button>
+  </form>
+</div>
