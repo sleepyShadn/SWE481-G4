@@ -25,8 +25,6 @@ export class AuthService {
   private readonly TOKEN_KEY = 'accessToken';
   private readonly baseUrl = environment.apiBaseUrl;
 
-  
-
   constructor(private readonly http: HttpClient) {}
 
   login(req: LoginRequest) {
@@ -43,7 +41,6 @@ export class AuthService {
     return localStorage.getItem(this.TOKEN_KEY);
   }
 
- 
   isLoggedIn(): boolean {
     return !!this.getToken();
   }
