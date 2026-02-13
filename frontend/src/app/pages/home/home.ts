@@ -15,8 +15,8 @@ import { AuthService } from '../../services/auth.service';
 })
 export class HomeComponent implements OnInit {
   email = '';
-
   constructor(private auth: AuthService, private router: Router) {}
+
 
   ngOnInit() {
     this.auth.me().subscribe({
