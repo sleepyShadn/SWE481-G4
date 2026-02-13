@@ -25,6 +25,7 @@ This project involves developing a full-stack web application that enables users
   - `.env.example` — environment variables template 
 - `README.md`
 - `.gitignore`
+- `body.json`- contains dummy data For testing the connection between frontend and backend through login feature
 
 ---
 
