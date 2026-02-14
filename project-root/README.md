@@ -13,3 +13,7 @@ This project involves developing a full-stack web application that enables users
 - Database: PostgreSQL
 - Frontend: Angular 2+
 - Backend: Spring Boot
+
+## Setup instructions:
+-to run frontend, ng serve than access through http://localhost:4200/
+-to run backend, ./mvnw spring-boot:run than access through http://localhost:8080/

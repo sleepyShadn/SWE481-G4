@@ -29,7 +29,7 @@ backend/.gradle/
 backend/build/
 .mvn/wrapper/maven-wrapper.jar
 
-# Spring Boot specific
+# ===== Spring Boot specific =====
 backend/*.jar
 backend/*.war
 backend/*.zip
