@@ -1,4 +1,4 @@
-package com.example.demo.execption;
+package com.example.movie_web.execption;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
