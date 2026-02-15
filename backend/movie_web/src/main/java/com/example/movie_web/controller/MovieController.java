@@ -1,25 +1,24 @@
 package com.example.movie_web.controller;
-import java.util.List;
-import com.example.movie_web.model.Genre;
-import com.example.movie_web.model.Star;
-import com.example.movie_web.repository.GenreRepository;
-import com.example.movie_web.repository.RatingRepository;
-import com.example.movie_web.repository.StarRepository;
-import com.example.movie_web.service.MovieService;
 
-import com.example.movie_web.dto.MovieResponse;
-import com.example.movie_web.dto.GenreResponse;
-import com.example.movie_web.dto.PagedResponse;
+import java.util.List;
+import com.example.movie_web.service.MovieService;
+import com.example.movie_web.model.Movie;
+import com.example.movie_web.model.Genre;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.HashMap;
+import java.util.Map;
 
 
-// Movies: searching and sorting
-// POST  /api/movies/search    controller method: searchMovies
-// GET   /api/movies/genres**    controller method: getGenres
-// GET   /api/movies/by-genre/{genreId}  controller method: getMoviesByGenre
-// GET   /api/movies/title-characters**     controller method: getTitleCharacters
-// GET   /api/movies/by-title-char/{firstChar}  controller method: getMoviesByTitleChar
+// Movies: searching and sorting API endpoints:
+// GET  /api/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
+// GET  /api/movies/genres
+// GET  /api/movies/by-genre/{genreId}   ?page=...&pageSize=...
+// GET  /api/movies/title-characters
+// GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
+// GET  /api/movies/{id}
+
 
 @RestController
 @RequestMapping("/api/movies")
@@ -33,11 +32,12 @@ public class MovieController {
     }
 
     /**
-     * FIX 1: re-write it maybe-for a faster implementation, but more importantly to use @RequestParam instead of @PathVariable for search parameters.
-     * to match standard search patterns and your Angular Service call.
+     * Search parameters (title, year, director, star, sortBy, sortDirection, page, pageSize)
+     * passed as query parameters (e.g., /api/movies/search?title=Inception&year=2010) rather than path variables.
+     * which allows optional parameters without needing multiple endpoint definitions.
      */
-    @GetMapping("/search") 
-    public ResponseEntity<PagedResponse<MovieResponse>> searchMovies(
+        @GetMapping("/search")
+        public ResponseEntity<Map<String,Object>> searchMovies(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) String director,
@@ -47,47 +47,71 @@ public class MovieController {
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
-        PagedResponse<MovieResponse> result = movieService.searchMovies(
-                title, year, director, star, sortBy, sortDirection, page, pageSize
+        Page<Movie> result = movieService.searchMovies(
+            title, year, director, star, sortBy, sortDirection, page, pageSize
         );
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(toPagedResponse(result));
     }
 
+    /**
+     * parameters for /api/movies/genres are not needed.
+     *  since they return all genres.
+     */
     @GetMapping("/genres")
-    public ResponseEntity<List<GenreResponse>> getGenres() {
+    public ResponseEntity<List<Genre>> getGenres() {
         return ResponseEntity.ok(movieService.getGenres());
     }
 
+    /**
+     * genreId passed as path variable (e.g., /api/movies/by-genre/5) to specify which genre's movies to retrieve.
+     */
     @GetMapping("/by-genre/{genreId}")
-    public ResponseEntity<PagedResponse<MovieResponse>> getMoviesByGenre(
+    public ResponseEntity<Map<String,Object>> getMoviesByGenre(
             @PathVariable Integer genreId,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
-        return ResponseEntity.ok(movieService.getMoviesByGenre(genreId, page, pageSize));
+        Page<Movie> result = movieService.getMoviesByGenre(genreId, page, pageSize);
+        return ResponseEntity.ok(toPagedResponse(result));
     }
 
+    /**
+     * No parameters needed for /api/movies/title-characters.
+     * since it returns a list of unique first characters of movie titles.
+     */
     @GetMapping("/title-characters")
     public ResponseEntity<List<String>> getTitleCharacters() {
         return ResponseEntity.ok(movieService.getTitleCharacters());
     }
 
+    /**
+    * firstChar passed as path variable (e.g., /api/movies/by-title-char/A) to specify which character's movies to retrieve.
+    */
     @GetMapping("/by-title-char/{firstChar}")
-    public ResponseEntity<PagedResponse<MovieResponse>> getMoviesByTitleChar(
+    public ResponseEntity<Map<String,Object>> getMoviesByTitleChar(
             @PathVariable String firstChar,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
-        return ResponseEntity.ok(movieService.getMoviesByTitleChar(firstChar, page, pageSize));
+        Page<Movie> result = movieService.getMoviesByTitleChar(firstChar, page, pageSize);
+        return ResponseEntity.ok(toPagedResponse(result));
     }
 
     /**
-     * FIX 2: Changed @PathVariable from Integer to String.
-     * Your database uses VARCHAR(10) IDs (e.g., 'tt0123456').
+     * id passed as path variable (e.g., /api/movies/tt1375666) to specify which movie's details to retrieve.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<MovieResponse> getMovieById(@PathVariable String id) {
-        MovieResponse movie = movieService.getMovieById(id);
+    public ResponseEntity<Movie> getMovieById(@PathVariable String id) {
+        Movie movie = movieService.getMovieById(id);
         return ResponseEntity.ok(movie);
+    }
+    private Map<String,Object> toPagedResponse(Page<Movie> page) {
+        Map<String,Object> resp = new HashMap<>();
+        resp.put("content", page.getContent());
+        resp.put("pageNumber", page.getNumber());
+        resp.put("pageSize", page.getSize());
+        resp.put("totalElements", page.getTotalElements());
+        resp.put("totalPages", page.getTotalPages());
+        return resp;
     }
 }

@@ -8,12 +8,12 @@ export interface GenreResponse {
 }
 
 export interface StarResponse {
-  id: number;
+  id: string;
   name: string;
 }
 
 export interface MovieResponse {
-  id: number;
+  id: string;
   title: string;
   year: number;
   director: string;
@@ -66,8 +66,7 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.post<PagedResponse<MovieResponse>>('/api/movies/search', {}, { params });
-  }
+    return this.http.get<PagedResponse<MovieResponse>>('/api/movies/search', { params });  }
 
 
   getGenres(): Observable<GenreResponse[]> {
@@ -104,7 +103,7 @@ export class MovieService {
   }
 
  
-  getMovieById(id: number): Observable<MovieResponse> {
+  getMovieById(id: string): Observable<MovieResponse> {
     return this.http.get<MovieResponse>(`/api/movies/${id}`);
   }
 }

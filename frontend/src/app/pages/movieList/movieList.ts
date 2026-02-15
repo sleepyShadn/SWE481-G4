@@ -237,7 +237,7 @@ export class MovieListComponent implements OnInit {
   /**
    * Format stars as list
    */
-  getStarNames(stars: { id: number; name: string }[]): string {
+  getStarNames(stars: { id: string; name: string }[]): string {
     return stars.map(s => s.name).join(', ');
   }
 
