@@ -1,11 +1,9 @@
-package com.example.demo.model;
+package com.example.movie_web.model;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "stars")
@@ -14,12 +12,11 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class Star {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+    private String id; 
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = true)
-    private LocalDate birth;
+    @Column(name = "birthyear") 
+    private Integer birthYear;
 }

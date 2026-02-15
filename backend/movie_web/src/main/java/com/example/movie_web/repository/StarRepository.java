@@ -1,6 +1,6 @@
-package com.example.demo.repository;
+package com.example.movie_web.repository;
 
-import com.example.demo.model.Star;
+import com.example.movie_web.model.Star;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

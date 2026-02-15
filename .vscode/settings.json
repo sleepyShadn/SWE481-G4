@@ -1,5 +1,6 @@
 {
     "java.configuration.updateBuildConfiguration": "automatic",
     "java.compile.nullAnalysis.mode": "automatic",
-    "robotcode.disableExtension": true
+    "robotcode.disableExtension": true,
+    "java.configuration.runtimes": []
 }
