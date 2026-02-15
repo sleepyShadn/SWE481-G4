@@ -1,0 +1,8 @@
+<h2>Checkout</h2>
+
+<input type="text" placeholder="Movie ID" [(ngModel)]="movieId" />
+<input type="number" placeholder="Quantity" [(ngModel)]="quantity" />
+
+<button (click)="submit()">Checkout</button>
+
+<p *ngIf="response">{{ response | json }}</p>
