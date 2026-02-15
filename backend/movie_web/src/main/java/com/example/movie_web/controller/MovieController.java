@@ -5,6 +5,7 @@ import com.example.movie_web.service.MovieService;
 import com.example.movie_web.model.Movie;
 import com.example.movie_web.model.Genre;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
@@ -18,6 +19,8 @@ import java.util.Map;
 // GET  /api/movies/title-characters
 // GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
 // GET  /api/movies/{id}
+
+//HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND if a specific movie is not found by ID.
 
 
 @RestController
@@ -36,8 +39,8 @@ public class MovieController {
      * passed as query parameters (e.g., /api/movies/search?title=Inception&year=2010) rather than path variables.
      * which allows optional parameters without needing multiple endpoint definitions.
      */
-        @GetMapping("/search")
-        public ResponseEntity<Map<String,Object>> searchMovies(
+    @GetMapping("/search")
+    public ResponseEntity<Map<String,Object>> searchMovies(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) String director,
@@ -50,17 +53,41 @@ public class MovieController {
         Page<Movie> result = movieService.searchMovies(
             title, year, director, star, sortBy, sortDirection, page, pageSize
         );
+        // HTTP status: returning 200 OK
         return ResponseEntity.ok(toPagedResponse(result));
     }
 
+    /**payload for /search,/by-genre/{genreId},/by-title-char/{firstChar} endpoints example:
+     * 
+     * { "content": [ {
+     *   "id": "tt1375666",
+     *   "title": "Inception",
+     *   "year": 2010,
+     *   "director": "Christopher Nolan",
+     *   "rating": 8.8,
+     *   "genres": [{ "id": 1, "name": "Sci-Fi" }],
+     *   "stars": [{ "id": "nm0000138", "name": "Leonardo DiCaprio" }]},
+     *   "... (up to pageSize results)"],
+     *   "pageNumber": 0,
+     *   "pageSize": 10,
+     *   "totalElements": 450,
+     *   "totalPages": 45} *******************************************/   
+
     /**
      * parameters for /api/movies/genres are not needed.
-     *  since they return all genres.
+     * since they return all genres.
      */
     @GetMapping("/genres")
     public ResponseEntity<List<Genre>> getGenres() {
+        // HTTP status: returning 200 OK
         return ResponseEntity.ok(movieService.getGenres());
     }
+
+    /**
+     * payload for/genre endpoint example:
+     * [ { "id": 1, "name": "Sci-Fi" },
+     *   { "id": 2, "name": "Action" }]
+     **************************************/
 
     /**
      * genreId passed as path variable (e.g., /api/movies/by-genre/5) to specify which genre's movies to retrieve.
@@ -72,6 +99,7 @@ public class MovieController {
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
         Page<Movie> result = movieService.getMoviesByGenre(genreId, page, pageSize);
+        // HTTP status: returning 200 OK
         return ResponseEntity.ok(toPagedResponse(result));
     }
 
@@ -81,8 +109,13 @@ public class MovieController {
      */
     @GetMapping("/title-characters")
     public ResponseEntity<List<String>> getTitleCharacters() {
+        // HTTP status: returning 200 OK
         return ResponseEntity.ok(movieService.getTitleCharacters());
     }
+    /**
+     * payload for/title-characters endpoint example:
+     * [ "A", "B", "C", ... "Z" ]
+     *************************************************/
 
     /**
     * firstChar passed as path variable (e.g., /api/movies/by-title-char/A) to specify which character's movies to retrieve.
@@ -94,6 +127,7 @@ public class MovieController {
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
         Page<Movie> result = movieService.getMoviesByTitleChar(firstChar, page, pageSize);
+        // HTTP status: returning 200 OK
         return ResponseEntity.ok(toPagedResponse(result));
     }
 
@@ -103,8 +137,26 @@ public class MovieController {
     @GetMapping("/{id}")
     public ResponseEntity<Movie> getMovieById(@PathVariable String id) {
         Movie movie = movieService.getMovieById(id);
-        return ResponseEntity.ok(movie);
-    }
+        
+        if (movie == null) {
+            // HTTP status: return 404 NOT FOUND if movie doesn't exist
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        
+        // HTTP status: returning 200 OK
+        return ResponseEntity.ok(movie);}
+     /**
+     * payload for/{id} endpoint example:
+     * { "id": "tt1375666",
+     *   "title": "Inception",
+     *   "year": 2010,
+     *   "director": "Christopher Nolan",
+     *   "rating": 8.8,
+     *   "genres": [{ "id": 1, "name": "Sci-Fi" }],
+     *   "stars": [{ "id": "nm0000138", "name": "Leonardo DiCaprio" }]}
+     *****************************************************************/       
+
+     //adapter method to convert Page<Movie> to a Map<String,Object> with pagination metadata (replaces the need fro dto *for now*)
     private Map<String,Object> toPagedResponse(Page<Movie> page) {
         Map<String,Object> resp = new HashMap<>();
         resp.put("content", page.getContent());
