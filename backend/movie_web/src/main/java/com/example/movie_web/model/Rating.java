@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 @Entity
 @Table(name = "ratings")
-@Data
+@Data //will generate getters, setters, toString, equals, and hashCode methods
 public class Rating {
     @Id
     @Column(name = "movieid")

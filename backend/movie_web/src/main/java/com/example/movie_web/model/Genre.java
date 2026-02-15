@@ -5,7 +5,7 @@ import lombok.Data;
 
 @Entity
 @Table(name = "genres")
-@Data
+@Data //will generate getters, setters, toString, equals, and hashCode methods
 public class Genre {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

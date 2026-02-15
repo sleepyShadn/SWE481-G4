@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "movies")
-@Data
+@Data //will generate getters, setters, toString, equals, and hashCode methods
 @NoArgsConstructor
 @AllArgsConstructor
 public class Movie {
