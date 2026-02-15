@@ -53,7 +53,7 @@ export class MovieService {
     sortBy: string = 'title',
     sortDirection: string = 'asc',
     page: number = 0,
-    pageSize: number = 10
+    pageSize: number = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
 
@@ -66,8 +66,8 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>('/api/movies/search', { params });  }
-
+    return this.http.get<PagedResponse<MovieResponse>>('/api/movies/search', { params });
+  }
 
   getGenres(): Observable<GenreResponse[]> {
     return this.http.get<GenreResponse[]>('/api/movies/genres');
@@ -76,33 +76,35 @@ export class MovieService {
   getMoviesByGenre(
     genreId: number,
     page: number = 0,
-    pageSize: number = 10
+    pageSize: number = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(`/api/movies/by-genre/${genreId}`, { params });
+    return this.http.get<PagedResponse<MovieResponse>>(`/api/movies/by-genre/${genreId}`, {
+      params,
+    });
   }
 
   getTitleCharacters(): Observable<string[]> {
     return this.http.get<string[]>('/api/movies/title-characters');
   }
 
- 
   getMoviesByTitleChar(
     firstChar: string,
     page: number = 0,
-    pageSize: number = 10
+    pageSize: number = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(`/api/movies/by-title-char/${firstChar}`, { params });
+    return this.http.get<PagedResponse<MovieResponse>>(`/api/movies/by-title-char/${firstChar}`, {
+      params,
+    });
   }
 
- 
   getMovieById(id: string): Observable<MovieResponse> {
     return this.http.get<MovieResponse>(`/api/movies/${id}`);
   }

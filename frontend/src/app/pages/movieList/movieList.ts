@@ -2,14 +2,19 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { MovieService, MovieResponse, GenreResponse, PagedResponse } from '../../services/movie.service';
+import {
+  MovieService,
+  MovieResponse,
+  GenreResponse,
+  PagedResponse,
+} from '../../services/movie.service';
 
 @Component({
   selector: 'app-movie-list',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './movieList.html',
-  styleUrls: ['./movieList.scss']
+  styleUrls: ['./movieList.scss'],
 })
 export class MovieListComponent implements OnInit {
   // Search filters
@@ -68,7 +73,7 @@ export class MovieListComponent implements OnInit {
         this.sortBy,
         this.sortDirection,
         this.currentPage,
-        this.pageSize
+        this.pageSize,
       )
       .subscribe({
         next: (response: PagedResponse<MovieResponse>) => {
@@ -80,7 +85,7 @@ export class MovieListComponent implements OnInit {
         error: () => {
           this.error = 'Failed to load movies';
           this.loading = false;
-        }
+        },
       });
   }
 
@@ -108,7 +113,7 @@ export class MovieListComponent implements OnInit {
       },
       error: () => {
         this.error = 'Failed to load genres';
-      }
+      },
     });
   }
 
@@ -122,10 +127,45 @@ export class MovieListComponent implements OnInit {
       },
       error: () => {
         // Fallback to static list if API fails
-        this.titleCharacters = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-          'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
-          'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
-      }
+        this.titleCharacters = [
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+          '7',
+          '8',
+          '9',
+          'A',
+          'B',
+          'C',
+          'D',
+          'E',
+          'F',
+          'G',
+          'H',
+          'I',
+          'J',
+          'K',
+          'L',
+          'M',
+          'N',
+          'O',
+          'P',
+          'Q',
+          'R',
+          'S',
+          'T',
+          'U',
+          'V',
+          'W',
+          'X',
+          'Y',
+          'Z',
+        ];
+      },
     });
   }
 
@@ -149,7 +189,7 @@ export class MovieListComponent implements OnInit {
       error: () => {
         this.error = 'Failed to load movies by genre';
         this.loading = false;
-      }
+      },
     });
   }
 
@@ -173,7 +213,7 @@ export class MovieListComponent implements OnInit {
       error: () => {
         this.error = 'Failed to load movies by title character';
         this.loading = false;
-      }
+      },
     });
   }
 
@@ -231,14 +271,14 @@ export class MovieListComponent implements OnInit {
    *  genres list with links
    */
   getGenreNames(genres: GenreResponse[]): string {
-    return genres.map(g => g.name).join(', ');
+    return genres.map((g) => g.name).join(', ');
   }
 
   /**
    * Format stars as list
    */
   getStarNames(stars: { id: string; name: string }[]): string {
-    return stars.map(s => s.name).join(', ');
+    return stars.map((s) => s.name).join(', ');
   }
 
   /**
