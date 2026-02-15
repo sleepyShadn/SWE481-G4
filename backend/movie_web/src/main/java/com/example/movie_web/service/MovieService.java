@@ -25,11 +25,12 @@ public class MovieService {
     @PersistenceContext
     private EntityManager em;
 
-// GET  /api/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
+// GET  /api/movies/search     ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
 // Case Insensitivity, Partial Matches, Sorting, Pagination
     public Page<Movie> searchMovies(String title, Integer year, String director, String star,
                                     String sortBy, String sortDirection, Integer page, Integer pageSize) {
-        String base = "SELECT DISTINCT m FROM Movie m LEFT JOIN m.stars s WHERE 1=1 ";
+        // JOIN FETCH to prevent N+1 queries
+        String base = "SELECT DISTINCT m FROM Movie m LEFT JOIN FETCH m.stars s LEFT JOIN FETCH m.genres g WHERE 1=1 ";
         String countBase = "SELECT COUNT(DISTINCT m.id) FROM Movie m LEFT JOIN m.stars s WHERE 1=1 ";
         StringBuilder where = new StringBuilder();
 
@@ -38,11 +39,13 @@ public class MovieService {
         if (director != null && !director.isEmpty()) where.append(" AND LOWER(m.director) LIKE LOWER(CONCAT('%', :director, '%'))");
         if (star != null && !star.isEmpty()) where.append(" AND LOWER(s.name) LIKE LOWER(CONCAT('%', :star, '%'))");
 
+        // Sort Validation (White Listing)
+        List<String> allowedSortFields = List.of("title", "year", "rating");
+        String finalSortBy = allowedSortFields.contains(sortBy) ? sortBy : "title";
+
         String order = "";
         Sort.Direction dir = "desc".equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
-        if (sortBy != null && !sortBy.isEmpty()) {
-            order = " ORDER BY m." + sortBy + (dir.isDescending() ? " DESC" : " ASC");
-        }
+        order = " ORDER BY m." + finalSortBy + (dir.isDescending() ? " DESC" : " ASC");
 
         TypedQuery<Movie> query = em.createQuery(base + where.toString() + order, Movie.class);
         TypedQuery<Long> countQuery = em.createQuery(countBase + where.toString(), Long.class);
@@ -52,39 +55,42 @@ public class MovieService {
         if (director != null && !director.isEmpty()) { query.setParameter("director", director); countQuery.setParameter("director", director); }
         if (star != null && !star.isEmpty()) { query.setParameter("star", star); countQuery.setParameter("star", star); }
 
-        int pg = Math.max(0, page);
-        int sz = Math.max(1, pageSize);
+        int pg = Math.max(0, (page == null ? 0 : page));
+        int sz = Math.max(1, (pageSize == null ? 10 : pageSize));
         query.setFirstResult(pg * sz);
         query.setMaxResults(sz);
 
         List<Movie> results = query.getResultList();
         Long total = countQuery.getSingleResult();
 
-        Pageable pageable = PageRequest.of(pg, sz, dir, sortBy == null ? "title" : sortBy);
+        Pageable pageable = PageRequest.of(pg, sz, dir, finalSortBy);
         return new PageImpl<>(results, pageable, total == null ? 0 : total);
     }
 
 // GET  /api/movies/genres
 // Return list of all genres
     public List<Genre> getGenres() {
-        TypedQuery<Genre> q = em.createQuery("SELECT g FROM Genre g", Genre.class);
+        TypedQuery<Genre> q = em.createQuery("SELECT g FROM Genre g ORDER BY g.name ASC", Genre.class);
         return q.getResultList();
     }
 
 // GET  /api/movies/by-genre/{genreId}   ?page=...&pageSize=...
 // Return movies that belong to a specific genre, with pagination (based on user choice)
     public Page<Movie> getMoviesByGenre(Integer genreId, Integer page, Integer pageSize) {
-        String base = "SELECT m FROM Movie m JOIN m.genres g WHERE g.id = :genreId";
+        // FETCH and ORDER BY for stable pagination
+        String base = "SELECT m FROM Movie m JOIN FETCH m.genres g2 JOIN FETCH m.stars s WHERE EXISTS (SELECT 1 FROM m.genres g WHERE g.id = :genreId) ORDER BY m.title ASC";
         String countBase = "SELECT COUNT(m) FROM Movie m JOIN m.genres g WHERE g.id = :genreId";
+        
         TypedQuery<Movie> query = em.createQuery(base, Movie.class);
         TypedQuery<Long> countQuery = em.createQuery(countBase, Long.class);
         query.setParameter("genreId", genreId);
         countQuery.setParameter("genreId", genreId);
 
-        int pg = Math.max(0, page);
-        int sz = Math.max(1, pageSize);
+        int pg = Math.max(0, (page == null ? 0 : page));
+        int sz = Math.max(1, (pageSize == null ? 10 : pageSize));
         query.setFirstResult(pg * sz);
         query.setMaxResults(sz);
+        
         List<Movie> results = query.getResultList();
         Long total = countQuery.getSingleResult();
         Pageable pageable = PageRequest.of(pg, sz);
@@ -106,17 +112,20 @@ public class MovieService {
 // GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
 // Return movies whose titles start with a specific character, with pagination (based on user choice)
     public Page<Movie> getMoviesByTitleChar(String firstChar, Integer page, Integer pageSize) {
-        String base = "SELECT m FROM Movie m WHERE UPPER(SUBSTRING(m.title,1,1)) = UPPER(:firstChar)";
+        // IMPROVEMENT: Added FETCH and ORDER BY for stable pagination
+        String base = "SELECT m FROM Movie m LEFT JOIN FETCH m.stars LEFT JOIN FETCH m.genres WHERE UPPER(SUBSTRING(m.title,1,1)) = UPPER(:firstChar) ORDER BY m.title ASC";
         String countBase = "SELECT COUNT(m) FROM Movie m WHERE UPPER(SUBSTRING(m.title,1,1)) = UPPER(:firstChar)";
+        
         TypedQuery<Movie> query = em.createQuery(base, Movie.class);
         TypedQuery<Long> countQuery = em.createQuery(countBase, Long.class);
         query.setParameter("firstChar", firstChar);
         countQuery.setParameter("firstChar", firstChar);
 
-        int pg = Math.max(0, page);
-        int sz = Math.max(1, pageSize);
+        int pg = Math.max(0, (page == null ? 0 : page));
+        int sz = Math.max(1, (pageSize == null ? 10 : pageSize));
         query.setFirstResult(pg * sz);
         query.setMaxResults(sz);
+        
         List<Movie> results = query.getResultList();
         Long total = countQuery.getSingleResult();
         Pageable pageable = PageRequest.of(pg, sz);
