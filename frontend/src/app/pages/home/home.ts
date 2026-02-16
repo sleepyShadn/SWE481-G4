@@ -17,8 +17,8 @@ export class HomeComponent implements OnInit {
   email = '';
 
   constructor(
-    private auth: AuthService,
-    private router: Router,
+   private readonly auth: AuthService,
+  private readonly router: Router
   ) {}
 
   ngOnInit() {
