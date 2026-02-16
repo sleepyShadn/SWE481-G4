@@ -18,7 +18,7 @@ export interface CheckoutRequestPayload {
 /** What the backend returns for POST /api/checkout (mock CheckoutSummary) */
 export interface CheckoutSummaryResponse {
   message: string;
-  saleDate: string;     // LocalDate serialized as "YYYY-MM-DD"
+  saleDate: string; // LocalDate serialized as "YYYY-MM-DD"
   customerId: number;
   saleIds: number[];
 }
@@ -28,7 +28,7 @@ export interface SaleResponse {
   id: number;
   customerId: number;
   movieId: string;
-  saleDate: string;     // "YYYY-MM-DD"
+  saleDate: string; // "YYYY-MM-DD"
 }
 
 /** Generic error shape you return in backend: { message: "..." } */
@@ -50,11 +50,9 @@ export class CheckoutService {
 
   /** Demo cart add -> stores SHOPPING_CART in session */
   addToCart(payload: AddToCartPayload): Observable<AddToCartResponse | ApiMessage> {
-    return this.http.post<AddToCartResponse | ApiMessage>(
-      `${this.base}/api/cart/add`,
-      payload,
-      { withCredentials: true },
-    );
+    return this.http.post<AddToCartResponse | ApiMessage>(`${this.base}/api/cart/add`, payload, {
+      withCredentials: true,
+    });
   }
 
   /** Checkout -> reads cart from session, validates card (mock), generates sales */
