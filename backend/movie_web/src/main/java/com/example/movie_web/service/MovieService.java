@@ -105,15 +105,4 @@ public class MovieService {
         Pageable pageable = PageRequest.of(pg, sz);
         return new PageImpl<>(results, pageable, 1);
     }
-
-// USED IN: GET  /api/movies/{id}
-// LOGIC: Return detailed information about a specific movie, including its genres and stars
-    public Movie getMovieById(String id) {
-        Movie m = new Movie();
-        m.setId(id);
-        m.setTitle("Mock Detail Movie");
-        m.setDirector("Mock Director");
-        m.setYear(2024);
-        return m;
-    }
 }

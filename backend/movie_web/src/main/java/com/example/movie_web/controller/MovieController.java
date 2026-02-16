@@ -11,21 +11,19 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
 
-
-// Movies: searching and sorting API endpoints:
-// GET  /api/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
-// GET  /api/movies/genres
-// GET  /api/movies/by-genre/{genreId}   ?page=...&pageSize=...
-// GET  /api/movies/title-characters
-// GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
-// GET  /api/movies/{id}
-
-// HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND.
-
+/** Movies: searching and sorting API endpoints:
+ * GET  /api/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
+ * GET  /api/movies/genres
+ * GET  /api/movies/by-genre/{genreId}   ?page=...&pageSize=...
+ * GET  /api/movies/title-characters
+ * GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
+ * 
+ * HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND.
+ */
 
 @RestController
 @RequestMapping("/api/movies")
-@CrossOrigin(origins = "http://localhost:4200")
+// CORS is handled globally in WebConfig.java.
 public class MovieController {
 
     private final MovieService movieService;
@@ -53,25 +51,29 @@ public class MovieController {
         Page<Movie> result = movieService.searchMovies(
             title, year, director, star, sortBy, sortDirection, page, pageSize
         );
+
+        if (result.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         // HTTP status: returning 200 OK
         return ResponseEntity.ok(toPagedResponse(result));
     }
 
     /**payload for /search,/by-genre/{genreId},/by-title-char/{firstChar} endpoints example:
-     * 
-     * { "content": [ {
-     *   "id": "tt1375666",
-     *   "title": "Inception",
-     *   "year": 2010,
-     *   "director": "Christopher Nolan",
-     *   "rating": 8.8,
-     *   "genres": [{ "id": 1, "name": "Sci-Fi" }],
-     *   "stars": [{ "id": "nm0000138", "name": "Leonardo DiCaprio" }]},
-     *   "... (up to pageSize results)"],
-     *   "pageNumber": 0,
-     *   "pageSize": 10,
-     *   "totalElements": 450,
-     *   "totalPages": 45} *******************************************/   
+     * * { "content": [ {
+     * "id": "tt1375666",
+     * "title": "Inception",
+     * "year": 2010,
+     * "director": "Christopher Nolan",
+     * "rating": 8.8,
+     * "genres": [{ "id": 1, "name": "Sci-Fi" }],
+     * "stars": [{ "id": "nm0000138", "name": "Leonardo DiCaprio" }]},
+     * "... (up to pageSize results)"],
+     * "pageNumber": 0,
+     * "pageSize": 10,
+     * "totalElements": 450,
+     * "totalPages": 45} *******************************************/   
 
     /**
      * parameters for /api/movies/genres are not needed.
@@ -79,14 +81,21 @@ public class MovieController {
      */
     @GetMapping("/genres")
     public ResponseEntity<List<Genre>> getGenres() {
+
+        List<Genre> genres = movieService.getGenres();
+
+        if (genres.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         // HTTP status: returning 200 OK
-        return ResponseEntity.ok(movieService.getGenres());
+        return ResponseEntity.ok(genres);
     }
 
     /**
      * payload for/genre endpoint example:
      * [ { "id": 1, "name": "Sci-Fi" },
-     *   { "id": 2, "name": "Action" }]
+     * { "id": 2, "name": "Action" }]
      **************************************/
 
     /**
@@ -99,6 +108,11 @@ public class MovieController {
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
         Page<Movie> result = movieService.getMoviesByGenre(genreId, page, pageSize);
+
+        if (result.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         // HTTP status: returning 200 OK
         return ResponseEntity.ok(toPagedResponse(result));
     }
@@ -109,9 +123,17 @@ public class MovieController {
      */
     @GetMapping("/title-characters")
     public ResponseEntity<List<String>> getTitleCharacters() {
+
+        List<String> characters = movieService.getTitleCharacters();
+
+        if (characters.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         // HTTP status: returning 200 OK
-        return ResponseEntity.ok(movieService.getTitleCharacters());
+        return ResponseEntity.ok(characters);
     }
+
     /**
      * payload for/title-characters endpoint example:
      * [ "A", "B", "C", ... "Z" ]
@@ -127,34 +149,14 @@ public class MovieController {
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
         Page<Movie> result = movieService.getMoviesByTitleChar(firstChar, page, pageSize);
+
+        if (result.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         // HTTP status: returning 200 OK
         return ResponseEntity.ok(toPagedResponse(result));
     }
-
-    /**
-     * id passed as path variable (e.g., /api/movies/tt1375666) to specify which movie's details to retrieve.
-     */
-    @GetMapping("/{id}")
-    public ResponseEntity<Movie> getMovieById(@PathVariable String id) {
-        Movie movie = movieService.getMovieById(id);
-        
-        if (movie == null) {
-            // HTTP status: return 404 NOT FOUND if movie doesn't exist
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        
-        // HTTP status: returning 200 OK
-        return ResponseEntity.ok(movie);}
-     /**
-     * payload for/{id} endpoint example:
-     * { "id": "tt1375666",
-     *   "title": "Inception",
-     *   "year": 2010,
-     *   "director": "Christopher Nolan",
-     *   "rating": 8.8,
-     *   "genres": [{ "id": 1, "name": "Sci-Fi" }],
-     *   "stars": [{ "id": "nm0000138", "name": "Leonardo DiCaprio" }]}
-     *****************************************************************/       
 
      //adapter method to convert Page<Movie> to a Map<String,Object> with pagination metadata (replaces the need fro dto *for now*)
     private Map<String,Object> toPagedResponse(Page<Movie> page) {
