@@ -1,10 +1,14 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './services/auth.guard';
-import { HomeComponent } from './pages/home/home';
-import { LoginComponent } from './pages/login/login';
+import { SingleMovie } from './pages/single-movie/single-movie';
+import { SingleStar } from './pages/single-star/single-star';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
-  { path: 'home', component: HomeComponent, canActivate: [authGuard] },
-  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: 'movies/:id', component: SingleMovie },
+  { path: 'stars/:id', component: SingleStar },
+
+  
+  { path: '', redirectTo: 'movies/tt0111161', pathMatch: 'full' },
+
+  
+  { path: '**', redirectTo: 'movies/tt0111161' }
 ];
