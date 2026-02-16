@@ -1,0 +1,17 @@
+<h2>Checkout</h2>
+
+<div style="margin-bottom: 10px">
+  <input type="text" placeholder="Movie ID (demo)" [(ngModel)]="movieId" />
+  <input type="number" placeholder="Quantity" [(ngModel)]="quantity" />
+  <button (click)="addToCartDemo()">Add To Cart (demo)</button>
+</div>
+
+<div style="margin-bottom: 10px">
+  <input type="text" placeholder="First Name" [(ngModel)]="firstName" />
+  <input type="text" placeholder="Last Name" [(ngModel)]="lastName" />
+  <input type="text" placeholder="Card Number" [(ngModel)]="cardNumber" />
+  <input type="date" placeholder="Expiration Date" [(ngModel)]="expirationDate" />
+  <button (click)="submit()">Checkout</button>
+</div>
+
+<pre *ngIf="response">{{ response | json }}</pre>
