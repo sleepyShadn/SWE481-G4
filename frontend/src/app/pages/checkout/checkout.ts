@@ -13,7 +13,7 @@ import { HttpClient } from '@angular/common/http';
 export class Checkout {
   movieId = '';
   quantity = 1;
-  response: any;
+  response: unknown;
 
   constructor(private http: HttpClient) {}
 
