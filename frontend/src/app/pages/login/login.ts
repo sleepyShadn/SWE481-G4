@@ -1,28 +1,25 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './login.html',
-  styleUrls: ['./login.scss'],
+  styleUrls: ['./login.scss']
 })
 export class LoginComponent {
   email = '';
   password = '';
   error = '';
+  loading = false;
 
-  constructor(
-    private auth: AuthService,
-    private router: Router,
-  ) {}
+  constructor(private auth: AuthService, private router: Router) {}
 
   submit() {
-    if (this.loading) return;
     this.error = '';
     this.loading = true;
 
@@ -31,11 +28,10 @@ export class LoginComponent {
         this.loading = false;
         this.router.navigate(['/home']);
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
-        this.error = 'Invalid credentials';
-      },
+        this.error = err?.error?.message || 'Login failed';
+      }
     });
   }
-  loading = false;
 }

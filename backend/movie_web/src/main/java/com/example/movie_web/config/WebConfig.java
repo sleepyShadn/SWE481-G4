@@ -13,8 +13,6 @@ private String allowedOrigin;
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigin)
                 .allowedMethods("GET","POST","PUT","DELETE","OPTIONS")
-                .allowedHeaders("*")
-                .exposedHeaders("Authorization")
-                .allowCredentials(false);
+                .allowedHeaders("*");
     }
 }
