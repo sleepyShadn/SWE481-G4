@@ -21,6 +21,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+// static mock data for now
+// will implement actual database queries after phase3
+
 @Service //performs the business logic
 @Transactional(readOnly = true)
 public class MovieService {

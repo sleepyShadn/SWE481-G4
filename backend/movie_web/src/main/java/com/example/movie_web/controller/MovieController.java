@@ -20,7 +20,7 @@ import java.util.Map;
 // GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
 // GET  /api/movies/{id}
 
-//HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND if a specific movie is not found by ID.
+// HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND.
 
 
 @RestController
