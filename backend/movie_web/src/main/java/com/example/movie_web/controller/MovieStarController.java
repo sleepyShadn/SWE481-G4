@@ -1,100 +1,111 @@
 package com.example.movie_web.controller;
 
-import com.example.movie_web.model.MovieDetails;
-import com.example.movie_web.model.StarDetails;
-import com.example.movie_web.service.MovieStarService;
-
+import com.example.movie_web.model.CheckoutRequest;
+import com.example.movie_web.service.CheckoutService;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-
 /**
- * Movie & Star lookup endpoints for the frontend.
+ * Checkout endpoints for the frontend.
  *
- * Base path: /api
+ * Base path: /api/checkout
  *
  * Purpose:
- * - Provide read-only endpoints to fetch detailed Movie and Star information
- * 
+ * - Finalize the current user's shopping cart (stored in the current HTTP session).
+ * - Create a sale/transaction record through the service layer and return confirmation data.
+ *
  * Endpoints:
- * - GET /movies/{movieId}: returns a single movie details (title, year, director, genres, stars, rating).
- * - GET /stars/{starId}: returns a single star details (name, birthYear, movies acted in).
+ * - POST /api/checkout
+ *     Processes checkout using payment details + the current session cart.
+ *
+ * - GET /api/checkout/confirmation/{saleId}
+ *     Returns a checkout confirmation view/model for a specific sale ID.
  *
  * Notes:
- * - These endpoints are read-only.
- * - If the service cannot find the entity, the controller returns 404 with a small JSON message.
+ * - Shopping cart is stored in the current login/session (HttpSession), not in the database.
+ * - If the session is missing/expired or the cart is empty, the service should return a 400/404-style response.
+ * - Payment info should be validated via @Valid (CheckoutRequest constraints).
+ * - This controller delegates business logic and response formatting to CheckoutService.
  */
-
 @RestController
-@RequestMapping("/api")
-public class MovieStarController {
+@RequestMapping("/api/checkout")
+ class CheckoutController {
 
-    private final MovieStarService movieStarService;
+    private final CheckoutService checkoutService;
 
-    public MovieStarController(MovieStarService movieStarService) {
-        this.movieStarService = movieStarService;
+    public CheckoutController(CheckoutService checkoutService) {
+        this.checkoutService = checkoutService;
     }
 
     /**
-     * Get a single movie by its IMDb-like movie ID.
+     * Processes a checkout request for the current session cart.
      *
      * Request:
-     *  GET /api/movies/{movieId}
+     *  POST /api/checkout
      *
-     * Path Variables:
-     *  - movieId: IMDb movie id (example: tt0111161)
+     * Body (JSON):
+     *  CheckoutRequest (validated) - typically includes:
+     *   - firstName
+     *   - lastName
+     *   - cardNumber
+     *   - expiration
+     *   - securityCode
+     *   - (any other required payment fields)
      *
-     * Success Response (200 OK):
-     *  Returns a MovieDetails JSON. Example fields may include:
-     *   - id
-     *   - title
-     *   - year
-     *   - director
-     *   - genres (list)
-     *   - stars (list)
-     *   - rating
+     * Session:
+     *  Uses HttpSession to read the shopping cart for the currently logged-in session.
      *
-     * Error Response:
-     *  - 404 Not Found:
-     *    { "message": "Movie not found" }
+     * Success Response:
+     *  - 200 OK (or 201 Created): returns checkout result (often includes saleId + summary).
      *
+     * Error Responses (typical):
+     *  - 400 Bad Request: invalid payment fields OR cart is empty OR required session data missing.
+     *  - 401/403: user not allowed to checkout (depends on your security rules).
+     *  - 500 Internal Server Error: unexpected failure during checkout processing.
+     *
+     * Notes:
+     * - The service method returns ResponseEntity<?> to centralize status codes and body structure.
      */
+    @PostMapping
+    public ResponseEntity<?> processCheckout(@Valid @RequestBody CheckoutRequest req,
+                                            HttpSession session) {
 
-    @GetMapping("/movies/{movieId}")
-    public ResponseEntity<?> getMovieById(@PathVariable String movieId) {
-        return movieStarService.getMovieById(movieId)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Movie not found")));
+        // Example behavior:
+        // - 200 OK + confirmation payload if checkout succeeds
+        // - 400 if cart empty / session missing / validation business rule fails
+        return checkoutService.processCheckout(req, session);
     }
 
- /**
-     * Get a single star by its IMDb-like star ID.
+    /**
+     * Returns confirmation details for a completed checkout (sale).
      *
      * Request:
-     *  GET /api/stars/{starId}
+     *  GET /api/checkout/confirmation/{saleId}
      *
      * Path Variables:
-     *  - starId: IMDb star id (example: nm0000151)
+     *  - saleId: Integer identifier of the created sale/transaction (example: 101)
      *
-     * Success Response (200 OK):
-     *  Returns a StarDetails JSON. Example fields may include:
-     *   - id
-     *   - name
-     *   - birthYear
-     *   - movies (list of movie summaries/details the star acted in)
+     * Success Response:
+     *  - 200 OK: returns confirmation data (e.g., saleId, purchased items, totals, timestamp).
      *
-     * Error Response:
-     *  - 404 Not Found:
-     *    { "message": "Star not found" }
+     * Error Responses (typical):
+     *  - 404 Not Found: saleId does not exist or is not accessible.
+     *  - 401/403: user not allowed to view this confirmation (depends on your security rules).
      *
+     * Notes:
+     * - If you want to restrict confirmations to the same session/user that created the sale,
+     *   enforce that in CheckoutService.
      */
+    @GetMapping("/confirmation/{saleId}")
+    public ResponseEntity<?> getConfirmation(@PathVariable Integer saleId) {
 
-    @GetMapping("/stars/{starId}")
-    public ResponseEntity<?> getStarById(@PathVariable String starId) {
-        return movieStarService.getStarById(starId)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Star not found")));
+        // Example behavior:
+        // - 200 OK + confirmation payload if sale exists
+        // - 404 if not found
+        return checkoutService.getConfirmation(saleId);
     }
 }
