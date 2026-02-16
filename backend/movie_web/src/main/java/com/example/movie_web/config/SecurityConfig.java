@@ -69,22 +69,22 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // Define which routes are public vs protected
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login").permitAll()
-                        .requestMatchers("/api/auth/logout").permitAll()
+               .authorizeHttpRequests(auth -> auth
+    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Added for development:
-                        // Allow access to actuator and Swagger endpoints without authentication
-                        .requestMatchers("/actuator/**").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+    .requestMatchers("/api/auth/login").permitAll()
+    .requestMatchers("/api/auth/logout").permitAll()
 
-                        // ADDED: allow Phase 2 mock endpoints (no auth)
-                        .requestMatchers(HttpMethod.GET, "/api/movies/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/stars/**").permitAll()
+    .requestMatchers("/actuator/**").permitAll()
+    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
 
-                        .anyRequest().authenticated()
-                )
+    .requestMatchers("/api/movies/**").permitAll()
+    .requestMatchers("/api/stars/**").permitAll()
+    .requestMatchers("/api/cart/**").permitAll()
+    .requestMatchers("/api/checkout/**").permitAll()
 
+    .anyRequest().authenticated()
+)
                 // Inject JWT filter into Spring Security pipeline
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 
@@ -116,8 +116,7 @@ public class SecurityConfig {
         // TODO: Restrict headers if we want stricter security.
         config.setAllowedHeaders(List.of("*"));
 
-        // JWT header-only -> no cookies required
-        config.setAllowCredentials(false);
+        config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

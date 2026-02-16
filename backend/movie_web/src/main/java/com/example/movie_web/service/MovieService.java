@@ -36,27 +36,39 @@ public class MovieService {
 // LOGIC: Return movies that match the search criteria, sorted and paginated according to user preferences.
     public Page<Movie> searchMovies(String title, Integer year, String director, String star,
                                     String sortBy, String sortDirection, Integer page, Integer pageSize) {
-        
+
         // Static Mock Data
         Movie m1 = new Movie();
         m1.setId("tt0111161");
         m1.setTitle("Mock: The Shawshank Redemption");
         m1.setYear(1994);
         m1.setDirector("Frank Darabont");
-       
-        Rating r = new Rating();
-r.setMovieId(m1.getId());
-r.setMovie(m1);
-r.setRating(9.3f);
-r.setNumVotes(1000);
 
-m1.setRating(r);
+        Genre g1 = new Genre();
+        g1.setId(2);
+        g1.setName("Drama (Mock)");
+
+        Star s1 = new Star();
+        s1.setId("nm0000209");
+        s1.setName("Tim Robbins (Mock)");
+
+        // If your Movie model uses different field names, adjust these setters
+        m1.setGenres(List.of(g1));
+        m1.setStars(List.of(s1));
+
+        Rating r = new Rating();
+        r.setMovieId(m1.getId());
+        r.setMovie(m1);
+        r.setRating(9.3f);
+        r.setNumVotes(1000);
+
+        m1.setRating(r);
 
         List<Movie> results = List.of(m1);
-        
+
         int pg = Math.max(0, (page == null ? 0 : page));
         int sz = Math.max(1, (pageSize == null ? 10 : pageSize));
-        
+
         Pageable pageable = PageRequest.of(pg, sz);
         return new PageImpl<>(results, pageable, 1);
     }
@@ -67,11 +79,11 @@ m1.setRating(r);
         Genre g1 = new Genre();
         g1.setId(1);
         g1.setName("Action (Mock)");
-        
+
         Genre g2 = new Genre();
         g2.setId(2);
         g2.setName("Drama (Mock)");
-        
+
         return List.of(g1, g2);
     }
 
@@ -82,11 +94,31 @@ m1.setRating(r);
         m1.setId("tt0137523");
         m1.setTitle("Mock Genre Result: Fight Club");
         m1.setYear(1999);
-        
+        m1.setDirector("David Fincher");
+
+        Genre g = new Genre();
+        g.setId(genreId != null ? genreId : 1);
+        g.setName("Action (Mock)");
+
+        Star s = new Star();
+        s.setId("nm0000093");
+        s.setName("Brad Pitt (Mock)");
+
+        m1.setGenres(List.of(g));
+        m1.setStars(List.of(s));
+
+        Rating r = new Rating();
+        r.setMovieId(m1.getId());
+        r.setMovie(m1);
+        r.setRating(8.8f);
+        r.setNumVotes(500);
+
+        m1.setRating(r);
+
         List<Movie> results = List.of(m1);
         int pg = Math.max(0, (page == null ? 0 : page));
         int sz = Math.max(1, (pageSize == null ? 10 : pageSize));
-        
+
         Pageable pageable = PageRequest.of(pg, sz);
         return new PageImpl<>(results, pageable, 1);
     }
@@ -104,6 +136,26 @@ m1.setRating(r);
         m1.setId("tt0068646");
         m1.setTitle(firstChar + ": Mock Character Movie");
         m1.setYear(1972);
+        m1.setDirector("Mock Director");
+
+        Genre g = new Genre();
+        g.setId(2);
+        g.setName("Drama (Mock)");
+
+        Star s = new Star();
+        s.setId("nm0000199");
+        s.setName("Al Pacino (Mock)");
+
+        m1.setGenres(List.of(g));
+        m1.setStars(List.of(s));
+
+        Rating r = new Rating();
+        r.setMovieId(m1.getId());
+        r.setMovie(m1);
+        r.setRating(9.2f);
+        r.setNumVotes(800);
+
+        m1.setRating(r);
 
         List<Movie> results = List.of(m1);
         int pg = Math.max(0, (page == null ? 0 : page));
@@ -112,4 +164,5 @@ m1.setRating(r);
         Pageable pageable = PageRequest.of(pg, sz);
         return new PageImpl<>(results, pageable, 1);
     }
+
 }

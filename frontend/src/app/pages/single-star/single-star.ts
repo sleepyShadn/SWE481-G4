@@ -15,7 +15,7 @@ export class SingleStar implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private movieApi: MovieApiService,
-    private cdr: ChangeDetectorRef, 
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -26,7 +26,7 @@ export class SingleStar implements OnInit {
         console.log('✅ Star data received:', data);
         this.star = data;
         console.log('✅ Star assigned to component');
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('❌ Error fetching star:', err);

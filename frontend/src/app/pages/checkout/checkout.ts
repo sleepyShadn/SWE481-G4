@@ -1,8 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../environments/environment';
+import { CheckoutService } from '../../services/checkout.service';
 
 @Component({
   selector: 'app-checkout',
@@ -12,26 +11,38 @@ import { environment } from '../../../environments/environment';
   styleUrl: './checkout.scss',
 })
 export class Checkout {
+  // demo cart inputs
   movieId = '';
   quantity = 1;
+
+  // checkout inputs
+  firstName = '';
+  lastName = '';
+  cardNumber = '';
+  expirationDate = ''; // YYYY-MM-DD
+
   response: unknown;
 
-  constructor(private http: HttpClient) {}
+  constructor(private checkoutSvc: CheckoutService) {}
+
+  addToCartDemo() {
+    this.checkoutSvc.addToCart({ movieId: this.movieId, quantity: this.quantity }).subscribe({
+      next: (res) => (this.response = res),
+      error: (err) => (this.response = err?.error ?? err ?? 'Error ❌'),
+    });
+  }
 
   submit() {
-    this.http
-      .post('http://localhost:8080/api/checkout', {
-        movieId: this.movieId,
-        quantity: this.quantity,
+    this.checkoutSvc
+      .checkout({
+        firstName: this.firstName,
+        lastName: this.lastName,
+        cardNumber: this.cardNumber,
+        expirationDate: this.expirationDate,
       })
       .subscribe({
-        next: (res) => {
-          this.response = res;
-        },
-        error: (err) => {
-          this.response = 'Error occurred ❌';
-          console.error(err);
-        },
+        next: (res) => (this.response = res),
+        error: (err) => (this.response = err?.error ?? err ?? 'Error ❌'),
       });
   }
 }

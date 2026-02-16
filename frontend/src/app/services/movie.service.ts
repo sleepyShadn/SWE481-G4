@@ -33,7 +33,6 @@ export interface PagedResponse<T> {
 
 @Injectable({ providedIn: 'root' })
 export class MovieService {
-
   private readonly apiUrl = environment.apiBaseUrl;
 
   constructor(private http: HttpClient) {}
@@ -63,11 +62,13 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(`${this.apiUrl}/api/search`, { params });
+    return this.http.get<PagedResponse<MovieResponse>>(`${this.apiUrl}/api/movies/search`, {
+      params,
+    });
   }
 
   getGenres(): Observable<GenreResponse[]> {
-    return this.http.get<GenreResponse[]>(`${this.apiUrl}/api/genres`);
+    return this.http.get<GenreResponse[]>(`${this.apiUrl}/api/movies/genres`);
   }
 
   getMoviesByGenre(
@@ -79,13 +80,16 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(`${this.apiUrl}/api/by-genre/${genreId}`, {
-      params,
-    });
+    return this.http.get<PagedResponse<MovieResponse>>(
+      `${this.apiUrl}/api/movies/by-genre/${genreId}`,
+      {
+        params,
+      },
+    );
   }
 
   getTitleCharacters(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.apiUrl}/api/title-characters`);
+    return this.http.get<string[]>(`${this.apiUrl}/api/movies/title-characters`);
   }
 
   getMoviesByTitleChar(
@@ -98,12 +102,12 @@ export class MovieService {
     params = params.set('pageSize', pageSize.toString());
 
     return this.http.get<PagedResponse<MovieResponse>>(
-      `${this.apiUrl}/api/by-title-char/${firstChar}`,
+      `${this.apiUrl}/api/movies/by-title-char/${firstChar}`,
       { params },
     );
   }
 
   getMovieById(id: string): Observable<MovieResponse> {
-    return this.http.get<MovieResponse>(`${this.apiUrl}/api/${id}`);
+    return this.http.get<MovieResponse>(`${this.apiUrl}/api/movies/${id}`);
   }
 }

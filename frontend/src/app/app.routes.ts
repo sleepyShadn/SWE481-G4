@@ -11,10 +11,9 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'home', component: HomeComponent, canActivate: [authGuard] },
   { path: '', redirectTo: 'home', pathMatch: 'full' },
-   { path: 'movies/:id', component: SingleMovie },
+  { path: 'movies/:id', component: SingleMovie },
   { path: 'stars/:id', component: SingleStar },
-    { path: 'movies', component: MovieListComponent}, // Movie list page requires authentication
+  { path: 'movies', component: MovieListComponent },
   { path: '', redirectTo: 'home', pathMatch: 'full' }, // Default route redirects to home
-  { path: '**', redirectTo: 'movies/tt0111161' },
-    { path: 'checkout', component: Checkout },
+  { path: 'checkout', component: Checkout },
 ];

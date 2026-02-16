@@ -1,4 +1,4 @@
-package com.example.movie_web.models;
+package com.example.movie_web.model;
 
 import java.time.LocalDate;
 
