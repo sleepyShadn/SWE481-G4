@@ -50,10 +50,10 @@ export class MovieService {
     year?: number,
     director?: string,
     star?: string,
-    sortBy: string = 'title',
-    sortDirection: string = 'asc',
-    page: number = 0,
-    pageSize: number = 10,
+    sortBy = 'title',
+    sortDirection = 'asc',
+    page = 0,
+    pageSize = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
 
@@ -75,8 +75,8 @@ export class MovieService {
 
   getMoviesByGenre(
     genreId: number,
-    page: number = 0,
-    pageSize: number = 10,
+    page = 0,
+    pageSize = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
     params = params.set('page', page.toString());
@@ -93,8 +93,8 @@ export class MovieService {
 
   getMoviesByTitleChar(
     firstChar: string,
-    page: number = 0,
-    pageSize: number = 10,
+    page = 0,
+    pageSize = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
     params = params.set('page', page.toString());
