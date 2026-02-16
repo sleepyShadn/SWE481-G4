@@ -53,7 +53,7 @@ export class MovieService {
     if (title) params = params.set('title', title);
     if (director) params = params.set('director', director);
     if (star) params = params.set('star', star);
-    
+
     if (year !== undefined && year !== null) {
       params = params.set('year', year.toString());
     }
@@ -79,10 +79,9 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(
-      `${this.apiUrl}/by-genre/${genreId}`, 
-      { params }
-    );
+    return this.http.get<PagedResponse<MovieResponse>>(`${this.apiUrl}/by-genre/${genreId}`, {
+      params,
+    });
   }
 
   getTitleCharacters(): Observable<string[]> {
@@ -99,8 +98,8 @@ export class MovieService {
     params = params.set('pageSize', pageSize.toString());
 
     return this.http.get<PagedResponse<MovieResponse>>(
-      `${this.apiUrl}/by-title-char/${firstChar}`, 
-      { params }
+      `${this.apiUrl}/by-title-char/${firstChar}`,
+      { params },
     );
   }
 
