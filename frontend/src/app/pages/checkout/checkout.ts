@@ -8,10 +8,9 @@ import { HttpClient } from '@angular/common/http';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './checkout.html',
-  styleUrl: './checkout.scss'
+  styleUrl: './checkout.scss',
 })
 export class Checkout {
-
   movieId = '';
   quantity = 1;
   response: any;
@@ -19,17 +18,19 @@ export class Checkout {
   constructor(private http: HttpClient) {}
 
   submit() {
-    this.http.post('http://localhost:8080/api/checkout', {
-      movieId: this.movieId,
-      quantity: this.quantity
-    }).subscribe({
-      next: (res) => {
-        this.response = res;
-      },
-      error: (err) => {
-        this.response = "Error occurred ❌";
-        console.error(err);
-      }
-    });
+    this.http
+      .post('http://localhost:8080/api/checkout', {
+        movieId: this.movieId,
+        quantity: this.quantity,
+      })
+      .subscribe({
+        next: (res) => {
+          this.response = res;
+        },
+        error: (err) => {
+          this.response = 'Error occurred ❌';
+          console.error(err);
+        },
+      });
   }
 }
