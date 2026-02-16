@@ -15,6 +15,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class HomeComponent implements OnInit {
   email = '';
+
   constructor(
     private auth: AuthService,
     private router: Router,
@@ -31,7 +32,12 @@ export class HomeComponent implements OnInit {
   }
 
   logout() {
-    this.auth.logout();
-    this.router.navigate(['/login']);
+    // clear locally first so user is logged out immediately
+    localStorage.removeItem('auth_token');
+
+    this.auth.logout().subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: () => this.router.navigate(['/login']),
+    });
   }
 }

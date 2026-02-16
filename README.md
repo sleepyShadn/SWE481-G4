@@ -23,7 +23,7 @@ This project involves developing a full-stack web application that enables users
 - `.github/workflows/` — GitHub checks (secret,Format etc.)
 - `backend/` — Spring Boot project
 - `frontend/` — Angular project
-- `scripts/` — database scripts
+- `db/` — database scripts
   - `createtable.sql` — schema
   - `movie-data.sql` — dataset load
 - `config/`
