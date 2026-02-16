@@ -19,8 +19,6 @@ public class CheckoutRequest {
     @NotNull
     private LocalDate expirationDate;
 
-    // ===== Getters & Setters =====
-
     public String getFirstName() {
         return firstName;
     }

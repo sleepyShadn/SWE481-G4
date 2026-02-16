@@ -1,6 +1,7 @@
 package com.example.movie_web.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.movie_web.models.CheckoutRequest;
+import com.example.movie_web.models.CheckoutSummary;
+import com.example.movie_web.models.Sale;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -34,6 +37,7 @@ public class CheckoutService {
             return ResponseEntity.badRequest().body(Map.of("message", "Cart is empty"));
         }
 
+        // 1) Validate credit card
         Integer count = jdbcClient.sql("""
                 SELECT COUNT(*) FROM creditcards
                 WHERE id = ? AND firstName = ? AND lastName = ? AND expiration = ?
@@ -43,17 +47,30 @@ public class CheckoutService {
                 .single();
 
         boolean cardValid = (count != null && count > 0);
-
         if (!cardValid) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Invalid credit card details"));
         }
 
-        int customerId = 1; // TODO: replace later with authenticated user
+        // 2) Find customerId (customers.ccId references creditcards.id)
+        Integer customerId = jdbcClient.sql("""
+                SELECT id FROM customers
+                WHERE ccId = ? AND firstName = ? AND lastName = ?
+                """)
+                .params(req.getCardNumber(), req.getFirstName(), req.getLastName())
+                .query(Integer.class)
+                .optional()
+                .orElse(null);
+
+        if (customerId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Customer not found for this credit card"));
+        }
+
         LocalDate saleDate = LocalDate.now();
+        List<Integer> saleIds = new ArrayList<>();
 
-        Integer firstSaleId = null;
-
+        // 3) Insert into sales (1 row per unit)
         for (Object itemObj : rawList) {
             if (!(itemObj instanceof Map<?, ?> m)) {
                 return ResponseEntity.badRequest().body(Map.of(
@@ -80,33 +97,44 @@ public class CheckoutService {
                         .query(Integer.class)
                         .single();
 
-                if (firstSaleId == null) {
-                    firstSaleId = generatedId;
-                }
+                saleIds.add(generatedId);
             }
         }
 
+        // 4) Clear cart
         session.removeAttribute(CART_SESSION_KEY);
 
-        return ResponseEntity.ok(Map.of(
-                "message", "Payment successful",
-                "saleDate", saleDate,
-                "saleId", firstSaleId
-        ));
+        // 5) Return summary
+        CheckoutSummary summary = new CheckoutSummary(
+                "Payment successful",
+                saleDate,
+                customerId,
+                saleIds
+        );
+
+        return ResponseEntity.ok(summary);
     }
 
     public ResponseEntity<?> getConfirmation(Integer saleId) {
 
-        List<Map<String, Object>> rows = jdbcClient
-                .sql("SELECT * FROM sales WHERE id = ?")
+        var saleOpt = jdbcClient.sql("""
+                SELECT id, customerId, movieId, saleDate
+                FROM sales
+                WHERE id = ?
+                """)
                 .param(saleId)
-                .query()
-                .listOfRows();
+                .query((rs, rowNum) -> {
+                    Sale s = new Sale();
+                    s.setId(rs.getInt("id"));
+                    s.setCustomerId(rs.getInt("customerId"));
+                    s.setMovieId(rs.getString("movieId"));
+                    s.setSaleDate(rs.getDate("saleDate").toLocalDate());
+                    return s;
+                })
+                .optional();
 
-        if (rows.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(rows.get(0));
+        return saleOpt.<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     // ===== Helpers =====
