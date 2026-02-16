@@ -9,7 +9,6 @@ interface LoginResponse {
 
 interface MeResponse {
   email: string;
-
 }
 
 /**
@@ -48,9 +47,9 @@ export class AuthService {
    * Returns current user info from backend.
    * Requires Authorization header (added by interceptor).
    */
- me() {
-  return this.http.get<MeResponse>(`${this.base}/api/auth/me`);
-}
+  me() {
+    return this.http.get<MeResponse>(`${this.base}/api/auth/me`);
+  }
 
   /**
    * Logout endpoint (optional server call).
