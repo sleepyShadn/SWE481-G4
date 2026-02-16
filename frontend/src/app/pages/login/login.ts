@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './login.html',
-  styleUrls: ['./login.scss']
+  styleUrls: ['./login.scss'],
 })
 export class LoginComponent {
   email = '';
@@ -17,7 +17,10 @@ export class LoginComponent {
   error = '';
   loading = false;
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+  ) {}
 
   submit() {
     this.error = '';
@@ -31,7 +34,7 @@ export class LoginComponent {
       error: (err) => {
         this.loading = false;
         this.error = err?.error?.message || 'Login failed';
-      }
+      },
     });
   }
 }

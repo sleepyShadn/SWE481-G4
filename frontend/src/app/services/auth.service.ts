@@ -3,6 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
+interface LoginResponse {
+  token: string;
+}
+
+type MeResponse = Record<string, unknown>;
+
 /**
  * AuthService handles:
  * - calling backend auth endpoints (login/me/logout)
@@ -30,9 +36,9 @@ export class AuthService {
    * Saves token returned from backend into localStorage.
    */
   login(body: { email: string; password: string }) {
-    return this.http.post<any>(`${this.base}/api/auth/login`, body).pipe(
-      tap(res => localStorage.setItem(this.TOKEN_KEY, res.token))
-    );
+    return this.http
+      .post<LoginResponse>(`${this.base}/api/auth/login`, body)
+      .pipe(tap((res) => localStorage.setItem(this.TOKEN_KEY, res.token)));
   }
 
   /**
@@ -40,7 +46,7 @@ export class AuthService {
    * Requires Authorization header (added by interceptor).
    */
   me() {
-    return this.http.get<any>(`${this.base}/api/auth/me`);
+    return this.http.get<MeResponse>(`${this.base}/api/auth/me`);
   }
 
   /**
@@ -51,9 +57,9 @@ export class AuthService {
    * - If you want to log out even when server call fails, clear token before calling backend.
    */
   logout() {
-    return this.http.post<void>(`${this.base}/api/auth/logout`, {}).pipe(
-      tap(() => localStorage.removeItem(this.TOKEN_KEY))
-    );
+    return this.http
+      .post<void>(`${this.base}/api/auth/logout`, {})
+      .pipe(tap(() => localStorage.removeItem(this.TOKEN_KEY)));
   }
 
   /** Returns JWT token from localStorage (used by interceptor/guard). */
