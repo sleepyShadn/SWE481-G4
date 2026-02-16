@@ -11,7 +11,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.http.HttpMethod;
+
 import java.util.List;
 
 /**
@@ -69,22 +69,13 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // Define which routes are public vs protected
-               .authorizeHttpRequests(auth -> auth
-    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/api/auth/logout").permitAll()
+                        // TODO: Permit swagger/health endpoints here if you add them later.
+                        .anyRequest().authenticated()
+                )
 
-    .requestMatchers("/api/auth/login").permitAll()
-    .requestMatchers("/api/auth/logout").permitAll()
-
-    .requestMatchers("/actuator/**").permitAll()
-    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-
-    .requestMatchers("/api/movies/**").permitAll()
-    .requestMatchers("/api/stars/**").permitAll()
-    .requestMatchers("/api/cart/**").permitAll()
-    .requestMatchers("/api/checkout/**").permitAll()
-
-    .anyRequest().authenticated()
-)
                 // Inject JWT filter into Spring Security pipeline
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 
@@ -116,7 +107,8 @@ public class SecurityConfig {
         // TODO: Restrict headers if we want stricter security.
         config.setAllowedHeaders(List.of("*"));
 
-        config.setAllowCredentials(true);
+        // JWT header-only -> no cookies required
+        config.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

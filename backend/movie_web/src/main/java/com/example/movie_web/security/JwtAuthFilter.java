@@ -50,7 +50,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
 
-
         // Read Authorization header
         String header = req.getHeader("Authorization");
 

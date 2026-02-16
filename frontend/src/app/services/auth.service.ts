@@ -7,9 +7,7 @@ interface LoginResponse {
   token: string;
 }
 
-interface MeResponse {
-  email: string;
-}
+type MeResponse = Record<string, unknown>;
 
 /**
  * AuthService handles:
