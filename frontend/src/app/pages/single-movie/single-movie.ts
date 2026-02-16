@@ -7,7 +7,7 @@ import { MovieApiService, MovieDetails } from '../../services/movie-api';
   selector: 'app-single-movie',
   standalone: true,
   imports: [NgIf, NgFor, RouterLink],
-  templateUrl: './single-movie.html'
+  templateUrl: './single-movie.html',
 })
 export class SingleMovie implements OnInit {
   movie?: MovieDetails;
@@ -15,7 +15,7 @@ export class SingleMovie implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private api: MovieApiService,
-    private cdr: ChangeDetectorRef // <--- حقن الخدمة هنا
+    private cdr: ChangeDetectorRef, // <--- حقن الخدمة هنا
   ) {}
 
   ngOnInit(): void {
@@ -30,7 +30,7 @@ export class SingleMovie implements OnInit {
       },
       error: (err) => {
         console.error('❌ getMovieById error', err);
-      }
+      },
     });
   }
 }

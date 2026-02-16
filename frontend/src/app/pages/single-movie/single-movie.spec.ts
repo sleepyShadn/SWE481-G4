@@ -8,9 +8,8 @@ describe('SingleMovie', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SingleMovie]
-    })
-    .compileComponents();
+      imports: [SingleMovie],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(SingleMovie);
     component = fixture.componentInstance;

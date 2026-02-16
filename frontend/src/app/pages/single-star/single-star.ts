@@ -7,7 +7,7 @@ import { MovieApiService, StarDetails } from '../../services/movie-api';
   selector: 'app-single-star',
   standalone: true,
   imports: [CommonModule, RouterModule],
-  templateUrl: './single-star.html'
+  templateUrl: './single-star.html',
 })
 export class SingleStar implements OnInit {
   star?: StarDetails;
@@ -15,22 +15,22 @@ export class SingleStar implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private movieApi: MovieApiService,
-    private cdr: ChangeDetectorRef  // <--- أضفنا هذا
+    private cdr: ChangeDetectorRef, // <--- أضفنا هذا
   ) {}
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id')!;
-    
+
     this.movieApi.getStarById(id).subscribe({
       next: (data) => {
         console.log('✅ Star data received:', data);
         this.star = data;
         console.log('✅ Star assigned to component');
-        this.cdr.detectChanges();  // <--- أضفنا هذا (السحر)
+        this.cdr.detectChanges(); // <--- أضفنا هذا (السحر)
       },
       error: (err) => {
         console.error('❌ Error fetching star:', err);
-      }
+      },
     });
   }
 }

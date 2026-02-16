@@ -8,9 +8,8 @@ describe('SingleStar', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SingleStar]
-    })
-    .compileComponents();
+      imports: [SingleStar],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(SingleStar);
     component = fixture.componentInstance;

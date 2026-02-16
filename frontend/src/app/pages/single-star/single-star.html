@@ -6,9 +6,7 @@
   <h3>Movies</h3>
   <ul>
     <li *ngFor="let movie of s.movies">
-      <a [routerLink]="['/movies', movie.id]">
-        {{ movie.title }} ({{ movie.year }})
-      </a>
+      <a [routerLink]="['/movies', movie.id]"> {{ movie.title }} ({{ movie.year }}) </a>
     </li>
   </ul>
 </div>
