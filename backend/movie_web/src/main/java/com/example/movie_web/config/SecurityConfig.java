@@ -44,7 +44,7 @@ public class SecurityConfig {
      *
      * Default fallback is localhost:4200 if the property is missing.
      */
-    @Value("${app.cors.allowed-origin:http://localhost:4200}")
+    @Value("${app.cors.allowed-origin}")
     private String allowedOrigin;
 
     public SecurityConfig(JwtAuthFilter jwtFilter) {
