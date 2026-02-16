@@ -18,11 +18,11 @@ This project involves developing a full-stack web application that enables users
 - `.github/workflows/` — GitHub checks (secret,Format etc.)
 - `backend/` — Spring Boot project
 - `frontend/` — Angular project
-- `db/` — database scripts
+- `scripts/` — database scripts
   - `createtable.sql` — schema
   - `movie-data.sql` — dataset load
 - `config/`
-  - `.env.example` — environment variables template
+  - `.env.example` — environment variables template 
 - `README.md`
 - `.gitignore`
 - `body.json`- contains dummy data For testing the connection between frontend and backend through login feature (will be deleted)
@@ -34,7 +34,7 @@ This project involves developing a full-stack web application that enables users
 ### 1- Create local .env file:
 Copy the example file and fill your local values:
 - Copy `config/.env.example` → `config/.env`
-- Edit `config/.env` and set your values
+- Edit `config/.env` and set your values 
 
 > `.env` must NOT be committed. It is ignored via `.gitignore`.
 

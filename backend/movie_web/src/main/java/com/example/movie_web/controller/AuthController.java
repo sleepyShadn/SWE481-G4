@@ -1,95 +1,120 @@
 package com.example.movie_web.controller;
 
-import com.example.movie_web.model.auth.AuthResponse;
-import com.example.movie_web.model.auth.LoginRequest;
-import com.example.movie_web.model.auth.UserResponse;
-import com.example.movie_web.service.AuthService;
+import com.example.movie_web.security.JwtService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Authentication endpoints for the frontend.
- *
- * Base path: /api/auth
- * Endpoints:
- *
- * - POST /login: accepts email and password, returns JWT token and user info.
- * - POST /logout: (stateless) returns 204. Frontend should delete token.
- * - GET /me: returns current authenticated user's info (email, role) derived from JWT.
- *
- * Notes:
- * - This project currently uses JWT (stateless auth).
- * - /Login returns a JWT token.
- * - /Logout is mainly client-side (delete token). Server returns 204 for consistency.
- * - /me returns the authenticated user's identity derived from the token.
- */
+@Tag(name = "Auth", description = "Authentication endpoints (JWT)")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthService auth;
+    private final JwtService jwt;
 
-    public AuthController(AuthService auth) {
-        this.auth = auth;
+    public AuthController(JwtService jwt) {
+        this.jwt = jwt;
     }
 
     /**
-     * Login endpoint.
+     * Login and return JWT access token.
+     *
+     * Logic:
+     * - Validate credentials (demo: hardcoded user)
+     * - Generate JWT containing subject=email and claim=role
+     * - Return token metadata + basic user info
      *
      * Request:
-     *  POST /api/auth/login
-     *  Body: { "email": "...", "password": "..." }
+     * - Body: { "email": "...", "password": "..." }
      *
-     * Response (200 OK):
-     *  { token, type, expiresIn, user: { email, role } }
+     * Response (200):
+     * - { accessToken, tokenType, expiresIn, user{ email, role } }
      *
-     * TODO:
-     * - Replace hardcoded credentials with DB lookup.
-     * - Return proper HTTP status codes (401 for invalid credentials) instead of RuntimeException.
+     * Errors:
+     * - 401 if credentials are invalid (currently thrown as RuntimeException)
+     *
+     * NOTE: Demo-only credentials. Replace with DB lookup later.
+     * TODO: Replace RuntimeException with proper 401 response + ApiError format.
+     * FIXME: Role is hardcoded to USER. Read from DB later.
      */
+    @Operation(
+            summary = "Login",
+            description = "Validates credentials and returns a JWT access token."
+    )
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
-        return ResponseEntity.ok(auth.login(req));
+
+        // NOTE: demo hardcoded credentials
+        if (!"admin@demo.com".equalsIgnoreCase(req.email()) || !"admin123".equals(req.password())) {
+            // TODO: return ResponseEntity.status(401).body(...) instead of RuntimeException
+            throw new RuntimeException("Invalid credentials");
+        }
+
+        // FIXME: role is hardcoded for now
+        String role = "USER";
+
+        String token = jwt.generateToken(req.email(), role);
+
+        return ResponseEntity.ok(
+                new AuthResponse(
+                        token,
+                        "Bearer",
+                        3600,
+                        new UserResponse(req.email(), role)
+                )
+        );
     }
 
     /**
-     * Logout endpoint.
+     * Returns current user info based on JWT.
      *
-     * Request:
-     *  POST /api/auth/logout
+     * Requirements:
+     * - Authorization: Bearer <token>
+     * - JwtAuthFilter must validate token and set Authentication in SecurityContext.
      *
-     * Response:
-     *  204 No Content
+     * Response (200):
+     * - { email, role }
      *
-     * IMPORTANT:
-     * - With JWT, logout is stateless. The server does not invalidate tokens by default.
-     * - The frontend should delete the token from localStorage/sessionStorage.
+     * Errors:
+     * - 401 if missing/invalid token (handled by Spring Security / filter)
      *
-     * TODO :
-     * - Implement token blacklist (Redis/DB) if you want real server-side logout.
+     * TODO: Extract role from JWT claims instead of hardcoding USER.
+     * NOTE: If Authentication is null, your JwtAuthFilter is not setting SecurityContext.
      */
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        return ResponseEntity.noContent().build();
-    }
-
-    /**
-     * Returns the current authenticated user's data (derived from SecurityContext).
-     *
-     * Request:
-     *  GET /api/auth/me
-     *  Header: Authorization: Bearer <token>
-     *
-     * Response (200 OK):
-     *  { email, role }
-     *
-     * TODO:
-     * - If we need more user fields, include them after we have a real costumer store (DB).
-     */
+    @Operation(
+            summary = "Current user",
+            description = "Returns the authenticated user info based on the JWT token."
+    )
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(Authentication authentication) {
-        return ResponseEntity.ok(auth.me(authentication));
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            // NOTE: usually Spring Security blocks this earlier with 401
+            throw new RuntimeException("Not authenticated");
+        }
+
+        // TODO: Read role from token/authorities
+        return ResponseEntity.ok(new UserResponse(authentication.getName(), "USER"));
     }
+
+    // ===== Request/Response contracts (kept inside controller to avoid separate DTO files) =====
+
+    public record LoginRequest(
+            @Email @NotBlank String email,
+            @NotBlank String password
+    ) {}
+
+    public record UserResponse(String email, String role) {}
+
+    public record AuthResponse(
+            String accessToken,
+            String tokenType,
+            long expiresIn,
+            UserResponse user
+    ) {}
 }

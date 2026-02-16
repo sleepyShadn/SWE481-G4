@@ -3,21 +3,8 @@
 # Editors / IDEs
 # =========================
 .vscode/
-**/.vscode/
 .idea/
 *.iml
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-!.vscode/mcp.json
-!**/.vscode/settings.json
-!**/.vscode/tasks.json
-!**/.vscode/launch.json
-!**/.vscode/extensions.json
-!**/.vscode/mcp.json
-
-.history/*
 
 # =========================
 # Logs

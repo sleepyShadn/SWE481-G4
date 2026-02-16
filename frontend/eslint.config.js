@@ -42,7 +42,7 @@ module.exports = defineConfig([
       angular.configs.templateAccessibility,
     ],
     rules: {
-
+      
       "@angular-eslint/template/prefer-control-flow": "off",
     },
   },
