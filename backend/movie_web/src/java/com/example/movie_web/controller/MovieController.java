@@ -12,17 +12,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Movies: searching and sorting API endpoints:
- * GET  /api/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
- * GET  /api/movies/genres
- * GET  /api/movies/by-genre/{genreId}   ?page=...&pageSize=...
- * GET  /api/movies/title-characters
- * GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
- * 
+ * GET  /api/v1/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
+ * GET  /api/v1/movies/genres
+ * GET  /api/v1/movies/by-genre/{genreId}   ?page=...&pageSize=...
+ * GET  /api/v1/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
+ * GET  /api/v1/movies/{movieId}
+ * GET  /api/v1/stars/{starId}
  * HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND.
  */
 
 @RestController
-@RequestMapping("/api/movies")
+@RequestMapping("/api/v1/movies")
 // CORS is handled globally in WebConfig.java.
 public class MovieController {
 
@@ -117,22 +117,7 @@ public class MovieController {
         return ResponseEntity.ok(toPagedResponse(result));
     }
 
-    /**
-     * No parameters needed for /api/movies/title-characters.
-     * since it returns a list of unique first characters of movie titles.
-     */
-    @GetMapping("/title-characters")
-    public ResponseEntity<List<String>> getTitleCharacters() {
-
-        List<String> characters = movieService.getTitleCharacters();
-
-        if (characters.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        // HTTP status: returning 200 OK
-        return ResponseEntity.ok(characters);
-    }
+ 
 
     /**
      * payload for/title-characters endpoint example:
@@ -168,4 +153,65 @@ public class MovieController {
         resp.put("totalPages", page.getTotalPages());
         return resp;
     }
+ /**
+     * Get a single movie by its IMDb-like movie ID.
+     *
+     * Request:
+     *  GET /api/movies/{movieId}
+     *
+     * Path Variables:
+     *  - movieId: IMDb movie id (example: tt0111161)
+     *
+     * Success Response (200 OK):
+     *  Returns a MovieDetails JSON. Example fields may include:
+     *   - id
+     *   - title
+     *   - year
+     *   - director
+     *   - genres (list)
+     *   - stars (list)
+     *   - rating
+     *
+     * Error Response:
+     *  - 404 Not Found:
+     *    { "message": "Movie not found" }
+     *
+     */
+
+    @GetMapping("/movies/{movieId}")
+    public ResponseEntity<?> getMovieById(@PathVariable String movieId) {
+        return MovieService.getMovieById(movieId)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Movie not found")));
+    }
+
+    /**
+     * Get a single star by its IMDb-like star ID.
+     *
+     * Request:
+     *  GET /api/stars/{starId}
+     *
+     * Path Variables:
+     *  - starId: IMDb star id (example: nm0000151)
+     *
+     * Success Response (200 OK):
+     *  Returns a StarDetails JSON. Example fields may include:
+     *   - id
+     *   - name
+     *   - birthYear
+     *   - movies (list of movie summaries/details the star acted in)
+     *
+     * Error Response:
+     *  - 404 Not Found:
+     *    { "message": "Star not found" }
+     *
+     */
+
+    @GetMapping("/stars/{starId}")
+    public ResponseEntity<?> getStarById(@PathVariable String starId) {
+        return MovieService.getStarById(starId)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Star not found")));
+    }
+
 }

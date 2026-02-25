@@ -1,11 +1,17 @@
 spring:
   application:
     name: movie_web
+  web:      
+    error:
+      include-message: always
+      include-exception: true
+      include-binding-errors: always
+      include-stacktrace: always
 
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:moviedb}
-    username: ${DB_USER:dbUser}
-    password: ${DB_PASSWORD:}
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -23,10 +29,7 @@ server:
         same-site: lax
         secure: false
         http-only: true
-  error:
-    include-exception: true
-    include-message: always
-    include-binding-errors: always
+
 
 logging:
   level:

@@ -1,7 +1,26 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+
+
+export interface MovieDetails {
+  id: string;
+  title: string;
+  year: number;
+  director: string;
+  genres: { id: string; name: string }[];
+  rating: number;
+  stars: { id: string; name: string }[];
+}
+
+export interface StarDetails {
+  id: string;
+  name: string;
+  birthYear: number;
+  movies: { id: string; title: string;  year: number }[];
+}
 
 export interface GenreResponse {
   id: number;
@@ -19,8 +38,8 @@ export interface MovieResponse {
   year: number;
   director: string;
   rating?: number | null;
-  genres: GenreResponse[];
-  stars: StarResponse[];
+  genres: { id: string; name: string }[];
+  stars: { id: string; name: string }[];
 }
 
 export interface PagedResponse<T> {
@@ -35,7 +54,15 @@ export interface PagedResponse<T> {
 export class MovieService {
   private readonly apiUrl = environment.apiBaseUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
+
+  getMovieById(id: string): Observable<MovieDetails> {
+    return this.http.get<MovieDetails>(`${this.apiUrl}/movies/movies/${id}`);
+  }
+
+  getStarById(id: string): Observable<StarDetails> {
+    return this.http.get<StarDetails>(`${this.apiUrl}/movies/stars/${id}`);
+  }
 
   searchMovies(
     title?: string,
@@ -62,13 +89,23 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(`${this.apiUrl}/api/movies/search`, {
-      params,
-    });
+    return this.http
+      .get<PagedResponse<MovieResponse>>(`${this.apiUrl}/movies/search`, { params })
+      .pipe(
+        map((res) => ({
+          ...res,
+          content: res.content.map((m) => ({
+            ...m,
+            genres: m.genres ?? [],
+            stars: m.stars ?? [],
+            rating: m.rating ?? null,
+          })),
+        })),
+      );
   }
 
   getGenres(): Observable<GenreResponse[]> {
-    return this.http.get<GenreResponse[]>(`${this.apiUrl}/api/movies/genres`);
+    return this.http.get<GenreResponse[]>(`${this.apiUrl}/movies/genres`);
   }
 
   getMoviesByGenre(
@@ -80,16 +117,19 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(
-      `${this.apiUrl}/api/movies/by-genre/${genreId}`,
-      {
-        params,
-      },
-    );
-  }
-
-  getTitleCharacters(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.apiUrl}/api/movies/title-characters`);
+    return this.http
+      .get<PagedResponse<MovieResponse>>(`${this.apiUrl}/movies/by-genre/${genreId}`, { params })
+      .pipe(
+        map((res) => ({
+          ...res,
+          content: res.content.map((m) => ({
+            ...m,
+            genres: m.genres ?? [],
+            stars: m.stars ?? [],
+            rating: m.rating ?? null,
+          })),
+        })),
+      );
   }
 
   getMoviesByTitleChar(
@@ -101,13 +141,18 @@ export class MovieService {
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
-    return this.http.get<PagedResponse<MovieResponse>>(
-      `${this.apiUrl}/api/movies/by-title-char/${firstChar}`,
-      { params },
-    );
-  }
-
-  getMovieById(id: string): Observable<MovieResponse> {
-    return this.http.get<MovieResponse>(`${this.apiUrl}/api/movies/${id}`);
+    return this.http
+      .get<PagedResponse<MovieResponse>>(`${this.apiUrl}/movies/by-title-char/${firstChar}`, { params })
+      .pipe(
+        map((res) => ({
+          ...res,
+          content: res.content.map((m) => ({
+            ...m,
+            genres: m.genres ?? [],
+            stars: m.stars ?? [],
+            rating: m.rating ?? null,
+          })),
+        })),
+      );
   }
 }

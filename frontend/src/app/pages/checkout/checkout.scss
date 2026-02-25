@@ -1,0 +1,10 @@
+.page { max-width: 600px; margin: 24px auto; padding: 16px; }
+.error { color: #ff6b6b; margin: 12px 0; }
+.loading { margin: 12px 0; }
+.success { padding: 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; }
+.cartPreview { margin: 12px 0; padding: 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+.item { display: flex; justify-content: space-between; padding: 6px 0; opacity: 0.9; }
+.form { display: grid; gap: 10px; margin-top: 12px; }
+label { display: grid; gap: 6px; }
+input { padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: transparent; color: inherit; }
+button, a { padding: 10px 12px; border-radius: 8px; border: 0; }
