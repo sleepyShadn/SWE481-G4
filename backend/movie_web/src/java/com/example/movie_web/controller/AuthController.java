@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+
 /**
  * Authentication endpoints for the frontend.
  *
@@ -26,7 +27,7 @@ import org.springframework.web.bind.annotation.*;
  * - /me returns the authenticated user's identity derived from the token.
  */
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 public class AuthController {
 
     private final AuthService auth;
@@ -92,4 +93,6 @@ public class AuthController {
     public ResponseEntity<UserResponse> me(Authentication authentication) {
         return ResponseEntity.ok(auth.me(authentication));
     }
+
+
 }

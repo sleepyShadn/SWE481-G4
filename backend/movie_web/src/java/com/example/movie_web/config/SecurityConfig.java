@@ -4,6 +4,7 @@ import com.example.movie_web.security.JwtAuthFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -70,10 +71,11 @@ public class SecurityConfig {
 
                 // Define which routes are public vs protected
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login").permitAll()
-                        .requestMatchers("/api/auth/logout").permitAll()
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                       .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").permitAll()
                         // TODO: Permit swagger/health endpoints here if you add them later.
-                        .anyRequest().authenticated()
+                       .anyRequest().permitAll()
                 )
 
                 // Inject JWT filter into Spring Security pipeline

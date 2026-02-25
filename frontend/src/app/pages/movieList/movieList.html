@@ -2,7 +2,9 @@
   <h1>Movie Search & Browse</h1>
 
   <!-- Error message -->
-  <p class="error" *ngIf="error">{{ error }}</p>
+  @if (error) {
+    <p class="error">{{ error }}</p>
+  }
 
   <!-- Search Section -->
   <div class="search-section">
@@ -76,132 +78,160 @@
     </div>
 
     <!-- Browse by Genre -->
-    <div class="browse-content" *ngIf="showBrowseGenres">
-      <h3>Genres</h3>
-      <div class="genre-list">
-        <button
-          *ngFor="let genre of genres"
-          type="button"
-          (click)="browseByGenre(genre.id)"
-          [disabled]="loading"
-          class="genre-link"
-        >
-          {{ genre.name }}
-        </button>
+    @if (showBrowseGenres) {
+      <div class="browse-content">
+        <h3>Genres</h3>
+        <div class="genre-list">
+          @for (genre of genres; track genre.id) {
+            <button
+              type="button"
+              (click)="browseByGenre(genre.id)"
+              [disabled]="loading"
+              class="genre-link"
+            >
+              {{ genre.name }}
+            </button>
+          }
+        </div>
       </div>
-    </div>
+    }
 
     <!-- Browse by Title Character -->
-    <div class="browse-content" *ngIf="showBrowseTitles">
-      <h3>Title Characters (A-Z, 0-9)</h3>
-      <div class="char-list">
-        <button
-          *ngFor="let char of titleCharacters"
-          type="button"
-          (click)="browseByTitleChar(char)"
-          [disabled]="loading"
-          class="char-link"
-        >
-          {{ char }}
-        </button>
+    @if (showBrowseTitles) {
+      <div class="browse-content">
+        <h3>Title Characters (A-Z, 0-9)</h3>
+        <div class="char-list">
+          @for (char of titleCharacters; track char) {
+            <button
+              type="button"
+              (click)="browseByTitleChar(char)"
+              [disabled]="loading"
+              class="char-link"
+            >
+              {{ char }}
+            </button>
+          }
+        </div>
       </div>
-    </div>
+    }
   </div>
 
   <!-- Sorting and Pagination Controls -->
-  <div class="controls-section" *ngIf="movies.length > 0">
-    <div class="sort-controls">
-      <label for="sortBy">Sort by:</label>
-      <select id="sortBy" [(ngModel)]="sortBy" (change)="onSortChange()" name="sortBy">
-        <option *ngFor="let option of sortOptions" [value]="option">
-          {{ option }}
-        </option>
-      </select>
+  @if (movies.length > 0) {
+    <div class="controls-section">
+      <div class="sort-controls">
+        <label for="sortBy">Sort by:</label>
+        <select id="sortBy" [(ngModel)]="sortBy" (change)="onSortChange()" name="sortBy">
+          @for (option of sortOptions; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
 
-      <label for="direction">Direction:</label>
-      <select id="direction" [(ngModel)]="sortDirection" (change)="onSortChange()" name="direction">
-        <option *ngFor="let option of directionOptions" [value]="option">
-          {{ option }}
-        </option>
-      </select>
+        <label for="direction">Direction:</label>
+        <select
+          id="direction"
+          [(ngModel)]="sortDirection"
+          (change)="onSortChange()"
+          name="direction"
+        >
+          @for (option of directionOptions; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="pagination-controls">
+        <label for="pageSize">Items per page:</label>
+        <select id="pageSize" [(ngModel)]="pageSize" (change)="onPageSizeChange()" name="pageSize">
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+
+        <button type="button" (click)="prevPage()" [disabled]="isPrevDisabled()" class="nav-btn">
+          ← Prev
+        </button>
+        <span class="page-info">{{ getPageInfo() }}</span>
+        <button type="button" (click)="nextPage()" [disabled]="isNextDisabled()" class="nav-btn">
+          Next →
+        </button>
+      </div>
     </div>
-
-    <div class="pagination-controls">
-      <label for="pageSize">Items per page:</label>
-      <select id="pageSize" [(ngModel)]="pageSize" (change)="onPageSizeChange()" name="pageSize">
-        <option *ngFor="let size of pageSizeOptions" [value]="size">
-          {{ size }}
-        </option>
-      </select>
-
-      <button type="button" (click)="prevPage()" [disabled]="isPrevDisabled()" class="nav-btn">
-        ← Prev
-      </button>
-      <span class="page-info">{{ getPageInfo() }}</span>
-      <button type="button" (click)="nextPage()" [disabled]="isNextDisabled()" class="nav-btn">
-        Next →
-      </button>
-    </div>
-  </div>
+  }
 
   <!-- Results Table -->
   <div class="results-section">
     <h2>Search Results</h2>
-    <div class="loading" *ngIf="loading">Loading...</div>
 
-    <table *ngIf="!loading && movies.length > 0" class="movies-table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Title</th>
-          <th>Year</th>
-          <th>Director</th>
-          <th>Genres</th>
-          <th>Stars</th>
-          <th>Rating</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let movie of movies">
-          <td>{{ movie.id }}</td>
-          <td>
-            <a [routerLink]="['/movie', movie.id]" class="movie-link">
-              {{ movie.title }}
-            </a>
-          </td>
-          <td>{{ movie.year }}</td>
-          <td>{{ movie.director }}</td>
-          <td>
-            <span *ngIf="movie.genres.length > 0">
-              <a
-                *ngFor="let genre of movie.genres; let last = last"
-                [routerLink]="['/movies', 'genre', genre.id]"
-                class="genre-link"
-              >
-                {{ genre.name }}<span *ngIf="!last">, </span>
-              </a>
-            </span>
-            <span *ngIf="movie.genres.length === 0">-</span>
-          </td>
-          <td>
-            <span *ngIf="movie.stars.length > 0">
-              <a
-                *ngFor="let star of movie.stars; let last = last"
-                [routerLink]="['/star', star.id]"
-                class="star-link"
-              >
-                {{ star.name }}<span *ngIf="!last">, </span>
-              </a>
-            </span>
-            <span *ngIf="movie.stars.length === 0">-</span>
-          </td>
-          <td>{{ movie.rating | number: '1.1-1' }}</td>
-        </tr>
-      </tbody>
-    </table>
+    @if (loading) {
+      <div class="loading">Loading...</div>
+    } @else if (movies.length > 0) {
+      <table class="movies-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Year</th>
+            <th>Director</th>
+            <th>Genres</th>
+            <th>Stars</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
 
-    <div class="no-results" *ngIf="!loading && movies.length === 0">
-      <p>No movies found. Try adjusting your search criteria.</p>
-    </div>
+        <tbody>
+          @for (movie of movies; track movie.id) {
+            <tr>
+              <td>{{ movie.id }}</td>
+
+              <td>
+                <a [routerLink]="['/movies/movies/', movie.id]" class="movie-link">
+                  {{ movie.title }}
+                </a>
+              </td>
+
+              <td>{{ movie.year }}</td>
+              <td>{{ movie.director }}</td>
+
+              <td>
+                @if (movie.genres.length > 0) {
+                  @for (genre of movie.genres; track genre.id; let last = $last) {
+                    <a [routerLink]="['/movies', 'genre', genre.id]" class="genre-link">
+                      {{ genre.name }}
+                      @if (!last) {
+                        <span>, </span>
+                      }
+                    </a>
+                  }
+                } @else {
+                  <span>-</span>
+                }
+              </td>
+
+              <td>
+                @if (movie.stars.length > 0) {
+                  @for (star of movie.stars; track star.id; let last = $last) {
+                    <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
+                      {{ star.name }}
+                      @if (!last) {
+                        <span>, </span>
+                      }
+                    </a>
+                  }
+                } @else {
+                  <span>-</span>
+                }
+              </td>
+
+              <td>{{ movie.rating | number: '1.1-1' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="no-results">
+        <p>No movies found. Try adjusting your search criteria.</p>
+      </div>
+    }
   </div>
 </div>
