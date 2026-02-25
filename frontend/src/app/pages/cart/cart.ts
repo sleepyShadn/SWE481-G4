@@ -3,7 +3,10 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 
-export interface CartItem  { movieId: string; quantity: number };
+export interface CartItem {
+  movieId: string;
+  quantity: number;
+}
 
 @Component({
   selector: 'app-cart',

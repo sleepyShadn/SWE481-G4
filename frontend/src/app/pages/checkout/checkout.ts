@@ -4,7 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 
-export interface  CartItem  { movieId: string; quantity: number };
+export interface CartItem {
+  movieId: string;
+  quantity: number;
+}
 
 @Component({
   selector: 'app-checkout',

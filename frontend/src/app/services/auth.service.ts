@@ -48,7 +48,7 @@ export class AuthService {
    * Returns current user info from backend.
    * Requires Authorization header (added by interceptor).
    */
- me(): Observable<MeResponse> {
+  me(): Observable<MeResponse> {
     return this.http.get<MeResponse>(`${this.base}/auth/me`);
   }
   /**

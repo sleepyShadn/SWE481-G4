@@ -75,14 +75,12 @@ export class CartService {
   }
 
   removeFromCart(movieId: string): Observable<CartItem[]> {
-    return this.http
-      .delete<ApiRes<CartData>>(`${this.url}/${encodeURIComponent(movieId)}`)
-      .pipe(
-        map((res) => {
-          if (!res.success) throw new Error(res.message);
-          return res.data?.cart ?? [];
-        }),
-      );
+    return this.http.delete<ApiRes<CartData>>(`${this.url}/${encodeURIComponent(movieId)}`).pipe(
+      map((res) => {
+        if (!res.success) throw new Error(res.message);
+        return res.data?.cart ?? [];
+      }),
+    );
   }
 
   clearCart(): Observable<void> {
