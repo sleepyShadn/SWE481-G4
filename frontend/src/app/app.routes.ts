@@ -23,6 +23,4 @@ export const routes: Routes = [
   // cart routes
   { path: 'cart', component: CartPage },
   { path: 'checkout', component: CheckoutPage },
-
-
 ];

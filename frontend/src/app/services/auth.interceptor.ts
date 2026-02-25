@@ -19,9 +19,9 @@ export class AuthInterceptor implements HttpInterceptor {
     // No token -> send request without Authorization header
     if (!token) return next.handle(req);
 
-   if (req.url.includes('/api/v1/auth/login') || req.url.includes('/api/v1/auth/logout')) {
-  return next.handle(req);
-}
+    if (req.url.includes('/api/v1/auth/login') || req.url.includes('/api/v1/auth/logout')) {
+      return next.handle(req);
+    }
 
     // Clone request and add Authorization header
     const cloned = req.clone({

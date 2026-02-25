@@ -4,10 +4,6 @@ import com.example.movie_web.model.Movie;
 import com.example.movie_web.model.Genre;
 import com.example.movie_web.model.Rating;
 import com.example.movie_web.model.Star;
-
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.TypedQuery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -197,7 +193,7 @@ public class MovieService {
             return Optional.of(movie);
         }
         
-        return Optional.empty(); // أي فيلم ثاني = 404
+        return Optional.empty(); 
     }
 
     // Return star details by starId

@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
-
 export interface MovieDetails {
   id: string;
   title: string;
@@ -19,7 +18,7 @@ export interface StarDetails {
   id: string;
   name: string;
   birthYear: number;
-  movies: { id: string; title: string;  year: number }[];
+  movies: { id: string; title: string; year: number }[];
 }
 
 export interface GenreResponse {
@@ -142,7 +141,9 @@ export class MovieService {
     params = params.set('pageSize', pageSize.toString());
 
     return this.http
-      .get<PagedResponse<MovieResponse>>(`${this.apiUrl}/movies/by-title-char/${firstChar}`, { params })
+      .get<
+        PagedResponse<MovieResponse>
+      >(`${this.apiUrl}/movies/by-title-char/${firstChar}`, { params })
       .pipe(
         map((res) => ({
           ...res,

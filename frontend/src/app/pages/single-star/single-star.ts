@@ -16,7 +16,7 @@ export class SingleStar implements OnInit {
     private route: ActivatedRoute,
     private movieApi: MovieService,
     private cdr: ChangeDetectorRef,
-  ) { }
+  ) {}
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id')!;

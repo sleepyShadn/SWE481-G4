@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Observable } from 'rxjs'; 
+import { Observable } from 'rxjs';
+
 interface LoginResponse {
   token: string;
 }
@@ -31,7 +32,7 @@ export class AuthService {
   // Base URL of backend, ex: http://localhost:8080
   private readonly base = environment.apiBaseUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
   /**
    * Login with email/password.
@@ -47,8 +48,8 @@ export class AuthService {
    * Returns current user info from backend.
    * Requires Authorization header (added by interceptor).
    */
-me() {
-    return this.http.get<any>(`${this.base}/auth/me`);
+ me(): Observable<MeResponse> {
+    return this.http.get<MeResponse>(`${this.base}/auth/me`);
   }
   /**
    * Logout endpoint (optional server call).

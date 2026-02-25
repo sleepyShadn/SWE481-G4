@@ -10,14 +10,14 @@
   }
 
   @if (!loading() && cart().length === 0) {
-    <div class="empty">
-      Your cart is empty.
-    </div>
+    <div class="empty">Your cart is empty.</div>
   }
 
   @if (!loading() && cart().length > 0) {
     <div class="list">
-      <div class="muted">Total items: <b>{{ totalItems }}</b></div>
+      <div class="muted">
+        Total items: <b>{{ totalItems }}</b>
+      </div>
 
       @for (item of cart(); track item.movieId) {
         <div class="row">

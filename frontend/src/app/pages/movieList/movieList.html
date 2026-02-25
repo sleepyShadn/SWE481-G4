@@ -128,7 +128,12 @@
         </select>
 
         <label for="direction">Direction:</label>
-        <select id="direction" [(ngModel)]="sortDirection" (change)="onSortChange()" name="direction">
+        <select
+          id="direction"
+          [(ngModel)]="sortDirection"
+          (change)="onSortChange()"
+          name="direction"
+        >
           @for (option of directionOptions; track option) {
             <option [value]="option">{{ option }}</option>
           }
@@ -180,7 +185,7 @@
               <td>{{ movie.id }}</td>
 
               <td>
-                <a [routerLink]="['/movie', movie.id]" class="movie-link">
+                <a [routerLink]="['/movies/movies/', movie.id]" class="movie-link">
                   {{ movie.title }}
                 </a>
               </td>
@@ -191,11 +196,11 @@
               <td>
                 @if (movie.genres.length > 0) {
                   @for (genre of movie.genres; track genre.id; let last = $last) {
-                    <a
-                      [routerLink]="['/movies', 'genre', genre.id]"
-                      class="genre-link"
-                    >
-                      {{ genre.name }}@if (!last) { <span>, </span> }
+                    <a [routerLink]="['/movies', 'genre', genre.id]" class="genre-link">
+                      {{ genre.name }}
+                      @if (!last) {
+                        <span>, </span>
+                      }
                     </a>
                   }
                 } @else {
@@ -206,11 +211,11 @@
               <td>
                 @if (movie.stars.length > 0) {
                   @for (star of movie.stars; track star.id; let last = $last) {
-                    <a
-                      [routerLink]="['/star', star.id]"
-                      class="star-link"
-                    >
-                      {{ star.name }}@if (!last) { <span>, </span> }
+                    <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
+                      {{ star.name }}
+                      @if (!last) {
+                        <span>, </span>
+                      }
                     </a>
                   }
                 } @else {

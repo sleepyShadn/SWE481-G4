@@ -7,9 +7,7 @@
   <ul>
     @for (movie of s.movies; track movie.id) {
       <li>
-        <a [routerLink]="['/movies/movies', movie.id]">
-          {{ movie.title }} ({{ movie.year }})
-        </a>
+        <a [routerLink]="['/movies/movies', movie.id]"> {{ movie.title }} ({{ movie.year }}) </a>
       </li>
     }
   </ul>

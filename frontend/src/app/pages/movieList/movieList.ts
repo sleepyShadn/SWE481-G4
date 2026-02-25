@@ -116,8 +116,6 @@ export class MovieListComponent implements OnInit {
     });
   }
 
-
-
   /**
    * Browse by genre
    */

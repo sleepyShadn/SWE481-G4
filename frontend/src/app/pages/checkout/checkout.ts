@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 
-type CartItem = { movieId: string; quantity: number };
+export interface  CartItem  { movieId: string; quantity: number };
 
 @Component({
   selector: 'app-checkout',
@@ -52,25 +52,32 @@ export class CheckoutPage implements OnInit {
       return;
     }
 
-    if (!this.form.firstName.trim() || !this.form.lastName.trim() || !this.form.cardNumber.trim() || !this.form.expirationDate) {
+    if (
+      !this.form.firstName.trim() ||
+      !this.form.lastName.trim() ||
+      !this.form.cardNumber.trim() ||
+      !this.form.expirationDate
+    ) {
       this.error.set('Fill all fields');
       return;
     }
 
     this.loading.set(true);
 
-    this.cartService.checkout({
-      firstName: this.form.firstName.trim(),
-      lastName: this.form.lastName.trim(),
-      cardNumber: this.form.cardNumber.trim(),
-      expirationDate: this.form.expirationDate,
-    }).subscribe({
-      next: (res) => {
-        this.done.set(res);
-        this.cart.set([]);
-      },
-      error: (e) => this.error.set(e?.message ?? 'Checkout failed'),
-      complete: () => this.loading.set(false),
-    });
+    this.cartService
+      .checkout({
+        firstName: this.form.firstName.trim(),
+        lastName: this.form.lastName.trim(),
+        cardNumber: this.form.cardNumber.trim(),
+        expirationDate: this.form.expirationDate,
+      })
+      .subscribe({
+        next: (res) => {
+          this.done.set(res);
+          this.cart.set([]);
+        },
+        error: (e) => this.error.set(e?.message ?? 'Checkout failed'),
+        complete: () => this.loading.set(false),
+      });
   }
 }

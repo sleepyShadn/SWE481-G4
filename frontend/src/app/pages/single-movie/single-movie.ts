@@ -1,11 +1,11 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; 
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MovieService, MovieDetails } from '../../services/movies.service';
 
 @Component({
   selector: 'app-single-movie',
   standalone: true,
-  imports: [ RouterLink],
+  imports: [RouterLink],
   templateUrl: './single-movie.html',
 })
 export class SingleMovie implements OnInit {
@@ -14,8 +14,8 @@ export class SingleMovie implements OnInit {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly api: MovieService,
-    private readonly cdr: ChangeDetectorRef, 
-  ) { }
+    private readonly cdr: ChangeDetectorRef,
+  ) {}
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id')!;
