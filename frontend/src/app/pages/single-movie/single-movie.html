@@ -1,0 +1,18 @@
+@if (movie) {
+  <h1>{{ movie.title }} ({{ movie.year }})</h1>
+
+  <p><b>Director:</b> {{ movie.director }}</p>
+  <p><b>Genres:</b> {{ movie.genres.join(', ') }}</p>
+  <p><b>Rating:</b> {{ movie.rating }}</p>
+
+  <h3>Stars</h3>
+  <ul>
+    @for (star of movie.stars; track star.id) {
+      <li>
+        <a [routerLink]="['/movies/stars', star.id]">{{ star.name }}</a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p>Loading...</p>
+}

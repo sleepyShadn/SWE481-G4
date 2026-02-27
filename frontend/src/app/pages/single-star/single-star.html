@@ -1,0 +1,14 @@
+@if (star; as s) {
+  <h1>{{ s.name }}</h1>
+
+  <p><b>Birth Year:</b> {{ s.birthYear }}</p>
+
+  <h3>Movies</h3>
+  <ul>
+    @for (movie of s.movies; track movie.id) {
+      <li>
+        <a [routerLink]="['/movies/movies', movie.id]"> {{ movie.title }} ({{ movie.year }}) </a>
+      </li>
+    }
+  </ul>
+}
