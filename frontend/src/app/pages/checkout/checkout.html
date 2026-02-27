@@ -1,59 +1,17 @@
-<div class="page">
-  <h2>Checkout</h2>
+<h2>Checkout</h2>
 
-  @if (error()) {
-    <div class="error">{{ error() }}</div>
-  }
-
-  @if (loading()) {
-    <div class="loading">Loading...</div>
-  }
-
-  @if (done(); as r) {
-    <div class="success">
-      <h3>Payment done</h3>
-      <p><b>Sale date:</b> {{ r.saleDate }}</p>
-      <p><b>Customer:</b> {{ r.customerId }}</p>
-      <p><b>Sale IDs:</b> {{ r.saleIds.join(', ') }}</p>
-      <a routerLink="/cart">Back to cart</a>
-    </div>
-  } @else {
-    @if (cart().length > 0) {
-      <div class="cartPreview">
-        <h4>Your cart</h4>
-
-        @for (it of cart(); track it.movieId) {
-          <div class="item">
-            <span>{{ it.movieId }}</span>
-            <span>x {{ it.quantity }}</span>
-          </div>
-        }
-      </div>
-    }
-
-    <form (ngSubmit)="submit()" class="form">
-      <label>
-        First name
-        <input [(ngModel)]="form.firstName" name="firstName" />
-      </label>
-
-      <label>
-        Last name
-        <input [(ngModel)]="form.lastName" name="lastName" />
-      </label>
-
-      <label>
-        Card number
-        <input [(ngModel)]="form.cardNumber" name="cardNumber" />
-      </label>
-
-      <label>
-        Expiration date
-        <input [(ngModel)]="form.expirationDate" name="expirationDate" type="date" />
-      </label>
-
-      <button type="submit">Pay</button>
-      <a routerLink="/cart">Back</a>
-    </form>
-  }
+<div style="margin-bottom: 10px">
+  <input type="text" placeholder="Movie ID (demo)" [(ngModel)]="movieId" />
+  <input type="number" placeholder="Quantity" [(ngModel)]="quantity" />
+  <button (click)="addToCartDemo()">Add To Cart (demo)</button>
 </div>
+
+<div style="margin-bottom: 10px">
+  <input type="text" placeholder="First Name" [(ngModel)]="firstName" />
+  <input type="text" placeholder="Last Name" [(ngModel)]="lastName" />
+  <input type="text" placeholder="Card Number" [(ngModel)]="cardNumber" />
+  <input type="date" placeholder="Expiration Date" [(ngModel)]="expirationDate" />
+  <button (click)="submit()">Checkout</button>
+</div>
+
+<pre *ngIf="response">{{ response | json }}</pre>

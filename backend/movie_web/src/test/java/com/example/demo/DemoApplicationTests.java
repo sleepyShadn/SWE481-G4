@@ -1,10 +1,10 @@
-package com.example.movie_web;
+package com.example.demo;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class MovieWebApplicationTests {
+class DemoApplicationTests {
 
 	@Test
 	void contextLoads() {

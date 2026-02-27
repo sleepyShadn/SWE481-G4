@@ -2,15 +2,12 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Observable } from 'rxjs';
 
 interface LoginResponse {
   token: string;
 }
 
-export interface MeResponse {
-  email: string;
-}
+type MeResponse = Record<string, unknown>;
 
 /**
  * AuthService handles:
@@ -32,7 +29,7 @@ export class AuthService {
   // Base URL of backend, ex: http://localhost:8080
   private readonly base = environment.apiBaseUrl;
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(private http: HttpClient) {}
 
   /**
    * Login with email/password.
@@ -40,7 +37,7 @@ export class AuthService {
    */
   login(body: { email: string; password: string }) {
     return this.http
-      .post<LoginResponse>(`${this.base}/auth/login`, body)
+      .post<LoginResponse>(`${this.base}/api/auth/login`, body)
       .pipe(tap((res) => localStorage.setItem(this.TOKEN_KEY, res.token)));
   }
 
@@ -48,9 +45,10 @@ export class AuthService {
    * Returns current user info from backend.
    * Requires Authorization header (added by interceptor).
    */
-  me(): Observable<MeResponse> {
-    return this.http.get<MeResponse>(`${this.base}/auth/me`);
+  me() {
+    return this.http.get<MeResponse>(`${this.base}/api/auth/me`);
   }
+
   /**
    * Logout endpoint (optional server call).
    * Always removes token locally on success.
@@ -60,7 +58,7 @@ export class AuthService {
    */
   logout() {
     return this.http
-      .post<void>(`${this.base}/auth/logout`, {})
+      .post<void>(`${this.base}/api/auth/logout`, {})
       .pipe(tap(() => localStorage.removeItem(this.TOKEN_KEY)));
   }
 

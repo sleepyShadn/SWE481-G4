@@ -18,8 +18,8 @@ export class LoginComponent {
   loading = false;
 
   constructor(
-    private readonly auth: AuthService,
-    private readonly router: Router,
+    private auth: AuthService,
+    private router: Router,
   ) {}
 
   submit() {
@@ -29,7 +29,7 @@ export class LoginComponent {
     this.auth.login({ email: this.email, password: this.password }).subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigate(['/movies']);
+        this.router.navigate(['/home']);
       },
       error: (err) => {
         this.loading = false;
