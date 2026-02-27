@@ -1,9 +1,7 @@
 <div class="login">
   <h2>Login</h2>
 
-  @if (error) {
-    <p class="error">{{ error }}</p>
-  }
+  <p class="error" *ngIf="error">{{ error }}</p>
 
   <form (ngSubmit)="submit()" #f="ngForm" novalidate>
     <label for="email">Email</label>

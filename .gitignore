@@ -61,10 +61,6 @@ frontend/.env.*
 **/*.jar
 **/*.war
 **/*.ear
-**/.mvn/wrapper/maven-wrapper.jar
-**/mvnw
-**/mvnw.cmd
-
 
 # build tooling junk
 .classpath

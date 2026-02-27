@@ -1,20 +1,21 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; // <--- IMPORT CHANGE DETECTOR
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MovieService, MovieDetails } from '../../services/movies.service';
+import { NgFor, NgIf } from '@angular/common';
+import { MovieApiService, MovieDetails } from '../../services/movie-api';
 
 @Component({
   selector: 'app-single-movie',
   standalone: true,
-  imports: [RouterLink],
+  imports: [NgIf, NgFor, RouterLink],
   templateUrl: './single-movie.html',
 })
 export class SingleMovie implements OnInit {
   movie?: MovieDetails;
 
   constructor(
-    private readonly route: ActivatedRoute,
-    private readonly api: MovieService,
-    private readonly cdr: ChangeDetectorRef,
+    private route: ActivatedRoute,
+    private api: MovieApiService,
+    private cdr: ChangeDetectorRef, // <--- حقن الخدمة هنا
   ) {}
 
   ngOnInit(): void {
@@ -22,13 +23,13 @@ export class SingleMovie implements OnInit {
 
     this.api.getMovieById(id).subscribe({
       next: (data) => {
-        console.log('Movie data received:', data);
+        console.log('✅ Movie data received:', data);
         this.movie = data;
-        console.log('Movie assigned to component');
+        console.log('✅ Movie assigned to component');
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('getMovieById error', err);
+        console.error('❌ getMovieById error', err);
       },
     });
   }

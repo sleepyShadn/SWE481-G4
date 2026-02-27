@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { MovieService, StarDetails } from '../../services/movies.service';
+import { MovieApiService, StarDetails } from '../../services/movie-api';
 
 @Component({
   selector: 'app-single-star',
@@ -14,7 +14,7 @@ export class SingleStar implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private movieApi: MovieService,
+    private movieApi: MovieApiService,
     private cdr: ChangeDetectorRef,
   ) {}
 
@@ -23,13 +23,13 @@ export class SingleStar implements OnInit {
 
     this.movieApi.getStarById(id).subscribe({
       next: (data) => {
-        console.log('Star data received:', data);
+        console.log('✅ Star data received:', data);
         this.star = data;
-        console.log('Star assigned to component');
+        console.log('✅ Star assigned to component');
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Error fetching star:', err);
+        console.error('❌ Error fetching star:', err);
       },
     });
   }

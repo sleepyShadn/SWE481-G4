@@ -7,7 +7,7 @@ import {
   MovieResponse,
   GenreResponse,
   PagedResponse,
-} from '../../services/movies.service';
+} from '../../services/movie.service';
 
 @Component({
   selector: 'app-movie-list',
@@ -51,6 +51,7 @@ export class MovieListComponent implements OnInit {
 
   ngOnInit() {
     this.loadGenres();
+    this.loadTitleCharacters();
     this.search();
   }
 
@@ -112,6 +113,58 @@ export class MovieListComponent implements OnInit {
       },
       error: () => {
         this.error = 'Failed to load genres';
+      },
+    });
+  }
+
+  /**
+   * title characters
+   */
+  loadTitleCharacters() {
+    this.movieService.getTitleCharacters().subscribe({
+      next: (characters: string[]) => {
+        this.titleCharacters = characters.sort();
+      },
+      error: () => {
+        // Fallback to static list if API fails
+        this.titleCharacters = [
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+          '7',
+          '8',
+          '9',
+          'A',
+          'B',
+          'C',
+          'D',
+          'E',
+          'F',
+          'G',
+          'H',
+          'I',
+          'J',
+          'K',
+          'L',
+          'M',
+          'N',
+          'O',
+          'P',
+          'Q',
+          'R',
+          'S',
+          'T',
+          'U',
+          'V',
+          'W',
+          'X',
+          'Y',
+          'Z',
+        ];
       },
     });
   }

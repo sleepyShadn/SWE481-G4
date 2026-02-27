@@ -73,20 +73,6 @@ CREATE USER dbUser WITH PASSWORD 'your_password';
 CREATE DATABASE moviedb OWNER dbUser;
 GRANT ALL PRIVILEGES ON DATABASE moviedb TO dbUser;
 
-> Note: Make sure you're using the correct database
-> Before creating the schema, ensure you are connected to the same database you created above (e.g., `moviedb`) with the correct user (e.g., `dbUser`).
->If you run the next steps from the terminal like:
-> `psql -d moviedb -U dbUser -f ...`
-> then you are **already using** the `moviedb` database (no extra step needed).
-
-> If you opened the interactive `psql` shell, switch to the database first:
-> ```sql
-> \c moviedb
-> -- or connect as the user:
-> \c moviedb dbUser
-> ```
-> If you changed `DB_NAME` / `DB_USER` in your `.env`, replace `moviedb` / `dbUser` in the commands with your own values.
-
 ## 2.2- create the database schema
 From the project root, run:
 psql -d moviedb -U dbUser -f scripts/createtable.sql
