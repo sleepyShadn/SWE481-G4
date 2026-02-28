@@ -46,7 +46,6 @@ public class AuthService {
             throw new RuntimeException("Invalid credentials");
         }
 
-        // Role could be read from DB later
         String role = "USER";
 
         // Generate JWT (subject=email, claim role)
