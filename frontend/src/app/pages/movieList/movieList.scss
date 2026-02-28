@@ -1,3 +1,32 @@
+.app-header {
+  background: #1976d2; // Matching your search button color
+  color: white;
+  padding: 1rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .nav-btn {
+    color: white;
+    text-decoration: none;
+    margin-left: 15px;
+    padding: 8px 16px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 4px;
+    font-size: 14px;
+    &:hover { background: rgba(255,255,255,0.1); }
+  }
+}
+
 .movies-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -297,6 +326,28 @@
         }
       }
 
+      td {
+    .add-to-cart-btn {
+      background-color: #2e7d32;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+      transition: background-color 0.2s; // Smooth color change
+      
+      &:hover {
+        background-color: #1b5e20;
+      }
+
+      &:active {
+        transform: scale(0.98); // Slight click effect
+      }
+    }
+  }
+}
       a {
         color: #1976d2;
         text-decoration: none;
@@ -325,7 +376,7 @@
       }
     }
   }
-}
+
 
 /* Responsive Design */
 @media (max-width: 768px) {
