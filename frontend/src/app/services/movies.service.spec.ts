@@ -34,7 +34,7 @@ describe('MovieService', () => {
   it('should call searchMovies with params', () => {
     service.searchMovies('batman', 2020).subscribe();
 
-    const req = httpMock.expectOne(r => r.url.includes('/movies/search'));
+    const req = httpMock.expectOne((r) => r.url.includes('/movies/search'));
 
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('title')).toBe('batman');
@@ -48,47 +48,44 @@ describe('MovieService', () => {
     expect(req.request.method).toBe('GET');
   });
 
-it('should call getMoviesByGenre', () => {
-  const mockResponse = {
-    content: [],
-    pageNumber: 0,
-    pageSize: 10,
-    totalElements: 0,
-    totalPages: 0,
-  };
+  it('should call getMoviesByGenre', () => {
+    const mockResponse = {
+      content: [],
+      pageNumber: 0,
+      pageSize: 10,
+      totalElements: 0,
+      totalPages: 0,
+    };
 
-  //make it take a string (genre name) instead of id FOR NOW ITS AN ID BUT LATER CHANGE TO NAME
-  service.getMoviesByGenre(1).subscribe(res => {
-    expect(res.content).toEqual([]);
+    //make it take a string (genre name) instead of id FOR NOW ITS AN ID BUT LATER CHANGE TO NAME
+    service.getMoviesByGenre(1).subscribe((res) => {
+      expect(res.content).toEqual([]);
+    });
+
+    const req = httpMock.expectOne(`${apiUrl}/movies/by-genre/1?page=0&pageSize=10`);
+
+    expect(req.request.method).toBe('GET');
+
+    req.flush(mockResponse);
   });
 
-  const req = httpMock.expectOne(
-    `${apiUrl}/movies/by-genre/1?page=0&pageSize=10`
-  );
+  it('should call getMoviesByTitleChar', () => {
+    const mockResponse = {
+      content: [],
+      pageNumber: 0,
+      pageSize: 10,
+      totalElements: 0,
+      totalPages: 0,
+    };
 
-  expect(req.request.method).toBe('GET');
+    service.getMoviesByTitleChar('A').subscribe((res) => {
+      expect(res.content).toEqual([]);
+    });
 
-  req.flush(mockResponse);
+    const req = httpMock.expectOne(`${apiUrl}/movies/by-title-char/A?page=0&pageSize=10`);
+
+    expect(req.request.method).toBe('GET');
+
+    req.flush(mockResponse);
+  });
 });
-
-it('should call getMoviesByTitleChar', () => {
-  const mockResponse = {
-    content: [],
-    pageNumber: 0,
-    pageSize: 10,
-    totalElements: 0,
-    totalPages: 0,
-  };
-
-  service.getMoviesByTitleChar('A').subscribe(res => {
-    expect(res.content).toEqual([]);
-  });
-
-  const req = httpMock.expectOne(
-    `${apiUrl}/movies/by-title-char/A?page=0&pageSize=10`
-  );
-
-  expect(req.request.method).toBe('GET');
-
-  req.flush(mockResponse);
-});});

@@ -1,7 +1,7 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of } from 'rxjs';
-import { provideRouter } from '@angular/router'; 
+import { provideRouter } from '@angular/router';
 
 import { MovieListComponent } from './movieList';
 import { MovieService } from '../../services/movies.service';
@@ -29,7 +29,7 @@ describe('MovieListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MovieListComponent],
       providers: [
-        provideRouter([]), 
+        provideRouter([]),
         { provide: MovieService, useValue: movieServiceSpy },
         { provide: CartService, useValue: cartServiceSpy },
       ],
@@ -40,7 +40,7 @@ describe('MovieListComponent', () => {
 
     // Mock responses BEFORE detectChanges
     movieServiceSpy.searchMovies.mockReturnValue(
-      of({ content: [], totalElements: 0, totalPages: 0 })
+      of({ content: [], totalElements: 0, totalPages: 0 }),
     );
 
     movieServiceSpy.getGenres.mockReturnValue(of([]));

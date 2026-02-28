@@ -96,7 +96,7 @@
           @for (genre of genres; track genre.id) {
             <button
               type="button"
-              (click)="browseByGenre(genre.id)" 
+              (click)="browseByGenre(genre.id)"
               [disabled]="loading"
               class="genre-link"
             >
@@ -243,8 +243,9 @@
                   [disabled]="loading"
                   class="add-cart-btn"
                 >
-                ➕ Add to Cart
+                  ➕ Add to Cart
                 </button>
+              </td>
             </tr>
           }
         </tbody>
@@ -256,4 +257,3 @@
     }
   </div>
 </div>
-

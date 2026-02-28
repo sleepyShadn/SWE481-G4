@@ -50,7 +50,8 @@ export class MovieListComponent implements OnInit {
 
   constructor(
     private movieService: MovieService,
-    private cartService: CartService) {}
+    private cartService: CartService,
+  ) {}
 
   ngOnInit() {
     this.loadGenres();
@@ -122,7 +123,8 @@ export class MovieListComponent implements OnInit {
   /**
    * Browse by genre
    */
-  browseByGenre(genreId: number) { //LATER CHANGE TO MOVIE NAME 
+  browseByGenre(genreId: number) {
+    //LATER CHANGE TO MOVIE NAME
     if (this.loading) return;
     this.loading = true;
     this.error = '';
@@ -231,21 +233,21 @@ export class MovieListComponent implements OnInit {
     return stars.map((s) => s.name).join(', ');
   }
 
-    /** add to cart method */
+  /** add to cart method */
   addToCart(movie: MovieResponse) {
     this.error = '';
     //add movie to cart with quantity=1
-  this.cartService.addToCart(movie.id, 1).subscribe({
-  next: (updatedCart) => {
-      // Logic after successful add
-      console.log('Cart updated:', updatedCart);
-      alert(`${movie.title} has been added to your cart!`);
-    },
-    error: (err) => {
-      this.error = 'Could not add to cart: ' + err.message;
-    }
-  });
-}
+    this.cartService.addToCart(movie.id, 1).subscribe({
+      next: (updatedCart) => {
+        // Logic after successful add
+        console.log('Cart updated:', updatedCart);
+        alert(`${movie.title} has been added to your cart!`);
+      },
+      error: (err) => {
+        this.error = 'Could not add to cart: ' + err.message;
+      },
+    });
+  }
 
   /**
    * display info
