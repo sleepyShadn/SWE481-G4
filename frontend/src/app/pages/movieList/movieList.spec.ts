@@ -11,8 +11,16 @@ describe('MovieListComponent', () => {
   let component: MovieListComponent;
   let fixture: ComponentFixture<MovieListComponent>;
 
-  let movieServiceSpy: any;
-  let cartServiceSpy: any;
+  let movieServiceSpy: {
+    searchMovies: ReturnType<typeof vi.fn>;
+    getGenres: ReturnType<typeof vi.fn>;
+    getMoviesByGenre: ReturnType<typeof vi.fn>;
+    getMoviesByTitleChar: ReturnType<typeof vi.fn>;
+  };
+
+  let cartServiceSpy: {
+    addToCart: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     movieServiceSpy = {
@@ -57,11 +65,14 @@ describe('MovieListComponent', () => {
   });
 
   it('should add movie to cart', () => {
-    const mockMovie = { id: '1', title: 'Test Movie' };
+    const mockMovie: { id: string; title: string } = {
+      id: '1',
+      title: 'Test Movie',
+    };
 
     cartServiceSpy.addToCart.mockReturnValue(of([]));
 
-    component.addToCart(mockMovie as any);
+    component.addToCart(mockMovie as never); // safe workaround without "any"
 
     expect(cartServiceSpy.addToCart).toHaveBeenCalledWith('1', 1);
   });
