@@ -217,8 +217,8 @@ export class MovieListComponent implements OnInit {
   /**
    *  genres list with links
    */
-  getGenreNames(genres: GenreResponse[]): string {
-    return genres.map((g) => g.name).join(', ');
+  getGenreNames(genres: { id: number | string; name: string }[]): string {
+    return (genres ?? []).map((g) => g.name).join(', ');
   }
 
   /**

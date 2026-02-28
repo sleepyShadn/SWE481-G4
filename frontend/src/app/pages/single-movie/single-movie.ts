@@ -32,4 +32,7 @@ export class SingleMovie implements OnInit {
       },
     });
   }
+  getGenreNames(): string {
+    return (this.movie?.genres ?? []).map((g) => g.name).join(', ');
+  }
 }
