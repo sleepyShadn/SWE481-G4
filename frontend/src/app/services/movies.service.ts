@@ -9,7 +9,7 @@ export interface MovieDetails {
   title: string;
   year: number;
   director: string;
-  genres: { id: string; name: string }[];
+  genres: { id: number | string; name: string }[];
   rating: number;
   stars: { id: string; name: string }[];
 }
@@ -37,7 +37,7 @@ export interface MovieResponse {
   year: number;
   director: string;
   rating?: number | null;
-  genres: { id: string; name: string }[];
+  genres: { id: number | string; name: string }[];
   stars: { id: string; name: string }[];
 }
 
@@ -49,6 +49,28 @@ export interface PagedResponse<T> {
   totalPages: number;
 }
 
+interface GenreLike {
+  id?: number | string;
+  _id?: number | string;
+  name?: string;
+}
+
+interface StarLike {
+  id?: string;
+  _id?: string;
+  name?: string;
+}
+
+interface RatingLike {
+  rating?: number;
+}
+
+interface MovieApiShape {
+  genres?: unknown;
+  stars?: unknown;
+  rating?: unknown;
+}
+
 @Injectable({ providedIn: 'root' })
 export class MovieService {
   private readonly apiUrl = environment.apiBaseUrl;
@@ -56,7 +78,14 @@ export class MovieService {
   constructor(private readonly http: HttpClient) {}
 
   getMovieById(id: string): Observable<MovieDetails> {
-    return this.http.get<MovieDetails>(`${this.apiUrl}/movies/movies/${id}`);
+    return this.http.get<MovieDetails & MovieApiShape>(`${this.apiUrl}/movies/movies/${id}`).pipe(
+      map((m) => ({
+        ...m,
+        genres: this.normalizeGenres(m.genres),
+        stars: this.normalizeStars(m.stars),
+        rating: this.extractRatingNumber(m.rating) ?? 0,
+      })),
+    );
   }
 
   getStarById(id: string): Observable<StarDetails> {
@@ -89,15 +118,15 @@ export class MovieService {
     params = params.set('pageSize', pageSize.toString());
 
     return this.http
-      .get<PagedResponse<MovieResponse>>(`${this.apiUrl}/movies/search`, { params })
+      .get<PagedResponse<MovieResponse & MovieApiShape>>(`${this.apiUrl}/movies/search`, { params })
       .pipe(
         map((res) => ({
           ...res,
-          content: res.content.map((m) => ({
+          content: (res.content ?? []).map((m) => ({
             ...m,
-            genres: m.genres ?? [],
-            stars: m.stars ?? [],
-            rating: m.rating ?? null,
+            genres: this.normalizeGenres(m.genres),
+            stars: this.normalizeStars(m.stars),
+            rating: this.extractRatingNumber(m.rating),
           })),
         })),
       );
@@ -117,15 +146,20 @@ export class MovieService {
     params = params.set('pageSize', pageSize.toString());
 
     return this.http
-      .get<PagedResponse<MovieResponse>>(`${this.apiUrl}/movies/by-genre/${genreId}`, { params })
+      .get<PagedResponse<MovieResponse & MovieApiShape>>(
+        `${this.apiUrl}/movies/by-genre/${genreId}`,
+        {
+          params,
+        },
+      )
       .pipe(
         map((res) => ({
           ...res,
-          content: res.content.map((m) => ({
+          content: (res.content ?? []).map((m) => ({
             ...m,
-            genres: m.genres ?? [],
-            stars: m.stars ?? [],
-            rating: m.rating ?? null,
+            genres: this.normalizeGenres(m.genres),
+            stars: this.normalizeStars(m.stars),
+            rating: this.extractRatingNumber(m.rating),
           })),
         })),
       );
@@ -142,18 +176,76 @@ export class MovieService {
 
     return this.http
       .get<
-        PagedResponse<MovieResponse>
+        PagedResponse<MovieResponse & MovieApiShape>
       >(`${this.apiUrl}/movies/by-title-char/${firstChar}`, { params })
       .pipe(
         map((res) => ({
           ...res,
-          content: res.content.map((m) => ({
+          content: (res.content ?? []).map((m) => ({
             ...m,
-            genres: m.genres ?? [],
-            stars: m.stars ?? [],
-            rating: m.rating ?? null,
+            genres: this.normalizeGenres(m.genres),
+            stars: this.normalizeStars(m.stars),
+            rating: this.extractRatingNumber(m.rating),
           })),
         })),
       );
+  }
+
+  private extractRatingNumber(r: unknown): number | null {
+    if (typeof r === 'number') {
+      return r;
+    }
+
+    if (this.isRatingLike(r) && typeof r.rating === 'number') {
+      return r.rating;
+    }
+
+    return null;
+  }
+
+  private normalizeGenres(input: unknown): { id: number | string; name: string }[] {
+    if (!Array.isArray(input)) {
+      return [];
+    }
+
+    if (input.length > 0 && typeof input[0] === 'string') {
+      return input
+        .filter((x): x is string => typeof x === 'string')
+        .map((name) => ({ id: name, name }));
+    }
+
+    return input
+      .filter((g): g is GenreLike => this.isRecord(g))
+      .map((g) => ({
+        id: g.id ?? g._id ?? g.name ?? 'unknown',
+        name: String(g.name ?? 'Unknown'),
+      }));
+  }
+
+  private normalizeStars(input: unknown): { id: string; name: string }[] {
+    if (!Array.isArray(input)) {
+      return [];
+    }
+
+    if (input.length > 0 && typeof input[0] === 'string') {
+      return input
+        .filter((x): x is string => typeof x === 'string')
+        .map((name) => ({ id: name, name }));
+    }
+
+    return input
+      .filter((s): s is StarLike => this.isRecord(s))
+      .map((s) => ({
+        id: String(s.id ?? s._id ?? s.name ?? 'unknown'),
+        name: String(s.name ?? 'Unknown'),
+      }));
+  }
+
+  private isRatingLike(value: unknown): value is RatingLike {
+    return this.isRecord(value);
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
   }
 }

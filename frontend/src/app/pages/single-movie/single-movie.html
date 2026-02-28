@@ -2,7 +2,7 @@
   <h1>{{ movie.title }} ({{ movie.year }})</h1>
 
   <p><b>Director:</b> {{ movie.director }}</p>
-  <p><b>Genres:</b> {{ movie.genres.join(', ') }}</p>
+  <p><b>Genres:</b> {{ getGenreNames() }}</p>
   <p><b>Rating:</b> {{ movie.rating }}</p>
 
   <h3>Stars</h3>
