@@ -8,6 +8,7 @@ import {
   GenreResponse,
   PagedResponse,
 } from '../../services/movies.service';
+import { CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-movie-list',
@@ -47,7 +48,10 @@ export class MovieListComponent implements OnInit {
   showBrowseGenres = false;
   showBrowseTitles = false;
 
-  constructor(private movieService: MovieService) {}
+  constructor(
+    private movieService: MovieService,
+    private cartService: CartService,
+  ) {}
 
   ngOnInit() {
     this.loadGenres();
@@ -120,6 +124,7 @@ export class MovieListComponent implements OnInit {
    * Browse by genre
    */
   browseByGenre(genreId: number) {
+    //LATER CHANGE TO MOVIE NAME
     if (this.loading) return;
     this.loading = true;
     this.error = '';
@@ -215,7 +220,7 @@ export class MovieListComponent implements OnInit {
   }
 
   /**
-   *  genres list with links
+   *  genres list with links (code from main)
    */
   getGenreNames(genres: { id: number | string; name: string }[]): string {
     return (genres ?? []).map((g) => g.name).join(', ');
@@ -226,6 +231,22 @@ export class MovieListComponent implements OnInit {
    */
   getStarNames(stars: { id: string; name: string }[]): string {
     return stars.map((s) => s.name).join(', ');
+  }
+
+  /** add to cart method */
+  addToCart(movie: MovieResponse) {
+    this.error = '';
+    //add movie to cart with quantity=1
+    this.cartService.addToCart(movie.id, 1).subscribe({
+      next: (updatedCart) => {
+        // Logic after successful add
+        console.log('Cart updated:', updatedCart);
+        alert(`${movie.title} has been added to your cart!`);
+      },
+      error: (err) => {
+        this.error = 'Could not add to cart: ' + err.message;
+      },
+    });
   }
 
   /**

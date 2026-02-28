@@ -98,7 +98,7 @@ public class MovieController {
      * { "id": 2, "name": "Action" }]
      **************************************/
 
-    /**
+    /**CHANGE THIS TO NAME LATTER
      * genreId passed as path variable (e.g., /api/movies/by-genre/5) to specify which genre's movies to retrieve.
      */
     @GetMapping("/by-genre/{genreId}")

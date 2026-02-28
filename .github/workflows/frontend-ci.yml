@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   pull_request:
-    branches: [ main, master, develop ]
+    branches: [main, master, develop]
   push:
-    branches: [ main, master, develop ]
+    branches: [main, master, develop]
 
 jobs:
   frontend:
@@ -27,4 +27,3 @@ jobs:
 
       - name: Run checks (format + lint + tests)
         run: npm run format:check && npm run lint
-

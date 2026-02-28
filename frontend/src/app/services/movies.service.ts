@@ -137,7 +137,7 @@ export class MovieService {
   }
 
   getMoviesByGenre(
-    genreId: number,
+    genreId: number, //latter change to string for genre name
     page = 0,
     pageSize = 10,
   ): Observable<PagedResponse<MovieResponse>> {

@@ -1,7 +1,7 @@
 spring:
   application:
     name: movie_web
-  web:      
+  web:
     error:
       include-message: always
       include-exception: true
@@ -29,7 +29,6 @@ server:
         same-site: lax
         secure: false
         http-only: true
-
 
 logging:
   level:
