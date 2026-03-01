@@ -20,7 +20,6 @@ import java.util.Optional;
 // will implement actual database queries after phase3
 
 @Service //performs the business logic
-@Transactional(readOnly = true)
 public class MovieService {
 
     //@PersistenceContext
@@ -73,7 +72,7 @@ public class MovieService {
     public List<Genre> getGenres() {
         Genre g1 = new Genre();
         g1.setId(1);
-        g1.setName("Action (Mock)");
+        g1.setName("Fantasy (Mock)");
 
         Genre g2 = new Genre();
         g2.setId(2);
