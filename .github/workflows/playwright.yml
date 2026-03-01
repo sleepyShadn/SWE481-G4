@@ -42,30 +42,47 @@ jobs:
       - name: Start backend (Spring Boot)
         working-directory: backend/movie_web
         run: |
-          ./mvnw -q -DskipTests spring-boot:run &
-          echo "Backend started"
+          chmod +x mvnw
+          ./mvnw -DskipTests spring-boot:run > backend.log 2>&1 &
+          echo "Backend process launched"
 
-      # Wait for backend (CHANGE URL if your backend uses a different port/path)
+
       - name: Wait for backend
         working-directory: frontend
         run: npx wait-on http://127.0.0.1:8080
+
+      # If backend wait fails, show logs to understand why
+      - name: Print backend log (debug)
+        if: failure()
+        working-directory: backend/movie_web
+        run: |
+          echo "===== backend.log (last 200 lines) ====="
+          tail -n 200 backend.log || true
 
       # ---------- Start frontend ----------
       - name: Start Angular server
         working-directory: frontend
         run: |
-          npm run start -- --host 127.0.0.1 --port 4200 &
-          echo "Frontend started"
+          npm run start -- --host 127.0.0.1 --port 4200 > frontend.log 2>&1 &
+          echo "Frontend process launched"
 
       - name: Wait for frontend
         working-directory: frontend
         run: npx wait-on http://127.0.0.1:4200/login
 
-      # ---------- Run tests + upload artifacts ----------
+      - name: Print frontend log (debug)
+        if: failure()
+        working-directory: frontend
+        run: |
+          echo "===== frontend.log (last 200 lines) ====="
+          tail -n 200 frontend.log || true
+
+      # ---------- Run tests ----------
       - name: Run Playwright tests
         working-directory: frontend
         run: npx playwright test --trace on
 
+      # ---------- Upload artifacts ----------
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
@@ -79,3 +96,12 @@ jobs:
         with:
           name: test-results
           path: frontend/test-results
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-logs
+          path: |
+            backend/movie_web/backend.log
+            frontend/frontend.log
