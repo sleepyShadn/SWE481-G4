@@ -54,16 +54,14 @@ frontend/.env.*
 **/dist/
 
 # =========================
-# Backend: Spring Boot / Java / Maven / Gradle
+# Backend: Spring Boot / Java / Gradle
 # =========================
 **/target/
 **/*.class
 **/*.jar
 **/*.war
 **/*.ear
-**/.mvn/wrapper/maven-wrapper.jar
-**/mvnw
-**/mvnw.cmd
+
 
 
 # build tooling junk
