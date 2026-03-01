@@ -1,3 +1,4 @@
+// cart.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
@@ -43,10 +44,13 @@ export class CartService {
   private readonly base = environment.apiBaseUrl;
   private readonly url = `${this.base}/cart`;
 
+  // ✅ مهم: يرسل الكوكيز مع الطلبات (JSESSIONID)
+  private readonly opts = { withCredentials: true };
+
   constructor(private readonly http: HttpClient) {}
 
   getCart(): Observable<CartItem[]> {
-    return this.http.get<ApiRes<CartData>>(this.url).pipe(
+    return this.http.get<ApiRes<CartData>>(this.url, this.opts).pipe(
       map((res) => {
         if (!res.success) throw new Error(res.message);
         return res.data?.cart ?? [];
@@ -55,17 +59,23 @@ export class CartService {
   }
 
   addToCart(movieId: string, quantity: number): Observable<CartItem[]> {
-    return this.http.post<ApiRes<CartData>>(this.url, { movieId, quantity }).pipe(
-      map((res) => {
-        if (!res.success) throw new Error(res.message);
-        return res.data?.cart ?? [];
-      }),
-    );
+    return this.http
+      .post<ApiRes<CartData>>(this.url, { movieId, quantity }, this.opts)
+      .pipe(
+        map((res) => {
+          if (!res.success) throw new Error(res.message);
+          return res.data?.cart ?? [];
+        }),
+      );
   }
 
   updateQuantity(movieId: string, quantity: number): Observable<CartItem[]> {
     return this.http
-      .put<ApiRes<CartData>>(`${this.url}/${encodeURIComponent(movieId)}`, { quantity })
+      .put<ApiRes<CartData>>(
+        `${this.url}/${encodeURIComponent(movieId)}`,
+        { quantity },
+        this.opts,
+      )
       .pipe(
         map((res) => {
           if (!res.success) throw new Error(res.message);
@@ -75,16 +85,18 @@ export class CartService {
   }
 
   removeFromCart(movieId: string): Observable<CartItem[]> {
-    return this.http.delete<ApiRes<CartData>>(`${this.url}/${encodeURIComponent(movieId)}`).pipe(
-      map((res) => {
-        if (!res.success) throw new Error(res.message);
-        return res.data?.cart ?? [];
-      }),
-    );
+    return this.http
+      .delete<ApiRes<CartData>>(`${this.url}/${encodeURIComponent(movieId)}`, this.opts)
+      .pipe(
+        map((res) => {
+          if (!res.success) throw new Error(res.message);
+          return res.data?.cart ?? [];
+        }),
+      );
   }
 
   clearCart(): Observable<void> {
-    return this.http.delete<ApiRes<unknown>>(this.url).pipe(
+    return this.http.delete<ApiRes<unknown>>(this.url, this.opts).pipe(
       map((res) => {
         if (!res.success) throw new Error(res.message);
         return;
@@ -92,13 +104,16 @@ export class CartService {
     );
   }
 
+  // ✅ أضفناها عشان صفحة checkout ما تفشل build
   checkout(payload: CheckoutPayload): Observable<CheckoutResult> {
-    return this.http.post<ApiRes<CheckoutResult>>(`${this.url}/checkout`, payload).pipe(
-      map((res) => {
-        if (!res.success) throw new Error(res.message);
-        if (!res.data) throw new Error('Missing checkout response data');
-        return res.data;
-      }),
-    );
+    return this.http
+      .post<ApiRes<CheckoutResult>>(`${this.url}/checkout`, payload, this.opts)
+      .pipe(
+        map((res) => {
+          if (!res.success) throw new Error(res.message);
+          if (!res.data) throw new Error('Missing checkout response data');
+          return res.data;
+        }),
+      );
   }
 }

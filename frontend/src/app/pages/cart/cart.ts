@@ -13,7 +13,7 @@ export interface CartItem {
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './cart.html',
-  styleUrl: './cart.scss',
+  styleUrls: ['./cart.scss'],
 })
 export class CartPage implements OnInit {
   loading = signal(false);
@@ -56,6 +56,12 @@ export class CartPage implements OnInit {
       error: (e) => this.error.set(e?.message ?? 'Failed to update'),
       complete: () => this.loading.set(false),
     });
+  }
+
+  // ✅ الحل النهائي لتحويل القيمة من input
+  setQtyFromInput(movieId: string, rawValue: any) {
+    const quantity = Math.max(1, parseInt(String(rawValue), 10) || 1);
+    this.setQty(movieId, quantity);
   }
 
   remove(movieId: string) {
