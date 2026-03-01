@@ -193,13 +193,16 @@ describe('MovieListComponent', () => {
   });
 
   it('addToCart() should call CartService and show alert on success', () => {
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    // ✅ FIX: avoid empty function to satisfy eslint no-empty-function
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+
     cartServiceMock.addToCart.mockReturnValue(of([]));
 
     component.addToCart({ id: '1', title: 'Test Movie' } as never);
 
     expect(cartServiceMock.addToCart).toHaveBeenCalledWith('1', 1);
     expect(alertSpy).toHaveBeenCalled();
+
     alertSpy.mockRestore();
   });
 
