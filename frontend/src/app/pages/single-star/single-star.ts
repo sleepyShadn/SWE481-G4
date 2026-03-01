@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MovieService, StarDetails } from '../../services/movies.service';
+import { CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-single-star',
@@ -11,11 +12,13 @@ import { MovieService, StarDetails } from '../../services/movies.service';
 })
 export class SingleStar implements OnInit {
   star?: StarDetails;
+  error = '';
 
   constructor(
     private route: ActivatedRoute,
     private movieApi: MovieService,
     private cdr: ChangeDetectorRef,
+    private cartService: CartService,
   ) {}
 
   ngOnInit() {
@@ -23,13 +26,23 @@ export class SingleStar implements OnInit {
 
     this.movieApi.getStarById(id).subscribe({
       next: (data) => {
-        console.log('Star data received:', data);
         this.star = data;
-        console.log('Star assigned to component');
         this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Error fetching star:', err);
+      },
+    });
+  }
+
+  addToCart(movieId: string, title?: string) {
+    this.error = '';
+    this.cartService.addToCart(movieId, 1).subscribe({
+      next: () => {
+        alert(`${title ?? 'Movie'} has been added to your cart!`);
+      },
+      error: (err) => {
+        this.error = 'Could not add to cart: ' + (err?.message ?? err);
       },
     });
   }

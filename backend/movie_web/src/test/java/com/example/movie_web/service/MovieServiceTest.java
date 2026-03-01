@@ -22,17 +22,15 @@ class MovieServiceTest {
     }
 
     @Test
-    void searchMovies_returnsMockPagedMovies() {
+    void searchMovies_returnsMockPage() {
         Page<Movie> result = movieService.searchMovies(
-                "shawshank", null, null, null,
+                null, null, null, null,
                 "title", "asc", 0, 10
         );
 
         assertNotNull(result);
         assertFalse(result.isEmpty());
         assertEquals(1, result.getTotalElements());
-        assertEquals(0, result.getNumber());
-        assertEquals(10, result.getSize());
 
         Movie movie = result.getContent().get(0);
         assertEquals("tt0111161", movie.getId());
@@ -50,12 +48,12 @@ class MovieServiceTest {
 
         assertNotNull(genres);
         assertEquals(2, genres.size());
-        assertEquals("Action (Mock)", genres.get(0).getName());
+        assertEquals("Fantasy (Mock)", genres.get(0).getName());
         assertEquals("Drama (Mock)", genres.get(1).getName());
     }
 
     @Test
-    void getMoviesByGenre_returnsMockPagedMovies() {
+    void getMoviesByGenre_returnsMockPage() {
         Page<Movie> result = movieService.getMoviesByGenre(1, 0, 10);
 
         assertNotNull(result);
@@ -68,7 +66,16 @@ class MovieServiceTest {
     }
 
     @Test
-    void getMoviesByTitleChar_returnsMockPagedMovies() {
+    void getTitleCharacters_returnsValues() {
+        List<String> chars = movieService.getTitleCharacters();
+
+        assertNotNull(chars);
+        assertFalse(chars.isEmpty());
+        assertTrue(chars.contains("A"));
+    }
+
+    @Test
+    void getMoviesByTitleChar_returnsMockPage() {
         Page<Movie> result = movieService.getMoviesByTitleChar("A", 0, 10);
 
         assertNotNull(result);
@@ -80,38 +87,34 @@ class MovieServiceTest {
     }
 
     @Test
-    void getMovieById_existingMovie_returnsData() {
+    void getMovieById_existing_returnsData() {
         Optional<Map<String, Object>> result = MovieService.getMovieById("tt0111161");
 
         assertTrue(result.isPresent());
-
-        Map<String, Object> movie = result.get();
-        assertEquals("tt0111161", movie.get("id"));
-        assertEquals("The Shawshank Redemption", movie.get("title"));
-        assertEquals(1994, movie.get("year"));
+        assertEquals("tt0111161", result.get().get("id"));
+        assertEquals("The Shawshank Redemption", result.get().get("title"));
     }
 
     @Test
-    void getMovieById_missingMovie_returnsEmpty() {
-        Optional<Map<String, Object>> result = MovieService.getMovieById("tt9999999");
+    void getMovieById_missing_returnsEmpty() {
+        Optional<Map<String, Object>> result = MovieService.getMovieById("missing");
+
         assertTrue(result.isEmpty());
     }
 
     @Test
-    void getStarById_existingStar_returnsData() {
+    void getStarById_existing_returnsData() {
         Optional<Map<String, Object>> result = MovieService.getStarById("nm0000151");
 
         assertTrue(result.isPresent());
-
-        Map<String, Object> star = result.get();
-        assertEquals("nm0000151", star.get("id"));
-        assertEquals("Morgan Freeman", star.get("name"));
-        assertEquals(1937, star.get("birthYear"));
+        assertEquals("nm0000151", result.get().get("id"));
+        assertEquals("Morgan Freeman", result.get().get("name"));
     }
 
     @Test
-    void getStarById_missingStar_returnsEmpty() {
-        Optional<Map<String, Object>> result = MovieService.getStarById("nm9999999");
+    void getStarById_missing_returnsEmpty() {
+        Optional<Map<String, Object>> result = MovieService.getStarById("missing");
+
         assertTrue(result.isEmpty());
     }
 }

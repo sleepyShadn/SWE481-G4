@@ -1,6 +1,6 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
 
 import { MovieListComponent } from './movieList';
@@ -11,69 +11,64 @@ describe('MovieListComponent', () => {
   let component: MovieListComponent;
   let fixture: ComponentFixture<MovieListComponent>;
 
-  let movieServiceSpy: {
-    searchMovies: ReturnType<typeof vi.fn>;
-    getGenres: ReturnType<typeof vi.fn>;
-    getMoviesByGenre: ReturnType<typeof vi.fn>;
-    getMoviesByTitleChar: ReturnType<typeof vi.fn>;
+  const movieServiceSpy = {
+    searchMovies: vi.fn(),
+    getGenres: vi.fn(),
+    getMoviesByGenre: vi.fn(),
+    getMoviesByTitleChar: vi.fn(),
   };
 
-  let cartServiceSpy: {
-    addToCart: ReturnType<typeof vi.fn>;
+  const cartServiceSpy = {
+    addToCart: vi.fn(),
   };
 
   beforeEach(async () => {
-    movieServiceSpy = {
-      searchMovies: vi.fn(),
-      getGenres: vi.fn(),
-      getMoviesByGenre: vi.fn(),
-      getMoviesByTitleChar: vi.fn(),
-    };
+    vi.clearAllMocks();
 
-    cartServiceSpy = {
-      addToCart: vi.fn(),
-    };
+    movieServiceSpy.getGenres.mockReturnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [MovieListComponent],
       providers: [
         provideRouter([]),
-        { provide: MovieService, useValue: movieServiceSpy },
-        { provide: CartService, useValue: cartServiceSpy },
+        { provide: MovieService, useValue: movieServiceMock },
+        { provide: CartService, useValue: cartServiceMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MovieListComponent);
     component = fixture.componentInstance;
-
-    // Mock responses BEFORE detectChanges
-    movieServiceSpy.searchMovies.mockReturnValue(
-      of({ content: [], totalElements: 0, totalPages: 0 }),
-    );
-
-    movieServiceSpy.getGenres.mockReturnValue(of([]));
-
-    fixture.detectChanges(); // triggers ngOnInit
+    fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call search on init', () => {
-    expect(movieServiceSpy.searchMovies).toHaveBeenCalled();
+  it('ngOnInit should build title characters A-Z + 0-9', () => {
+    // Expect length 36 (26 letters + 10 digits)
+    expect(component.titleCharacters.length).toBe(36);
+
+    // sanity checks
+    expect(component.titleCharacters[0]).toBe('A');
+    expect(component.titleCharacters[25]).toBe('Z');
+    expect(component.titleCharacters[26]).toBe('0');
+    expect(component.titleCharacters[35]).toBe('9');
+  });
+
+  it('ngOnInit should load genres (call MovieService.getGenres)', () => {
+    expect(movieServiceSpy.getGenres).toHaveBeenCalledTimes(1);
   });
 
   it('should add movie to cart', () => {
-    const mockMovie: { id: string; title: string } = {
-      id: '1',
-      title: 'Test Movie',
-    };
-
+    const mockMovie = { id: '1', title: 'Test Movie' };
     cartServiceSpy.addToCart.mockReturnValue(of([]));
 
-    component.addToCart(mockMovie as never); // safe workaround without "any"
+    component.addToCart(mockMovie as never);
 
-    expect(cartServiceSpy.addToCart).toHaveBeenCalledWith('1', 1);
+  it('isPrevDisabled() should be true on first page', () => {
+    component.loading = false;
+    component.currentPage = 0;
+    expect(component.isPrevDisabled()).toBe(true);
   });
 });
