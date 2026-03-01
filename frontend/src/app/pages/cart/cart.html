@@ -1,43 +1,76 @@
-<div class="page">
-  <h2>Cart</h2>
+<div class="cart-page">
+  <h1>Shopping Cart</h1>
 
   @if (error()) {
-    <div class="error">{{ error() }}</div>
+    <div class="alert alert-error">{{ error() }}</div>
   }
 
   @if (loading()) {
-    <div class="loading">Loading...</div>
+    <div class="alert">Loading...</div>
   }
 
   @if (!loading() && cart().length === 0) {
-    <div class="empty">Your cart is empty.</div>
+    <p class="empty">Your cart is empty.</p>
+    <a class="link" routerLink="/movies">Continue Shopping</a>
   }
 
   @if (!loading() && cart().length > 0) {
-    <div class="list">
-      <div class="muted">
-        Total items: <b>{{ totalItems }}</b>
-      </div>
+    <div class="card">
+      <table class="cart-table">
+        <thead>
+          <tr>
+            <th class="col-movie">Movie</th>
+            <th class="col-qty">Quantity</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
 
-      @for (item of cart(); track item.movieId) {
-        <div class="row">
-          <div class="left">
-            <div class="title">{{ item.movieId }}</div>
-            <div class="muted">Qty: {{ item.quantity }}</div>
-          </div>
+        <tbody>
+          @for (item of cart(); track item.movieId) {
+            <tr>
+              <td class="movie">
+                {{ item.movieId }}
+              </td>
 
-          <div class="right">
-            <button type="button" (click)="dec(item)">-</button>
-            <span class="qty">{{ item.quantity }}</span>
-            <button type="button" (click)="inc(item)">+</button>
-            <button type="button" class="danger" (click)="remove(item.movieId)">Remove</button>
-          </div>
-        </div>
-      }
+              <td class="qty">
+                <input
+                  type="number"
+                  min="1"
+                  [value]="item.quantity"
+                  (change)="setQtyFromInput(item.movieId, $any($event.target).value)"
+                />
+              </td>
 
-      <div class="actions">
-        <button type="button" class="danger" (click)="clear()">Clear cart</button>
-        <a class="primary" routerLink="/checkout">Checkout</a>
+              <td class="actions">
+                <button
+                  class="btn btn-danger"
+                  type="button"
+                  (click)="remove(item.movieId)"
+                >
+                  Remove
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="footer">
+        <button
+          class="btn btn-secondary"
+          type="button"
+          (click)="clear()"
+        >
+          Clear Cart
+        </button>
+
+        <a class="btn btn-link" routerLink="/movies">
+          Continue Shopping
+        </a>
+
+        <a class="btn btn-success" routerLink="/checkout">
+          Proceed to Checkout
+        </a>
       </div>
     </div>
   }
