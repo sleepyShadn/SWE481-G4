@@ -25,7 +25,6 @@ describe('MovieListComponent', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
-
     movieServiceSpy.getGenres.mockReturnValue(of([]));
 
     await TestBed.configureTestingModule({

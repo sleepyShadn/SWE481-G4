@@ -1,6 +1,4 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './services/auth.guard';
-
 
 import { LoginComponent } from './pages/login/login';
 import { SingleMovie } from './pages/single-movie/single-movie';
@@ -12,7 +10,6 @@ import { CheckoutPage } from './pages/checkout/checkout';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
-
 
   { path: 'movies', component: MovieListComponent },
   { path: 'movies/movies/:id', component: SingleMovie },

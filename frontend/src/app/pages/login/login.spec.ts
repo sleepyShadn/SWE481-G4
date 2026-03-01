@@ -85,7 +85,7 @@ describe('LoginComponent (AAA)', () => {
   it('submit(): error -> show backend message and stop loading (AAA)', async () => {
     // Arrange
     authSpy.login.mockReturnValue(
-      throwError(() => ({ error: { message: 'Invalid credentials' } }))
+      throwError(() => ({ error: { message: 'Invalid credentials' } })),
     );
     component.email = 'wrong@demo.com';
     component.password = 'wrong';
@@ -126,8 +126,10 @@ describe('LoginComponent (AAA)', () => {
 
   it('template: should enable submit button when form becomes valid (AAA)', async () => {
     // Arrange
-    const emailInput = fixture.debugElement.query(By.css('#email')).nativeElement as HTMLInputElement;
-    const passInput = fixture.debugElement.query(By.css('#password')).nativeElement as HTMLInputElement;
+    const emailInput = fixture.debugElement.query(By.css('#email'))
+      .nativeElement as HTMLInputElement;
+    const passInput = fixture.debugElement.query(By.css('#password'))
+      .nativeElement as HTMLInputElement;
 
     // Act: simulate user typing (ngModel updates)
     emailInput.value = 'admin@demo.com';
