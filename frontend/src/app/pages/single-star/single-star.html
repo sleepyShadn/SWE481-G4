@@ -4,10 +4,17 @@
   <p><b>Birth Year:</b> {{ s.birthYear }}</p>
 
   <h3>Movies</h3>
+  @if (error) {
+    <p style="color: red">{{ error }}</p>
+  }
   <ul>
     @for (movie of s.movies; track movie.id) {
       <li>
         <a [routerLink]="['/movies/movies', movie.id]"> {{ movie.title }} ({{ movie.year }}) </a>
+        <button type="button" (click)="addToCart(movie.id, movie.title)"
+          class="add-cart-btn">
+          ➕ Add to Cart
+        </button>
       </li>
     }
   </ul>
