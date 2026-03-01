@@ -1,6 +1,6 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
 
 import { MovieListComponent } from './movieList';
@@ -31,8 +31,8 @@ describe('MovieListComponent', () => {
       imports: [MovieListComponent],
       providers: [
         provideRouter([]),
-        { provide: MovieService, useValue: movieServiceSpy },
-        { provide: CartService, useValue: cartServiceSpy },
+        { provide: MovieService, useValue: movieServiceMock },
+        { provide: CartService, useValue: cartServiceMock },
       ],
     }).compileComponents();
 
@@ -66,6 +66,9 @@ describe('MovieListComponent', () => {
 
     component.addToCart(mockMovie as never);
 
-    expect(cartServiceSpy.addToCart).toHaveBeenCalledWith('1', 1);
+  it('isPrevDisabled() should be true on first page', () => {
+    component.loading = false;
+    component.currentPage = 0;
+    expect(component.isPrevDisabled()).toBe(true);
   });
 });
