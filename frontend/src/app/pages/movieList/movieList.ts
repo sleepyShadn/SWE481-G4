@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -49,23 +49,27 @@ export class MovieListComponent implements OnInit {
   showBrowseTitles = false;
 
   constructor(
-    private movieService: MovieService,
-    private cartService: CartService,
+    private readonly movieService: MovieService,
+    private readonly cartService: CartService,
+    private readonly cdr: ChangeDetectorRef,
+    private readonly zone: NgZone,
   ) {}
 
   ngOnInit() {
+    this.buildTitleCharacters();
     this.loadGenres();
-    this.search();
   }
 
   /**
-   *  search+filters
+   * Search + filters
+ 
    */
-  search() {
+  search(resetPage = true) {
     if (this.loading) return;
+
     this.loading = true;
     this.error = '';
-    this.currentPage = 0;
+    if (resetPage) this.currentPage = 0;
 
     this.movieService
       .searchMovies(
@@ -80,21 +84,29 @@ export class MovieListComponent implements OnInit {
       )
       .subscribe({
         next: (response: PagedResponse<MovieResponse>) => {
-          this.movies = response.content;
-          this.totalElements = response.totalElements;
-          this.totalPages = response.totalPages;
-          this.loading = false;
+          this.zone.run(() => {
+            this.movies = response?.content ?? [];
+            this.totalElements = response?.totalElements ?? 0;
+            this.totalPages = response?.totalPages ?? 0;
+            this.loading = false;
+
+            // force refresh
+            this.cdr.detectChanges();
+          });
         },
         error: () => {
-          this.error = 'Failed to load movies';
-          this.loading = false;
+          this.zone.run(() => {
+            this.error = 'Failed to load movies';
+            this.movies = [];
+            this.totalElements = 0;
+            this.totalPages = 0;
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
         },
       });
   }
 
-  /**
-   * Clear
-   */
   clearSearch() {
     this.searchTitle = '';
     this.searchYear = null;
@@ -103,9 +115,9 @@ export class MovieListComponent implements OnInit {
     this.sortBy = 'title';
     this.sortDirection = 'asc';
     this.currentPage = 0;
-    this.search();
-  }
 
+    this.search(true);
+  }
   /**
    * genre list
    */
@@ -118,6 +130,29 @@ export class MovieListComponent implements OnInit {
         this.error = 'Failed to load genres';
       },
     });
+  }
+  /**
+   * For toggles
+   */
+
+  toggleBrowseGenres() {
+    this.showBrowseGenres = !this.showBrowseGenres;
+    if (this.showBrowseGenres) this.showBrowseTitles = false;
+  }
+
+  toggleBrowseTitles() {
+    this.showBrowseTitles = !this.showBrowseTitles;
+    if (this.showBrowseTitles) this.showBrowseGenres = false;
+  }
+
+  /**
+   *  show titles for Browse by Title Character
+   */
+
+  private buildTitleCharacters() {
+    const digits = Array.from({ length: 10 }, (_, i) => String(i)); // "0".."9"
+    const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)); // "A".."Z"
+    this.titleCharacters = [...digits, ...letters];
   }
 
   /**
