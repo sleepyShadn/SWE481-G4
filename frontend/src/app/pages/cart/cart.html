@@ -42,11 +42,7 @@
               </td>
 
               <td class="actions">
-                <button
-                  class="btn btn-danger"
-                  type="button"
-                  (click)="remove(item.movieId)"
-                >
+                <button class="btn btn-danger" type="button" (click)="remove(item.movieId)">
                   Remove
                 </button>
               </td>
@@ -56,21 +52,11 @@
       </table>
 
       <div class="footer">
-        <button
-          class="btn btn-secondary"
-          type="button"
-          (click)="clear()"
-        >
-          Clear Cart
-        </button>
+        <button class="btn btn-secondary" type="button" (click)="clear()">Clear Cart</button>
 
-        <a class="btn btn-link" routerLink="/movies">
-          Continue Shopping
-        </a>
+        <a class="btn btn-link" routerLink="/movies"> Continue Shopping </a>
 
-        <a class="btn btn-success" routerLink="/checkout">
-          Proceed to Checkout
-        </a>
+        <a class="btn btn-success" routerLink="/checkout"> Proceed to Checkout </a>
       </div>
     </div>
   }

@@ -8,23 +8,23 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "movies")
-@Data //will generate getters, setters, toString, equals, and hashCode methods
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class Movie {
+
     @Id
-    private String id; 
+    private String id;
 
     @Column(nullable = false, length = 100)
     private String title;
 
-    @Column(nullable = false)
+    @Column(name = "movie_year", nullable = false)
     private Integer year;
 
     @Column(nullable = false, length = 100)
     private String director;
 
-    // genres_in_movies table
     @ManyToMany
     @JoinTable(
         name = "genres_in_movies",
@@ -33,16 +33,14 @@ public class Movie {
     )
     private List<Genre> genres;
 
-    // stars_in_movies table
     @ManyToMany
     @JoinTable(
         name = "stars_in_movies",
         joinColumns = @JoinColumn(name = "movieId"),
         inverseJoinColumns = @JoinColumn(name = "starId")
     )
-    
     private List<Star> stars;
-    @OneToOne(mappedBy = "movie", fetch = FetchType.LAZY)
-private Rating rating;
 
+    @OneToOne(mappedBy = "movie", fetch = FetchType.LAZY)
+    private Rating rating;
 }

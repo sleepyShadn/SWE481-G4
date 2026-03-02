@@ -34,7 +34,7 @@ describe('SingleStar', () => {
           { id: '1', title: 'Movie 1', year: 2020 },
           { id: '2', title: 'Movie 2', year: 2021 },
         ],
-      })
+      }),
     );
 
     await TestBed.configureTestingModule({

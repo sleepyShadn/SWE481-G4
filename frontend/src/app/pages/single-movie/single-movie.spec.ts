@@ -42,7 +42,7 @@ describe('SingleMovie', () => {
         ],
         rating: 8,
         stars: [{ id: 's1', name: 'Star 1' }],
-      })
+      }),
     );
 
     cartServiceMock.addToCart.mockReturnValue(of({}));
