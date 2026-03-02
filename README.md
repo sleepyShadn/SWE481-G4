@@ -123,3 +123,74 @@ SELECT COUNT(*) FROM stars_in_movies;
 SELECT COUNT(*) FROM genres_in_movies;
 SELECT COUNT(*) FROM ratings;
 ````
+## Testing & Quality Checks:
+
+We validate the project using three complementary layers:
+
+* **Backend tests (Spring Boot / Maven):** verify backend logic and API behavior.
+* **E2E UI tests (Playwright):** verify user flows in a real browser (**currently using mocked API responses**, since full backend integration is still in progress).
+* **API stress & robustness (k6):** stress and robustness testing for the **Single Movie** API endpoint under concurrent load and expected failure cases.
+
+---
+
+### Backend tests (Spring Boot / Maven):
+
+Run backend tests from:
+
+* **Path:** `backend/movie_web/`
+
+```bash
+cd backend/movie_web
+./mvnw clean test
+```
+
+> Windows: if `./mvnw` doesn’t work, use `mvnw.cmd clean test`.
+
+---
+
+### E2E tests (Playwright):
+
+Playwright tests live under the frontend project.
+
+* **Path:** `frontend/`
+
+```bash
+cd frontend
+npm ci
+npx playwright install --with-deps
+npx playwright test
+```
+
+---
+
+### API stress & robustness (k6) — Single Movie (k6):
+
+We use **k6** to run stress and robustness tests against the Single Movie endpoint:
+`GET /api/v1/movies/movies/{movieId}`
+
+#### Install k6 (Windows)
+
+```powershell
+winget install -e --id GrafanaLabs.k6
+```
+
+#### Run the Single Movie stress/robustness test (k6):
+
+* **k6 script path:**
+  `backend/movie_web/src/test/java/com/example/movie_web/single-movie-stresstest.js`
+
+Run:
+
+```bash
+k6 run backend/movie_web/src/test/java/com/example/movie_web/single-movie-stresstest.js
+```
+
+---
+
+## CI (GitHub Actions):
+
+GitHub Actions workflows under `.github/workflows/` run automatically on Pull Requests and include:
+
+* **Backend tests (Maven)**
+* **E2E tests (Playwright)**
+* **Stress & robustness (k6)**
