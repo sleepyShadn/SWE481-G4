@@ -1,6 +1,10 @@
 name: K6 Robustness & Stress (Single Movie)
 
 on:
+  pull_request:
+    branches: [main, master, develop]
+  push:
+    branches: [main, master, develop]
   workflow_dispatch:
 
 jobs:
@@ -58,11 +62,11 @@ jobs:
             --summary-export=k6-summary.json \
             ../movie_web/src/test/java/com/example/movie_web/single-movie-robustness.js
 
-      - name: Upload k6 evidence (summary + logs)
+      - name: Upload k6 results (summary + logs)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k6-robustness-evidence
+          name: k6-results
           path: |
             backend/movie_web/k6-summary.json
             backend/movie_web/backend.log
