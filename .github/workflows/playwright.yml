@@ -36,7 +36,6 @@ jobs:
         run: npx playwright install --with-deps
 
       # ---------- Start Angular ----------
-      # Use a CI-friendly server. This keeps it simple & consistent with local.
       - name: Start Angular server
         working-directory: frontend
         env:

@@ -27,8 +27,6 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     logout: ReturnType<typeof vi.fn>;
   };
 
-  // --- helpers ------------------------------------------------------
-
   const movie = (partial: Partial<MovieResponse> = {}): MovieResponse =>
     ({
       id: partial.id ?? 'm1',
@@ -127,6 +125,46 @@ describe('MovieListComponent (high coverage, aligned)', () => {
       'asc',
       0,
       25,
+    );
+  });
+
+  it('search() should use updated sort field and direction', () => {
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.pageSize = 10;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+
+    component.search(true);
+
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'rating',
+      'desc',
+      0,
+      10,
+    );
+  });
+
+  it('search() should use updated page size', () => {
+    component.pageSize = 50;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+
+    component.search(true);
+
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'title',
+      'asc',
+      0,
+      50,
     );
   });
 
@@ -286,6 +324,29 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(movieServiceMock.searchMovies).toHaveBeenCalled();
   });
 
+  it('onSortChange() should search using selected sort values', () => {
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.currentPage = 3;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+    movieServiceMock.searchMovies.mockClear();
+
+    component.onSortChange();
+
+    expect(component.currentPage).toBe(0);
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'rating',
+      'desc',
+      0,
+      10,
+    );
+  });
+
   it('onPageSizeChange() should reset to page 0 and trigger search()', () => {
     component.currentPage = 2;
     movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
@@ -295,6 +356,28 @@ describe('MovieListComponent (high coverage, aligned)', () => {
 
     expect(component.currentPage).toBe(0);
     expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+  });
+
+  it('onPageSizeChange() should search using selected page size', () => {
+    component.pageSize = 100;
+    component.currentPage = 4;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+    movieServiceMock.searchMovies.mockClear();
+
+    component.onPageSizeChange();
+
+    expect(component.currentPage).toBe(0);
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'title',
+      'asc',
+      0,
+      100,
+    );
   });
 
   // ---------- PAGINATION ----------

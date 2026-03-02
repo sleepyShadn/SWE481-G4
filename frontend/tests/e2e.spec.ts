@@ -15,11 +15,12 @@ async function waitForMoviesReady(page: any, timeout = 20000) {
   ]);
 }
 
-test('E2E: login -> movies -> add -> details <-> star -> cart -> checkout', async ({ page }) => {
+test('E2E: login -> movies -> add -> details <-> star -> cart -> checkout -> back -> logout', async ({
+  page,
+}) => {
   test.setTimeout(120000);
 
   await mockApi(page);
-
   page.on('dialog', async (d) => d.accept().catch(() => {}));
 
   // 1) Login
@@ -40,7 +41,7 @@ test('E2E: login -> movies -> add -> details <-> star -> cart -> checkout', asyn
   const table = page.locator('[data-testid="movies-table"]');
   await expect(table).toBeVisible({ timeout: 15000 });
 
-  // 3) ADD TO CART FIRST
+  // 3) Add first movie to cart
   const firstRow = table.locator('tbody tr').first();
   await expect(firstRow).toBeVisible({ timeout: 15000 });
   await firstRow.locator('button.add-cart-btn').click();
@@ -61,7 +62,7 @@ test('E2E: login -> movies -> add -> details <-> star -> cart -> checkout', asyn
   await page.waitForURL(/\/movies\/stars\/.+/i, { timeout: 20000 });
   await expect(page.locator('h1')).toHaveText('Star One', { timeout: 20000 });
 
-  // 6) Star -> Movie (bidirectional)
+  // 6) Star -> Movie
   const backMovieLink = page.locator('a', { hasText: 'Alpha Movie' }).first();
   await expect(backMovieLink).toBeVisible({ timeout: 15000 });
   await backMovieLink.click();
@@ -73,11 +74,9 @@ test('E2E: login -> movies -> add -> details <-> star -> cart -> checkout', asyn
   await page.goto(`${FRONTEND}/movies`, { waitUntil: 'domcontentloaded' });
   await page.click('a.nav-btn:has-text("Cart")');
   await page.waitForURL(/\/cart/i, { timeout: 20000 });
-
-  // Cart page uses h1
   await expect(page.locator('h1')).toHaveText('Shopping Cart', { timeout: 15000 });
 
-  // Assert has rows
+  // Cart should have rows
   const cartRows = page.locator('table.cart-table tbody tr');
   await expect(cartRows.first()).toBeVisible({ timeout: 15000 });
 
@@ -98,4 +97,32 @@ test('E2E: login -> movies -> add -> details <-> star -> cart -> checkout', asyn
 
   await expect(page.locator('.success')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('.success h3')).toHaveText(/payment done/i);
+
+  // 10) Back navigation: checkout -> cart -> movies
+
+  const backToCartLink = page.locator('a', { hasText: /back to cart/i });
+  if (await backToCartLink.count()) {
+    await backToCartLink.first().click();
+  } else {
+    await page.goto(`${FRONTEND}/cart`, { waitUntil: 'domcontentloaded' });
+  }
+
+  await page.waitForURL(/\/cart/i, { timeout: 20000 });
+  await expect(page.locator('h1')).toHaveText('Shopping Cart', { timeout: 15000 });
+
+  const continueShopping = page.locator('a', { hasText: /continue shopping/i });
+  if (await continueShopping.count()) {
+    await continueShopping.first().click();
+  } else {
+    await page.goto(`${FRONTEND}/movies`, { waitUntil: 'domcontentloaded' });
+  }
+
+  await page.waitForURL(/\/movies/i, { timeout: 20000 });
+  await expect(page.locator('h1')).toHaveText('Movie Search & Browse', { timeout: 15000 });
+
+  // 11) Logout from header
+  await page.click('button.nav-btn.logout-btn:has-text("Logout")');
+  await page.waitForURL(/\/login/i, { timeout: 20000 });
+
+  await expect(page.locator('button[type="submit"]')).toBeVisible({ timeout: 15000 });
 });
