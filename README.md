@@ -302,6 +302,15 @@ cd backend/movie_web
 
 *On Windows:* `mvnw.cmd clean test`
 
+
+**Backend Stress & Robustness Tests**
+
+```bash
+k6 run backend/movie_web/src/test/java/com/example/movie_web/single-movie-stresstest.js
+k6 run backend/movie_web/src/test/java/com/example/movie_web/single-movie-robustness.js
+
+```
+
 **Frontend Unit/Component Tests**
 
 ```bash
@@ -325,14 +334,6 @@ npx playwright test
 cd frontend
 npm run lint
 npx prettier . --check
-
-```
-
-**Backend Stress & Robustness Tests**
-
-```bash
-k6 run backend/movie_web/src/test/java/com/example/movie_web/single-movie-stresstest.js
-k6 run backend/movie_web/src/test/java/com/example/movie_web/single-movie-robustness.js
 
 ```
 
