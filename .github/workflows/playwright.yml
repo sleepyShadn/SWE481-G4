@@ -2,14 +2,18 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main, master, develop, shahad-dev2]
+    branches: [main, master, develop]
   pull_request:
     branches: [main, master, develop]
 
 jobs:
   e2e-tests:
-    timeout-minutes: 60
+    timeout-minutes: 30
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - name: Checkout code
@@ -31,47 +35,19 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps
 
-      # ---------- Backend ----------
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      - name: Start backend (Spring Boot)
-        working-directory: backend/movie_web
-        env:
-          SPRING_PROFILES_ACTIVE: test
-          JWT_SECRET: test-secret
-          BACKEND_PORT: 8080
-          FRONTEND_URL: http://127.0.0.1:4200
-        run: |
-          chmod +x mvnw
-          ./mvnw -DskipTests -Dspring-boot.run.profiles=test spring-boot:run > backend.log 2>&1 &
-          echo "Backend process launched"
-
-      - name: Wait for backend
-        working-directory: frontend
-        run: npx wait-on http://127.0.0.1:8080
-
-      - name: Print backend log (debug)
-        if: failure()
-        working-directory: backend/movie_web
-        run: |
-          echo "===== backend.log (last 200 lines) ====="
-          tail -n 200 backend.log || true
-
-      # ---------- Frontend app ----------
+      # ---------- Start Angular ----------
+      # Use a CI-friendly server. This keeps it simple & consistent with local.
       - name: Start Angular server
         working-directory: frontend
+        env:
+          CI: true
         run: |
-          npm run start -- --host 127.0.0.1 --port 4200 > frontend.log 2>&1 &
+          npm run start -- --host 127.0.0.1 --port 4200 --poll 2000 > frontend.log 2>&1 &
           echo "Frontend process launched"
 
       - name: Wait for frontend
         working-directory: frontend
-        run: npx wait-on http://127.0.0.1:4200/login
+        run: npx wait-on http://127.0.0.1:4200/login --timeout 60000
 
       - name: Print frontend log (debug)
         if: failure()
@@ -83,6 +59,8 @@ jobs:
       # ---------- E2E ----------
       - name: Run Playwright tests
         working-directory: frontend
+        env:
+          CI: true
         run: npx playwright test --trace on
 
       # ---------- Artifacts ----------
@@ -100,11 +78,9 @@ jobs:
           name: test-results
           path: frontend/test-results
 
-      - name: Upload server logs
+      - name: Upload frontend log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: server-logs
-          path: |
-            backend/movie_web/backend.log
-            frontend/frontend.log
+          name: frontend-log
+          path: frontend/frontend.log
