@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import {
   MovieService,
   MovieResponse,
@@ -9,6 +9,7 @@ import {
   PagedResponse,
 } from '../../services/movies.service';
 import { CartService } from '../../services/cart.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-movie-list',
@@ -18,31 +19,26 @@ import { CartService } from '../../services/cart.service';
   styleUrls: ['./movieList.scss'],
 })
 export class MovieListComponent implements OnInit {
-  // Search filters
   searchTitle = '';
   searchYear: number | null = null;
   searchDirector = '';
   searchStar = '';
 
-  // Sorting
   sortBy = 'title';
   sortDirection = 'asc';
   sortOptions = ['title', 'rating'];
   directionOptions = ['asc', 'desc'];
 
-  // Pagination
   currentPage = 0;
   pageSize = 10;
   pageSizeOptions = [10, 25, 50, 100];
   totalPages = 0;
   totalElements = 0;
 
-  // Results
   movies: MovieResponse[] = [];
   loading = false;
   error = '';
 
-  // Browse
   genres: GenreResponse[] = [];
   titleCharacters: string[] = [];
   showBrowseGenres = false;
@@ -51,6 +47,8 @@ export class MovieListComponent implements OnInit {
   constructor(
     private readonly movieService: MovieService,
     private readonly cartService: CartService,
+    private readonly authService: AuthService,
+    private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
     private readonly zone: NgZone,
   ) {}
@@ -60,10 +58,6 @@ export class MovieListComponent implements OnInit {
     this.loadGenres();
   }
 
-  /**
-   * Search + filters
- 
-   */
   search(resetPage = true) {
     if (this.loading) return;
 
@@ -89,8 +83,6 @@ export class MovieListComponent implements OnInit {
             this.totalElements = response?.totalElements ?? 0;
             this.totalPages = response?.totalPages ?? 0;
             this.loading = false;
-
-            // force refresh
             this.cdr.detectChanges();
           });
         },
@@ -118,9 +110,7 @@ export class MovieListComponent implements OnInit {
 
     this.search(true);
   }
-  /**
-   * genre list
-   */
+
   loadGenres() {
     this.movieService.getGenres().subscribe({
       next: (genres: GenreResponse[]) => {
@@ -131,9 +121,6 @@ export class MovieListComponent implements OnInit {
       },
     });
   }
-  /**
-   * For toggles
-   */
 
   toggleBrowseGenres() {
     this.showBrowseGenres = !this.showBrowseGenres;
@@ -145,21 +132,13 @@ export class MovieListComponent implements OnInit {
     if (this.showBrowseTitles) this.showBrowseGenres = false;
   }
 
-  /**
-   *  show titles for Browse by Title Character
-   */
-
   private buildTitleCharacters() {
-    const digits = Array.from({ length: 10 }, (_, i) => String(i)); // "0".."9"
-    const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)); // "A".."Z"
+    const digits = Array.from({ length: 10 }, (_, i) => String(i));
+    const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
     this.titleCharacters = [...digits, ...letters];
   }
 
-  /**
-   * Browse by genre
-   */
   browseByGenre(genreId: number) {
-    //LATER CHANGE TO MOVIE NAME
     if (this.loading) return;
     this.loading = true;
     this.error = '';
@@ -180,9 +159,6 @@ export class MovieListComponent implements OnInit {
     });
   }
 
-  /**
-   * Browse by character
-   */
   browseByTitleChar(char: string) {
     if (this.loading) return;
     this.loading = true;
@@ -204,25 +180,16 @@ export class MovieListComponent implements OnInit {
     });
   }
 
-  /**
-   * Handle sort change
-   */
   onSortChange() {
     this.currentPage = 0;
     this.search();
   }
 
-  /**
-   * Handle page size change
-   */
   onPageSizeChange() {
     this.currentPage = 0;
     this.search();
   }
 
-  /**
-   * Go to next page
-   */
   nextPage() {
     if (this.currentPage < this.totalPages - 1) {
       this.currentPage++;
@@ -230,9 +197,6 @@ export class MovieListComponent implements OnInit {
     }
   }
 
-  /**
-   * Go to previous page
-   */
   prevPage() {
     if (this.currentPage > 0) {
       this.currentPage--;
@@ -240,41 +204,26 @@ export class MovieListComponent implements OnInit {
     }
   }
 
-  /**
-   * Check next button disabled
-   */
   isNextDisabled(): boolean {
     return this.loading || this.currentPage >= this.totalPages - 1;
   }
 
-  /**
-   * Check prev button disabled
-   */
   isPrevDisabled(): boolean {
     return this.loading || this.currentPage <= 0;
   }
 
-  /**
-   *  genres list with links (code from main)
-   */
   getGenreNames(genres: { id: number | string; name: string }[]): string {
     return (genres ?? []).map((g) => g.name).join(', ');
   }
 
-  /**
-   * Format stars as list
-   */
   getStarNames(stars: { id: string; name: string }[]): string {
     return stars.map((s) => s.name).join(', ');
   }
 
-  /** add to cart method */
   addToCart(movie: MovieResponse) {
     this.error = '';
-    //add movie to cart with quantity=1
     this.cartService.addToCart(movie.id, 1).subscribe({
       next: (updatedCart) => {
-        // Logic after successful add
         console.log('Cart updated:', updatedCart);
         alert(`${movie.title} has been added to your cart!`);
       },
@@ -284,9 +233,19 @@ export class MovieListComponent implements OnInit {
     });
   }
 
-  /**
-   * display info
-   */
+  logout() {
+    this.error = '';
+
+    this.authService.logout().subscribe({
+      next: () => {
+        this.router.navigate(['/login']);
+      },
+      error: () => {
+        this.error = 'Logout failed';
+      },
+    });
+  }
+
   getPageInfo(): string {
     if (this.movies.length === 0) {
       return 'No results';

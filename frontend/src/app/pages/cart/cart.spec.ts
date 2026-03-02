@@ -24,7 +24,7 @@ describe('CartPage (Component)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CartPage], // standalone
+      imports: [CartPage],
       providers: [provideRouter([]), { provide: CartService, useValue: cartServiceMock }],
     }).compileComponents();
   });

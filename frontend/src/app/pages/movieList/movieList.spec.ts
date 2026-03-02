@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 
 import { MovieListComponent } from './movieList';
 import { MovieService, PagedResponse, MovieResponse } from '../../services/movies.service';
 import { CartService } from '../../services/cart.service';
+import { AuthService } from '../../services/auth.service';
 
 describe('MovieListComponent (high coverage, aligned)', () => {
   let component: MovieListComponent;
@@ -22,7 +23,9 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     addToCart: ReturnType<typeof vi.fn>;
   };
 
-  // --- helpers ------------------------------------------------------
+  let authServiceMock: {
+    logout: ReturnType<typeof vi.fn>;
+  };
 
   const movie = (partial: Partial<MovieResponse> = {}): MovieResponse =>
     ({
@@ -58,6 +61,10 @@ describe('MovieListComponent (high coverage, aligned)', () => {
       addToCart: vi.fn(),
     };
 
+    authServiceMock = {
+      logout: vi.fn(),
+    };
+
     movieServiceMock.getGenres.mockReturnValue(of([]));
 
     await TestBed.configureTestingModule({
@@ -66,6 +73,7 @@ describe('MovieListComponent (high coverage, aligned)', () => {
         provideRouter([]),
         { provide: MovieService, useValue: movieServiceMock },
         { provide: CartService, useValue: cartServiceMock },
+        { provide: AuthService, useValue: authServiceMock },
       ],
     }).compileComponents();
 
@@ -95,7 +103,6 @@ describe('MovieListComponent (high coverage, aligned)', () => {
 
   // ---------- SEARCH ----------
   it('search() should call MovieService.searchMovies with mapped params (empty -> undefined)', () => {
-    // Arrange
     component.searchTitle = '';
     component.searchYear = null;
     component.searchDirector = '';
@@ -107,10 +114,8 @@ describe('MovieListComponent (high coverage, aligned)', () => {
 
     movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
 
-    // Act
     component.search(true);
 
-    // Assert
     expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
       undefined,
       undefined,
@@ -123,6 +128,46 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     );
   });
 
+  it('search() should use updated sort field and direction', () => {
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.pageSize = 10;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+
+    component.search(true);
+
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'rating',
+      'desc',
+      0,
+      10,
+    );
+  });
+
+  it('search() should use updated page size', () => {
+    component.pageSize = 50;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+
+    component.search(true);
+
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'title',
+      'asc',
+      0,
+      50,
+    );
+  });
+
   it('search() should NOT run if loading=true', () => {
     component.loading = true;
     component.search();
@@ -130,14 +175,11 @@ describe('MovieListComponent (high coverage, aligned)', () => {
   });
 
   it('search() success should update movies + totals and stop loading', () => {
-    // Arrange
     const res = paged([{ id: '1', title: 'M1' }], 1, 1);
     movieServiceMock.searchMovies.mockReturnValue(of(res));
 
-    // Act
     component.search(true);
 
-    // Assert
     expect(component.loading).toBe(false);
     expect(component.error).toBe('');
     expect(component.movies.length).toBe(1);
@@ -148,17 +190,14 @@ describe('MovieListComponent (high coverage, aligned)', () => {
   });
 
   it('search() error should set error message and reset results', () => {
-    // Arrange
     component.movies = [movie({ id: 'old', title: 'Old' })];
     component.totalElements = 99;
     component.totalPages = 9;
 
     movieServiceMock.searchMovies.mockReturnValue(throwError(() => new Error('boom')));
 
-    // Act
     component.search(true);
 
-    // Assert
     expect(component.loading).toBe(false);
     expect(component.error).toBe('Failed to load movies');
     expect(component.movies).toEqual([]);
@@ -168,7 +207,6 @@ describe('MovieListComponent (high coverage, aligned)', () => {
 
   // ---------- CLEAR ----------
   it('clearSearch() should reset fields and trigger search(resetPage=true)', () => {
-    // Arrange
     component.searchTitle = 'x';
     component.searchYear = 2020;
     component.searchDirector = 'd';
@@ -180,10 +218,8 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
     movieServiceMock.searchMovies.mockClear();
 
-    // Act
     component.clearSearch();
 
-    // Assert (state reset)
     expect(component.searchTitle).toBe('');
     expect(component.searchYear).toBe(null);
     expect(component.searchDirector).toBe('');
@@ -192,7 +228,6 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.sortDirection).toBe('asc');
     expect(component.currentPage).toBe(0);
 
-    // Assert (search called)
     expect(movieServiceMock.searchMovies).toHaveBeenCalled();
   });
 
@@ -289,6 +324,29 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(movieServiceMock.searchMovies).toHaveBeenCalled();
   });
 
+  it('onSortChange() should search using selected sort values', () => {
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.currentPage = 3;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+    movieServiceMock.searchMovies.mockClear();
+
+    component.onSortChange();
+
+    expect(component.currentPage).toBe(0);
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'rating',
+      'desc',
+      0,
+      10,
+    );
+  });
+
   it('onPageSizeChange() should reset to page 0 and trigger search()', () => {
     component.currentPage = 2;
     movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
@@ -298,6 +356,28 @@ describe('MovieListComponent (high coverage, aligned)', () => {
 
     expect(component.currentPage).toBe(0);
     expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+  });
+
+  it('onPageSizeChange() should search using selected page size', () => {
+    component.pageSize = 100;
+    component.currentPage = 4;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+    movieServiceMock.searchMovies.mockClear();
+
+    component.onPageSizeChange();
+
+    expect(component.currentPage).toBe(0);
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'title',
+      'asc',
+      0,
+      100,
+    );
   });
 
   // ---------- PAGINATION ----------
@@ -326,6 +406,7 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.currentPage).toBe(0);
     expect(movieServiceMock.searchMovies).toHaveBeenCalled();
   });
+
   // ---------- HELPERS ----------
   it('getPageInfo() should return "No results" when movies empty', () => {
     component.movies = [];
@@ -373,5 +454,27 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     component.addToCart(movie({ id: '1', title: 'Test Movie' }));
 
     expect(component.error).toContain('Could not add to cart:');
+  });
+
+  // ---------- LOGOUT ----------
+  it('logout() success should call auth service and navigate to /login', async () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    authServiceMock.logout.mockReturnValue(of(void 0));
+
+    component.logout();
+
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('logout() error should set error message', () => {
+    authServiceMock.logout.mockReturnValue(throwError(() => new Error('logout failed')));
+
+    component.logout();
+
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+    expect(component.error).toBe('Logout failed');
   });
 });

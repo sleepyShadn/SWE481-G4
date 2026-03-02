@@ -72,7 +72,10 @@ public class AuthController {
      * - Implement token blacklist (Redis/DB) if you want real server-side logout.
      */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(
+            @RequestHeader(value = "Authorization", required = false) String authHeader
+    ) {
+        auth.logout(authHeader);
         return ResponseEntity.noContent().build();
     }
 
