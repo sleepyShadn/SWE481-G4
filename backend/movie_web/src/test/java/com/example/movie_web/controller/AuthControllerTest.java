@@ -43,11 +43,21 @@ class AuthControllerTest {
     }
 
     @Test
-    void logout_returnsNoContent() {
-        ResponseEntity<Void> response = controller.logout();
+    void logout_returnsNoContent_andDelegatesToService() {
+        ResponseEntity<Void> response = controller.logout("Bearer mock-token");
 
         assertEquals(204, response.getStatusCode().value());
         assertNull(response.getBody());
+        verify(authService).logout("Bearer mock-token");
+    }
+
+    @Test
+    void logout_withoutAuthorizationHeader_returnsNoContent_andDelegatesToService() {
+        ResponseEntity<Void> response = controller.logout(null);
+
+        assertEquals(204, response.getStatusCode().value());
+        assertNull(response.getBody());
+        verify(authService).logout(null);
     }
 
     @Test
