@@ -1,9 +1,7 @@
 @if (movie) {
   <h1>{{ movie.title }} ({{ movie.year }})</h1>
-  <!-- ✅ Required: Add to Shopping Cart -->
-  <button type="button" (click)="addToCart(movie)" class="add-cart-btn">
-    ➕ Add to Cart
-  </button>
+
+  <button type="button" (click)="addToCart(movie)" class="add-cart-btn">➕ Add to Cart</button>
 
   <p><b>Director:</b> {{ movie.director }}</p>
   <p><b>Genres:</b> {{ getGenreNames() }}</p>

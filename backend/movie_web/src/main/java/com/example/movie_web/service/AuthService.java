@@ -7,17 +7,37 @@ import com.example.movie_web.security.JwtService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
+
 /**
- * Auth business logic.
+ * AuthService.
  *
- * Current behavior:
- * - Uses hardcoded credentials for demo (admin@demo.com / admin123).
- * - Generates JWT token containing subject=email and claim role.
+ * Purpose:
+ * - Handle authentication logic for the application (login + current user info).
+ * - Generate JWT tokens for valid users (stateless auth).
+ * - Provide predictable responses aligned with frontend + tests.
  *
- * TODO:
- * - Replace hardcoded login with DB-based authentication.
- * - Hash passwords (BCrypt) instead of plain text.
- * - Throw custom exceptions and map them to proper HTTP statuses (401, 403).
+ * Auth Style:
+ * - Stateless JWT authentication.
+ * - The client stores the token and sends it on every request:
+ *   Authorization: Bearer <token>
+ *
+ * API Mapping (via AuthController):
+ * - POST   /api/v1/auth/login   -> login(req)
+ * - POST   /api/v1/auth/logout  -> (stateless) controller returns 204, no server token invalidation
+ * - GET    /api/v1/auth/me      -> me(authentication)
+ *
+ * Response Style:
+ * - login: returns AuthResponse { token, type, expiresIn, user { email, role } }
+ * - me: returns UserResponse { email, role }
+ *
+ * Notes:
+ * - This is a MOCK implementation (hardcoded credentials).
+ * - In later phases you should:
+ *   (1) validate users from DB (customers table)
+ *   (2) hash passwords (BCrypt)
+ *   (3) throw proper exceptions mapped to 401/403 via ControllerAdvice
+ *   (4) optionally support server-side logout (token blacklist / refresh tokens)
  */
 @Service
 public class AuthService {
@@ -29,26 +49,40 @@ public class AuthService {
     }
 
     /**
-     * Validates credentials and returns an AuthResponse with a JWT token.
+     * Login user using email/password and generate JWT token.
      *
-     * @param req login request payload (email + password)
-     * @return AuthResponse including token and user data
+     * Controller API:
+     *  POST /api/v1/auth/login
+     *
+     * Request Body (JSON):
+     *  { "email": "admin@demo.com", "password": "admin123" }
+     *
+     * Behavior (Mock):
+     * - Validates against hardcoded credentials.
+     * - If valid: generates JWT token with subject=email and claim role.
+     * - If invalid: throws RuntimeException ("Invalid credentials").
+     *
+     * Success Response (200):
+     * {
+     *   "token": "jwt...",
+     *   "type": "Bearer",
+     *   "expiresIn": 3600,
+     *   "user": { "email": "admin@demo.com", "role": "USER" }
+     * }
+     *
+     * Error Behavior (Current):
+     * - Throws RuntimeException -> results in 5xx unless you map it.
      *
      * TODO:
-     * - Replace this demo check with real validation logic.
-     * - Do not throw RuntimeException; return 401 using ControllerAdvice.
+     * - Return 401 Unauthorized on invalid credentials.
+     * - Use DB-based authentication instead of hardcoded.
      */
     public AuthResponse login(LoginRequest req) {
-
-        // Demo only: hardcoded credentials
         if (!"admin@demo.com".equalsIgnoreCase(req.getEmail()) || !"admin123".equals(req.getPassword())) {
-            // TODO: return 401 Unauthorized instead of generic RuntimeException
             throw new RuntimeException("Invalid credentials");
         }
 
         String role = "USER";
-
-        // Generate JWT (subject=email, claim role)
         String token = jwt.generateToken(req.getEmail(), role);
 
         return new AuthResponse(
@@ -60,26 +94,36 @@ public class AuthService {
     }
 
     /**
-     * Returns user info for the currently authenticated request.
+     * Return current authenticated user info.
      *
-     * Authentication is created by JwtAuthFilter after validating the token.
+     * Controller API:
+     *  GET /api/v1/auth/me
      *
-     * @param auth injected by Spring Security (null if not authenticated)
-     * @return user response with email + role
+     * Request Headers:
+     *  Authorization: Bearer <token>
+     *
+     * Behavior:
+     * - Uses Spring Security Authentication object (populated by JwtAuthFilter).
+     * - If authentication missing or not authenticated -> throws RuntimeException.
+     * - Extracts:
+     *   email = authentication.getName()
+     *   role  = first authority or "USER"
+     *
+     * Success Response (200):
+     *  { "email": "admin@demo.com", "role": "USER" }
+     *
+     * Error Behavior (Current):
+     * - Throws RuntimeException -> results in 5xx unless mapped.
      *
      * TODO:
-     * - Replace RuntimeException with proper 401 handling.
+     * - Return 401 Unauthorized instead of throwing RuntimeException.
      */
     public UserResponse me(Authentication auth) {
         if (auth == null || !auth.isAuthenticated()) {
-            // TODO: return 401 Unauthorized instead of RuntimeException
             throw new RuntimeException("Not authenticated");
         }
 
-        // authentication.getName() == email we set in JwtAuthFilter
         String email = auth.getName();
-
-        // role comes from GrantedAuthority set in JwtAuthFilter
         String role = auth.getAuthorities().stream()
                 .findFirst()
                 .map(a -> a.getAuthority())

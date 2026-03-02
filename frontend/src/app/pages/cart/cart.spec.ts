@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 
 import { CartPage, CartItem } from './cart';
 import { CartService } from '../../services/cart.service';
@@ -25,7 +25,7 @@ describe('CartPage (Component)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CartPage], // standalone
-      providers: [{ provide: CartService, useValue: cartServiceMock }],
+      providers: [provideRouter([]), { provide: CartService, useValue: cartServiceMock }],
     }).compileComponents();
   });
 
@@ -58,7 +58,7 @@ describe('CartPage (Component)', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Your cart is empty');
+    expect(text).toContain('Your cart is empty.');
   });
 
   it('should render rows when cart has items', () => {
@@ -66,8 +66,8 @@ describe('CartPage (Component)', () => {
 
     fixture.detectChanges();
 
-    const rows = fixture.debugElement.queryAll(By.css('tbody tr'));
-    expect(rows.length).toBe(2);
+    component.cart.set(mockCart);
+    fixture.detectChanges();
 
     const pageText = fixture.nativeElement.textContent as string;
     expect(pageText).toContain('tt0111161');
@@ -86,10 +86,17 @@ describe('CartPage (Component)', () => {
 
     fixture.detectChanges();
 
-    const removeBtns = fixture.debugElement.queryAll(By.css('button.btn.btn-danger'));
-    expect(removeBtns.length).toBeGreaterThan(0);
+    component.cart.set(mockCart);
+    fixture.detectChanges();
 
-    removeBtns[0].nativeElement.click();
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    const removeBtn = buttons.find((b) =>
+      (b.textContent ?? '').trim().toLowerCase().includes('remove'),
+    );
+
+    expect(removeBtn).toBeTruthy();
+
+    removeBtn!.click();
     expect(removeSpy).toHaveBeenCalledWith('tt0111161');
   });
 

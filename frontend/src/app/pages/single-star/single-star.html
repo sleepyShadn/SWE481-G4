@@ -11,8 +11,7 @@
     @for (movie of s.movies; track movie.id) {
       <li>
         <a [routerLink]="['/movies/movies', movie.id]"> {{ movie.title }} ({{ movie.year }}) </a>
-        <button type="button" (click)="addToCart(movie.id, movie.title)"
-          class="add-cart-btn">
+        <button type="button" (click)="addToCart(movie.id, movie.title)" class="add-cart-btn">
           ➕ Add to Cart
         </button>
       </li>

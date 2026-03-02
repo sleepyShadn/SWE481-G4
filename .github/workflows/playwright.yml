@@ -2,7 +2,7 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, shahad-dev2]
   pull_request:
     branches: [main, master, develop]
 
@@ -15,7 +15,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # ---------- Frontend deps ----------
+      # ---------- Frontend ----------
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -31,7 +31,7 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps
 
-      # ---------- Backend deps + run (Spring Boot) ----------
+      # ---------- Backend ----------
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -41,17 +41,20 @@ jobs:
 
       - name: Start backend (Spring Boot)
         working-directory: backend/movie_web
+        env:
+          SPRING_PROFILES_ACTIVE: test
+          JWT_SECRET: test-secret
+          BACKEND_PORT: 8080
+          FRONTEND_URL: http://127.0.0.1:4200
         run: |
           chmod +x mvnw
-          ./mvnw -DskipTests spring-boot:run > backend.log 2>&1 &
+          ./mvnw -DskipTests -Dspring-boot.run.profiles=test spring-boot:run > backend.log 2>&1 &
           echo "Backend process launched"
-
 
       - name: Wait for backend
         working-directory: frontend
         run: npx wait-on http://127.0.0.1:8080
 
-      # If backend wait fails, show logs to understand why
       - name: Print backend log (debug)
         if: failure()
         working-directory: backend/movie_web
@@ -59,7 +62,7 @@ jobs:
           echo "===== backend.log (last 200 lines) ====="
           tail -n 200 backend.log || true
 
-      # ---------- Start frontend ----------
+      # ---------- Frontend app ----------
       - name: Start Angular server
         working-directory: frontend
         run: |
@@ -77,12 +80,12 @@ jobs:
           echo "===== frontend.log (last 200 lines) ====="
           tail -n 200 frontend.log || true
 
-      # ---------- Run tests ----------
+      # ---------- E2E ----------
       - name: Run Playwright tests
         working-directory: frontend
         run: npx playwright test --trace on
 
-      # ---------- Upload artifacts ----------
+      # ---------- Artifacts ----------
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4

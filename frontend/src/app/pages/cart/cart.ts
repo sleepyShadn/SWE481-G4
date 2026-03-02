@@ -58,8 +58,7 @@ export class CartPage implements OnInit {
     });
   }
 
-  // ✅ الحل النهائي لتحويل القيمة من input
-  setQtyFromInput(movieId: string, rawValue: any) {
+  setQtyFromInput(movieId: string, rawValue: unknown) {
     const quantity = Math.max(1, parseInt(String(rawValue), 10) || 1);
     this.setQty(movieId, quantity);
   }

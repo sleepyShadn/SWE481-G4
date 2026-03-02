@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { provideRouter } from '@angular/router';
+
 import { App } from './app';
 
 describe('App', () => {
@@ -16,20 +18,11 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render some content (smoke test)', async () => {
+  it('should render router outlet (smoke test)', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-
-    // Smoke test: الصفحة مو فاضية
-    expect((compiled.textContent ?? '').length).toBeGreaterThan(0);
-
-
-    const h1 = compiled.querySelector('h1');
-    if (h1) {
-      expect(h1.textContent ?? '').toContain('Hello');
-    }
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });

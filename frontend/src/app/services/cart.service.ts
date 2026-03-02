@@ -59,23 +59,17 @@ export class CartService {
   }
 
   addToCart(movieId: string, quantity: number): Observable<CartItem[]> {
-    return this.http
-      .post<ApiRes<CartData>>(this.url, { movieId, quantity }, this.opts)
-      .pipe(
-        map((res) => {
-          if (!res.success) throw new Error(res.message);
-          return res.data?.cart ?? [];
-        }),
-      );
+    return this.http.post<ApiRes<CartData>>(this.url, { movieId, quantity }, this.opts).pipe(
+      map((res) => {
+        if (!res.success) throw new Error(res.message);
+        return res.data?.cart ?? [];
+      }),
+    );
   }
 
   updateQuantity(movieId: string, quantity: number): Observable<CartItem[]> {
     return this.http
-      .put<ApiRes<CartData>>(
-        `${this.url}/${encodeURIComponent(movieId)}`,
-        { quantity },
-        this.opts,
-      )
+      .put<ApiRes<CartData>>(`${this.url}/${encodeURIComponent(movieId)}`, { quantity }, this.opts)
       .pipe(
         map((res) => {
           if (!res.success) throw new Error(res.message);
@@ -106,14 +100,12 @@ export class CartService {
 
   // ✅ أضفناها عشان صفحة checkout ما تفشل build
   checkout(payload: CheckoutPayload): Observable<CheckoutResult> {
-    return this.http
-      .post<ApiRes<CheckoutResult>>(`${this.url}/checkout`, payload, this.opts)
-      .pipe(
-        map((res) => {
-          if (!res.success) throw new Error(res.message);
-          if (!res.data) throw new Error('Missing checkout response data');
-          return res.data;
-        }),
-      );
+    return this.http.post<ApiRes<CheckoutResult>>(`${this.url}/checkout`, payload, this.opts).pipe(
+      map((res) => {
+        if (!res.success) throw new Error(res.message);
+        if (!res.data) throw new Error('Missing checkout response data');
+        return res.data;
+      }),
+    );
   }
 }

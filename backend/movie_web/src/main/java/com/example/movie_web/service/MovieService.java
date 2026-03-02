@@ -1,37 +1,69 @@
 package com.example.movie_web.service;
 
-import com.example.movie_web.model.Movie;
 import com.example.movie_web.model.Genre;
+import com.example.movie_web.model.Movie;
 import com.example.movie_web.model.Rating;
 import com.example.movie_web.model.Star;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Optional;
 
-// static mock data for now
-// will implement actual database queries after phase3
+import java.util.*;
 
-@Service //performs the business logic
+/**
+ * MovieService.
+ *
+ * Purpose:
+ * - Provide business logic for browsing/searching movies and related data (genres, stars, details).
+ * - Support Phase 3 integration (controllers + frontend + tests) using mock data.
+ *
+ * Data Source (Current):
+ * - MOCK / static objects created in-memory inside each method.
+ *
+ * Data Source (Later Phase):
+ * - Should be replaced with database-backed queries using JPA repositories / JPQL / native SQL.
+ *
+ * API Mapping (via MovieController):
+ * - GET  /api/v1/movies/search                 -> searchMovies(...)
+ * - GET  /api/v1/movies/genres                 -> getGenres()
+ * - GET  /api/v1/movies/by-genre/{genreId}     -> getMoviesByGenre(...)
+ * - GET  /api/v1/movies/by-title-char/{char}   -> getMoviesByTitleChar(...)
+ * - GET  /api/v1/movies/movies/{movieId}       -> getMovieById(movieId) (static mock)
+ * - GET  /api/v1/movies/stars/{starId}         -> getStarById(starId)   (static mock)
+ *
+ * Response Style:
+ * - List endpoints return Page<Movie> converted by controller to:
+ *   { content, pageNumber, pageSize, totalElements, totalPages }
+ *
+ * Notes:
+ * - This is a MOCK implementation used to demonstrate the API behavior and response format.
+ * - In later phases you should:
+ *   (1) implement real SQL/JPA queries using moviedb schema
+ *   (2) support real filtering + sorting + pagination
+ *   (3) remove static getMovieById/getStarById and replace with DB queries
+ */
+@Service
 public class MovieService {
 
-    //@PersistenceContext
-    //private EntityManager em; --will be used in the future when we implement actual database queries using JPQL or Criteria API. For now, we will return static mock data to test the API endpoints and frontend integration.
-
-// USED IN: GET  /api/movies/search      ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
-// Case Insensitivity, Partial Matches, Sorting, Pagination
-// LOGIC: Return movies that match the search criteria, sorted and paginated according to user preferences.
+    /**
+     * Search movies with optional filters and pagination.
+     *
+     * Controller API:
+     *  GET /api/v1/movies/search?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
+     *
+     * Behavior (Mock):
+     * - Ignores filters for now.
+     * - Returns 1 mock movie with:
+     *   id=tt0111161, title="Mock: The Shawshank Redemption"
+     *
+     * Return:
+     * - Page<Movie> (controller converts it into JSON with paging fields)
+     */
     public Page<Movie> searchMovies(String title, Integer year, String director, String star,
                                     String sortBy, String sortDirection, Integer page, Integer pageSize) {
 
-        // Static Mock Data
         Movie m1 = new Movie();
         m1.setId("tt0111161");
         m1.setTitle("Mock: The Shawshank Redemption");
@@ -46,7 +78,6 @@ public class MovieService {
         s1.setId("nm0000209");
         s1.setName("Tim Robbins (Mock)");
 
-        // If your Movie model uses different field names, adjust these setters
         m1.setGenres(List.of(g1));
         m1.setStars(List.of(s1));
 
@@ -67,8 +98,18 @@ public class MovieService {
         return new PageImpl<>(results, pageable, 1);
     }
 
-// USED IN: GET  /api/movies/genres
-// LOGIC: Return list of all genres (alphabetically).
+    /**
+     * Return all genres.
+     *
+     * Controller API:
+     *  GET /api/v1/movies/genres
+     *
+     * Behavior (Mock):
+     * - Returns 2 mock genres.
+     *
+     * Return:
+     * - List<Genre>
+     */
     public List<Genre> getGenres() {
         Genre g1 = new Genre();
         g1.setId(1);
@@ -81,9 +122,18 @@ public class MovieService {
         return List.of(g1, g2);
     }
 
-// USED IN: GET  /api/movies/by-genre/{genreId}   ?page=...&pageSize=...
-// LOGIC: Return movies that belong to a specific genre, with pagination (based on user choice)
+    /**
+     * Get movies by genre ID with pagination.
+     *
+     * Controller API:
+     *  GET /api/v1/movies/by-genre/{genreId}?page=...&pageSize=...
+     *
+     * Behavior (Mock):
+     * - Returns 1 mock movie (Fight Club).
+     * - Attaches a mock genre object using given genreId.
+     */
     public Page<Movie> getMoviesByGenre(Integer genreId, Integer page, Integer pageSize) {
+
         Movie m1 = new Movie();
         m1.setId("tt0137523");
         m1.setTitle("Mock Genre Result: Fight Club");
@@ -117,15 +167,30 @@ public class MovieService {
         return new PageImpl<>(results, pageable, 1);
     }
 
-// USED IN:GET  /api/movies/title-characters
-// LOGIC: Return list of unique (no duplicate) first characters of movie titles (alphabetically)
+    /**
+     * Return supported title starting characters (mock).
+     *
+     * Controller API:
+     *  (not used directly in your controller right now unless you add an endpoint)
+     *
+     * Return:
+     * - List<String> of title starting characters.
+     */
     public List<String> getTitleCharacters() {
         return List.of("0", "1", "A", "B", "C", "D");
     }
 
-// USED IN: GET  /api/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
-// LOGIC: Return movies whose titles start with a specific character, with pagination (based on user choice)
+    /**
+     * Get movies where title starts with a given character.
+     *
+     * Controller API:
+     *  GET /api/v1/movies/by-title-char/{firstChar}?page=...&pageSize=...
+     *
+     * Behavior (Mock):
+     * - Returns 1 mock movie whose title starts with firstChar.
+     */
     public Page<Movie> getMoviesByTitleChar(String firstChar, Integer page, Integer pageSize) {
+
         Movie m1 = new Movie();
         m1.setId("tt0068646");
         m1.setTitle(firstChar + ": Mock Character Movie");
@@ -158,11 +223,24 @@ public class MovieService {
         Pageable pageable = PageRequest.of(pg, sz);
         return new PageImpl<>(results, pageable, 1);
     }
+
+    /**
+     * Return movie details by ID (static mock dataset).
+     *
+     * Controller API:
+     *  GET /api/v1/movies/movies/{movieId}
+     *
+     * Behavior (Mock):
+     * - Returns hardcoded map for known IDs.
+     * - Returns Optional.empty() for unknown IDs.
+     *
+     * Return format:
+     * - { id, title, year, director, genres, rating, stars }
+     */
     public static Optional<Map<String, Object>> getMovieById(String movieId) {
-        
+
         Map<String, Object> movie = new HashMap<>();
-        
-        // فيلم Shawshank Redemption
+
         if (movieId.equals("tt0111161")) {
             movie.put("id", "tt0111161");
             movie.put("title", "The Shawshank Redemption");
@@ -176,8 +254,7 @@ public class MovieService {
             ));
             return Optional.of(movie);
         }
-        
-        // فيلم Forrest Gump
+
         if (movieId.equals("tt0109830")) {
             movie.put("id", "tt0109830");
             movie.put("title", "Forrest Gump");
@@ -191,16 +268,27 @@ public class MovieService {
             ));
             return Optional.of(movie);
         }
-        
-        return Optional.empty(); 
+
+        return Optional.empty();
     }
 
-    // Return star details by starId
+    /**
+     * Return star details by ID (static mock dataset).
+     *
+     * Controller API:
+     *  GET /api/v1/movies/stars/{starId}
+     *
+     * Behavior (Mock):
+     * - Returns hardcoded map for known IDs.
+     * - Returns Optional.empty() for unknown IDs.
+     *
+     * Return format:
+     * - { id, name, birthYear, movies: [ {id,title,year}, ... ] }
+     */
     public static Optional<Map<String, Object>> getStarById(String starId) {
-        
+
         Map<String, Object> star = new HashMap<>();
-        
-        // Morgan Freeman
+
         if (starId.equals("nm0000151")) {
             star.put("id", "nm0000151");
             star.put("name", "Morgan Freeman");
@@ -211,8 +299,7 @@ public class MovieService {
             ));
             return Optional.of(star);
         }
-        
-        // Tim Robbins
+
         if (starId.equals("nm0000209")) {
             star.put("id", "nm0000209");
             star.put("name", "Tim Robbins");
@@ -222,17 +309,17 @@ public class MovieService {
             ));
             return Optional.of(star);
         }
-        // Robin Wright
-       if (starId.equals("nm0000706")) {
-           star.put("id", "nm0000706");
-           star.put("name", "Robin Wright");
-           star.put("birthYear", 1966);
-           star.put("movies", List.of(
+
+        if (starId.equals("nm0000706")) {
+            star.put("id", "nm0000706");
+            star.put("name", "Robin Wright");
+            star.put("birthYear", 1966);
+            star.put("movies", List.of(
                     Map.of("id", "tt0109830", "title", "Forrest Gump", "year", 1994)
-    ));
-    return Optional.of(star);
-}
+            ));
+            return Optional.of(star);
+        }
+
         return Optional.empty();
     }
-
 }
