@@ -2,12 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 
-import { AuthService } from './auth.service';
+import { AuthService, LoginResponse, MeResponse } from './auth.service';
 import { environment } from '../../environments/environment';
-
-interface LoginResponse {
-  token: string;
-}
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -53,10 +49,14 @@ describe('AuthService', () => {
   });
 
   it('should call me endpoint with GET', () => {
-    const mockResponse = { email: 'admin@demo.com' };
+    const mockResponse: MeResponse = {
+      email: 'admin@demo.com',
+      role: 'USER',
+    };
 
     service.me().subscribe((res) => {
       expect(res.email).toBe('admin@demo.com');
+      expect(res.role).toBe('USER');
     });
 
     const req = httpMock.expectOne(`${base}/auth/me`);
@@ -79,6 +79,25 @@ describe('AuthService', () => {
     req.flush(null);
   });
 
+  it('should NOT remove token from localStorage if logout request fails', () => {
+    localStorage.setItem(tokenKey, 'mock-jwt-token');
+
+    service.logout().subscribe({
+      next: () => {
+        throw new Error('expected logout to fail');
+      },
+      error: () => {
+        expect(localStorage.getItem(tokenKey)).toBe('mock-jwt-token');
+      },
+    });
+
+    const req = httpMock.expectOne(`${base}/auth/logout`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({});
+
+    req.flush('logout failed', { status: 500, statusText: 'Server Error' });
+  });
+
   it('should return token from localStorage in getToken', () => {
     localStorage.setItem(tokenKey, 'saved-token');
 
@@ -89,13 +108,13 @@ describe('AuthService', () => {
     expect(service.getToken()).toBeNull();
   });
 
-  it('should return truthy from isLoggedIn when token exists', () => {
+  it('should return true from isLoggedIn when token exists', () => {
     localStorage.setItem(tokenKey, 'saved-token');
 
-    expect(service.isLoggedIn()).toBeTruthy();
+    expect(service.isLoggedIn()).toBe(true);
   });
 
-  it('should return falsy from isLoggedIn when token does not exist', () => {
-    expect(service.isLoggedIn()).toBeFalsy();
+  it('should return false from isLoggedIn when token does not exist', () => {
+    expect(service.isLoggedIn()).toBe(false);
   });
 });

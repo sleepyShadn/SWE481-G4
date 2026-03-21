@@ -8,7 +8,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
 import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -80,5 +82,28 @@ class AuthServiceTest {
     void me_nullAuthentication_throwsRuntimeException() {
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.me(null));
         assertEquals("Not authenticated", ex.getMessage());
+    }
+
+    @Test
+    void logout_nullHeader_doesNothing() {
+        assertDoesNotThrow(() -> authService.logout(null));
+    }
+
+    @Test
+    void logout_blankHeader_doesNothing() {
+        assertDoesNotThrow(() -> authService.logout("   "));
+    }
+
+    @Test
+    void logout_validBearerHeader_doesNothing() {
+        assertDoesNotThrow(() -> authService.logout("Bearer mock-token"));
+    }
+
+    @Test
+    void logout_invalidHeader_throwsRuntimeException() {
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> authService.logout("Basic abc123"));
+
+        assertEquals("Invalid Authorization header", ex.getMessage());
     }
 }

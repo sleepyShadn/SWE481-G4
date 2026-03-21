@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 type CartItem = { movieId: string; quantity: number };
 
-const ANY_API = '**/*';
+const ANY_API = '**/api/**';
 
 function safeJson(req: any): any | null {
   try {
@@ -65,6 +65,16 @@ export async function mockApi(page: Page) {
       });
     }
 
+if (
+  method === 'POST' &&
+  (/(\/api)?\/auth\/logout\b/i.test(url) || /\/api\/auth\/logout\b/i.test(url))
+) {
+  return route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({}),
+  });
+}
     // -------------------------
     // MOVIES
     // -------------------------
@@ -253,4 +263,8 @@ export async function mockApi(page: Page) {
 
     return route.fallback();
   });
+
+
+
+
 }

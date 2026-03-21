@@ -131,4 +131,24 @@ public class AuthService {
 
         return new UserResponse(email, role);
     }
+        /**
+     * Stateless JWT logout.
+     *
+     * Current behavior:
+     * - No server-side invalidation is performed.
+     * - Frontend must delete the token locally.
+     * - Method exists so logout logic has a proper service layer home.
+     *
+     * Future upgrade options:
+     * - blacklist access token
+     * - revoke refresh token
+     * - audit logout event
+     */
+    public void logout(String authHeader) {
+        // no-op for stateless JWT
+        // optional lightweight validation:
+        if (authHeader != null && !authHeader.isBlank() && !authHeader.startsWith("Bearer ")) {
+            throw new RuntimeException("Invalid Authorization header");
+        }
+    }
 }

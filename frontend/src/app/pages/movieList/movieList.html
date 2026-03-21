@@ -4,6 +4,7 @@
     <nav class="nav-links">
       <a routerLink="/cart" class="nav-btn">🛒 Cart</a>
       <a routerLink="/checkout" class="nav-btn">💳 Checkout</a>
+      <button type="button" class="nav-btn logout-btn" (click)="logout()">🚪 Logout</button>
     </nav>
   </div>
 </header>
@@ -11,12 +12,10 @@
 <div class="movies-container">
   <h1>Movie Search & Browse</h1>
 
-  <!-- Error message -->
   @if (error) {
     <p class="error">{{ error }}</p>
   }
 
-  <!-- Search Section -->
   <div class="search-section">
     <h2>Search Movies</h2>
     <form class="search-form" (submit)="$event.preventDefault()">
@@ -91,7 +90,6 @@
     </form>
   </div>
 
-  <!-- Browse Section -->
   <div class="browse-section">
     <h2>Browse Movies</h2>
     <div class="browse-options">
@@ -113,12 +111,10 @@
       </button>
     </div>
 
-    <!-- Browse by Genre -->
     @if (showBrowseGenres) {
       <div class="browse-content">
         <h3>Genres</h3>
         <div class="genre-list">
-          <!-- ADD LATER:Use genre name for browsing (now its ID)-->
           @for (genre of genres; track genre.id) {
             <button
               type="button"
@@ -134,7 +130,6 @@
       </div>
     }
 
-    <!-- Browse by Title Character -->
     @if (showBrowseTitles) {
       <div class="browse-content">
         <h3>Title Characters (A-Z, 0-9)</h3>
@@ -155,7 +150,6 @@
     }
   </div>
 
-  <!-- Sorting and Pagination Controls -->
   @if (movies.length > 0) {
     <div class="controls-section">
       <div class="sort-controls">
@@ -198,7 +192,6 @@
     </div>
   }
 
-  <!-- Results Table -->
   <div class="results-section">
     <h2>Search Results</h2>
 
