@@ -1,10 +1,12 @@
 package com.example.movie_web.service;
 
-import com.example.movie_web.model.CartItem;
-import com.example.movie_web.model.CheckoutRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
+
+import com.example.movie_web.model.CartItem;
+import com.example.movie_web.model.CheckoutRequest;
+
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;

@@ -1,45 +1,48 @@
 package com.example.movie_web.model;
 
-import java.util.List;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "movies")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class Movie {
 
     @Id
+    @Column(name = "id", length = 10)
     private String id;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "title", nullable = false, length = 100)
     private String title;
 
-    @Column(name = "movie_year", nullable = false)
+    @Column(name = "year", nullable = false)
     private Integer year;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "director", nullable = false, length = 100)
     private String director;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "genres_in_movies",
-        joinColumns = @JoinColumn(name = "movieId"),
-        inverseJoinColumns = @JoinColumn(name = "genreId")
+        joinColumns = @JoinColumn(name = "movieid"),
+        inverseJoinColumns = @JoinColumn(name = "genreid")
     )
-    private List<Genre> genres;
+    private List<Genre> genres = new ArrayList<>();
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "stars_in_movies",
-        joinColumns = @JoinColumn(name = "movieId"),
-        inverseJoinColumns = @JoinColumn(name = "starId")
+        joinColumns = @JoinColumn(name = "movieid"),
+        inverseJoinColumns = @JoinColumn(name = "starid")
     )
-    private List<Star> stars;
+    private List<Star> stars = new ArrayList<>();
 
     @OneToOne(mappedBy = "movie", fetch = FetchType.LAZY)
     private Rating rating;

@@ -44,6 +44,11 @@ export class MovieListComponent implements OnInit {
   showBrowseGenres = false;
   showBrowseTitles = false;
 
+  currentMode: 'search' | 'genre' | 'title' = 'search';
+  selectedGenreId: number | null = null;
+  selectedTitleChar: string | null = null;
+  selectedGenreName: string | null = null;
+
   constructor(
     private readonly movieService: MovieService,
     private readonly cartService: CartService,
@@ -60,6 +65,11 @@ export class MovieListComponent implements OnInit {
 
   search(resetPage = true) {
     if (this.loading) return;
+
+    this.currentMode = 'search';
+    this.selectedGenreId = null;
+    this.selectedGenreName = null;
+    this.selectedTitleChar = null;
 
     this.loading = true;
     this.error = '';
@@ -108,20 +118,33 @@ export class MovieListComponent implements OnInit {
     this.sortDirection = 'asc';
     this.currentPage = 0;
 
+    this.currentMode = 'search';
+    this.selectedGenreId = null;
+    this.selectedGenreName = null;
+    this.selectedTitleChar = null;
+    this.showBrowseGenres = false;
+    this.showBrowseTitles = false;
+
     this.search(true);
   }
 
   loadGenres() {
     this.movieService.getGenres().subscribe({
       next: (genres: GenreResponse[]) => {
-        this.genres = genres;
+        this.zone.run(() => {
+          this.genres = genres ?? [];
+          this.error = '';
+          this.cdr.detectChanges();
+        });
       },
       error: () => {
-        this.error = 'Failed to load genres';
+        this.zone.run(() => {
+          this.error = 'Failed to load genres';
+          this.cdr.detectChanges();
+        });
       },
     });
   }
-
   toggleBrowseGenres() {
     this.showBrowseGenres = !this.showBrowseGenres;
     if (this.showBrowseGenres) this.showBrowseTitles = false;
@@ -138,69 +161,104 @@ export class MovieListComponent implements OnInit {
     this.titleCharacters = [...digits, ...letters];
   }
 
-  browseByGenre(genreId: number) {
+  browseByGenre(genreId: number, resetPage = true) {
     if (this.loading) return;
+
+    this.currentMode = 'genre';
+    this.selectedGenreId = genreId;
+    this.selectedTitleChar = null;
+
+    const matchedGenre = this.genres.find((g) => Number(g.id) === Number(genreId));
+    this.selectedGenreName = matchedGenre?.name ?? null;
+
     this.loading = true;
     this.error = '';
-    this.currentPage = 0;
+    if (resetPage) this.currentPage = 0;
 
-    this.movieService.getMoviesByGenre(genreId, this.currentPage, this.pageSize).subscribe({
-      next: (response: PagedResponse<MovieResponse>) => {
-        this.movies = response.content;
-        this.totalElements = response.totalElements;
-        this.totalPages = response.totalPages;
-        this.loading = false;
-        this.showBrowseGenres = false;
-      },
-      error: () => {
-        this.error = 'Failed to load movies by genre';
-        this.loading = false;
-      },
-    });
+    this.movieService
+      .getMoviesByGenre(genreId, this.sortBy, this.sortDirection, this.currentPage, this.pageSize)
+      .subscribe({
+        next: (response: PagedResponse<MovieResponse>) => {
+          this.zone.run(() => {
+            this.movies = response?.content ?? [];
+            this.totalElements = response?.totalElements ?? 0;
+            this.totalPages = response?.totalPages ?? 0;
+            this.loading = false;
+            this.showBrowseGenres = false;
+            this.cdr.detectChanges();
+          });
+        },
+        error: () => {
+          this.zone.run(() => {
+            this.error = 'Failed to load movies by genre';
+            this.movies = [];
+            this.totalElements = 0;
+            this.totalPages = 0;
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        },
+      });
   }
 
-  browseByTitleChar(char: string) {
+  browseByTitleChar(char: string, resetPage = true) {
     if (this.loading) return;
+
+    this.currentMode = 'title';
+    this.selectedTitleChar = char;
+    this.selectedGenreId = null;
+
     this.loading = true;
     this.error = '';
-    this.currentPage = 0;
+    if (resetPage) this.currentPage = 0;
 
-    this.movieService.getMoviesByTitleChar(char, this.currentPage, this.pageSize).subscribe({
-      next: (response: PagedResponse<MovieResponse>) => {
-        this.movies = response.content;
-        this.totalElements = response.totalElements;
-        this.totalPages = response.totalPages;
-        this.loading = false;
-        this.showBrowseTitles = false;
-      },
-      error: () => {
-        this.error = 'Failed to load movies by title character';
-        this.loading = false;
-      },
-    });
+    this.movieService
+      .getMoviesByTitleChar(char, this.sortBy, this.sortDirection, this.currentPage, this.pageSize)
+      .subscribe({
+        next: (response: PagedResponse<MovieResponse>) => {
+          this.zone.run(() => {
+            this.movies = response?.content ?? [];
+            this.totalElements = response?.totalElements ?? 0;
+            this.totalPages = response?.totalPages ?? 0;
+            this.loading = false;
+            this.showBrowseTitles = false;
+            this.cdr.detectChanges();
+          });
+        },
+        error: () => {
+          this.zone.run(() => {
+            this.error = 'Failed to load movies by title character';
+            this.movies = [];
+            this.totalElements = 0;
+            this.totalPages = 0;
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        },
+      });
   }
 
   onSortChange() {
     this.currentPage = 0;
-    this.search();
+    this.reloadCurrentMode();
   }
 
   onPageSizeChange() {
     this.currentPage = 0;
-    this.search();
+    this.reloadCurrentMode();
   }
 
   nextPage() {
     if (this.currentPage < this.totalPages - 1) {
       this.currentPage++;
-      this.search();
+      this.reloadCurrentMode();
     }
   }
 
   prevPage() {
     if (this.currentPage > 0) {
       this.currentPage--;
-      this.search();
+      this.reloadCurrentMode();
     }
   }
 
@@ -253,5 +311,36 @@ export class MovieListComponent implements OnInit {
     const startItem = this.currentPage * this.pageSize + 1;
     const endItem = Math.min((this.currentPage + 1) * this.pageSize, this.totalElements);
     return `Showing ${startItem}-${endItem} of ${this.totalElements}`;
+  }
+
+  //helper
+  private reloadCurrentMode() {
+    if (this.currentMode === 'genre' && this.selectedGenreId !== null) {
+      this.browseByGenre(this.selectedGenreId, false);
+      return;
+    }
+
+    if (this.currentMode === 'title' && this.selectedTitleChar) {
+      this.browseByTitleChar(this.selectedTitleChar, false);
+      return;
+    }
+
+    this.search(false);
+  }
+
+  getResultsHeading(): string {
+    if (this.currentMode === 'genre') {
+      return this.selectedGenreName
+        ? `Browse Results for Genre: ${this.selectedGenreName}`
+        : 'Browse Results by Genre';
+    }
+
+    if (this.currentMode === 'title') {
+      return this.selectedTitleChar
+        ? `Browse Results for Titles Starting With "${this.selectedTitleChar}"`
+        : 'Browse Results by Title Character';
+    }
+
+    return 'Search Results';
   }
 }

@@ -65,16 +65,16 @@ export async function mockApi(page: Page) {
       });
     }
 
-if (
-  method === 'POST' &&
-  (/(\/api)?\/auth\/logout\b/i.test(url) || /\/api\/auth\/logout\b/i.test(url))
-) {
-  return route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({}),
-  });
-}
+    if (
+      method === 'POST' &&
+      (/(\/api)?\/auth\/logout\b/i.test(url) || /\/api\/auth\/logout\b/i.test(url))
+    ) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({}),
+      });
+    }
     // -------------------------
     // MOVIES
     // -------------------------
@@ -263,8 +263,4 @@ if (
 
     return route.fallback();
   });
-
-
-
-
 }

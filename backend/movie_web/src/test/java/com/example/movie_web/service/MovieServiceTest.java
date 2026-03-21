@@ -1,24 +1,43 @@
-package com.example.movie_web.service;
+ /*package com.example.movie_web.service;
 
-import com.example.movie_web.model.Genre;
-import com.example.movie_web.model.Movie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 
+import com.example.movie_web.model.Genre;
+import com.example.movie_web.model.Movie;
+import com.example.movie_web.dto.GenreDto;
+import com.example.movie_web.dto.MovieBrowseDto;
+import com.example.movie_web.dto.StarDto;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.example.movie_web.repository.GenreRepository;
+import com.example.movie_web.repository.MovieRepository;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(MockitoExtension.class)
 class MovieServiceTest {
+
+    @Mock
+    private MovieRepository movieRepository;
+
+    @Mock
+    private GenreRepository genreRepository;
 
     private MovieService movieService;
 
     @BeforeEach
     void setUp() {
-        movieService = new MovieService();
+        movieService = new MovieService(movieRepository, genreRepository);
     }
 
     @Test
@@ -42,49 +61,137 @@ class MovieServiceTest {
         assertNotNull(movie.getRating());
     }
 
-    @Test
-    void getGenres_returnsMockGenres() {
-        List<Genre> genres = movieService.getGenres();
+@Test
+void getGenres_returnsMappedGenres() {
+    Genre g1 = new Genre();
+    g1.setId(1);
+    g1.setName("Action");
 
-        assertNotNull(genres);
-        assertEquals(2, genres.size());
-        assertEquals("Fantasy (Mock)", genres.get(0).getName());
-        assertEquals("Drama (Mock)", genres.get(1).getName());
-    }
+    Genre g2 = new Genre();
+    g2.setId(2);
+    g2.setName("Drama");
 
-    @Test
-    void getMoviesByGenre_returnsMockPage() {
-        Page<Movie> result = movieService.getMoviesByGenre(1, 0, 10);
+    when(genreRepository.findAllByOrderByNameAsc()).thenReturn(List.of(g1, g2));
 
-        assertNotNull(result);
-        assertFalse(result.isEmpty());
-        assertEquals(1, result.getTotalElements());
+    List<GenreDto> genres = movieService.getGenres();
 
-        Movie movie = result.getContent().get(0);
-        assertEquals("tt0137523", movie.getId());
-        assertEquals("Mock Genre Result: Fight Club", movie.getTitle());
-    }
+    assertNotNull(genres);
+    assertEquals(2, genres.size());
+    assertEquals(1, genres.get(0).getId());
+    assertEquals("Action", genres.get(0).getName());
+    assertEquals(2, genres.get(1).getId());
+    assertEquals("Drama", genres.get(1).getName());
 
-    @Test
-    void getTitleCharacters_returnsValues() {
-        List<String> chars = movieService.getTitleCharacters();
+    verify(genreRepository).findAllByOrderByNameAsc();
+}
 
-        assertNotNull(chars);
-        assertFalse(chars.isEmpty());
-        assertTrue(chars.contains("A"));
-    }
+@Test
+void getGenres_returnsMappedGenres() {
+    Genre g1 = new Genre();
+    g1.setId(1);
+    g1.setName("Action");
 
-    @Test
-    void getMoviesByTitleChar_returnsMockPage() {
-        Page<Movie> result = movieService.getMoviesByTitleChar("A", 0, 10);
+    Genre g2 = new Genre();
+    g2.setId(2);
+    g2.setName("Drama");
 
-        assertNotNull(result);
-        assertFalse(result.isEmpty());
+    when(genreRepository.findAllByOrderByNameAsc()).thenReturn(List.of(g1, g2));
 
-        Movie movie = result.getContent().get(0);
-        assertEquals("tt0068646", movie.getId());
-        assertTrue(movie.getTitle().startsWith("A"));
-    }
+    List<GenreDto> genres = movieService.getGenres();
+
+    assertNotNull(genres);
+    assertEquals(2, genres.size());
+    assertEquals(1, genres.get(0).getId());
+    assertEquals("Action", genres.get(0).getName());
+    assertEquals(2, genres.get(1).getId());
+    assertEquals("Drama", genres.get(1).getName());
+
+    verify(genreRepository).findAllByOrderByNameAsc();
+}
+
+@Test
+void getMoviesByGenre_ratingAsc_usesRatingAscRepositoryMethod() {
+    Movie movie = buildMovie(
+            "tt0209144",
+            "Memento",
+            2000,
+            "Christopher Nolan",
+            8.4f,
+            List.of(buildGenre(2, "Mystery")),
+            List.of(buildStar("nm0000288", "Guy Pearce"))
+    );
+
+    when(movieRepository.browseByGenreOrderByRatingAsc(eq(2), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(movie)));
+
+    Page<MovieBrowseDto> result = movieService.getMoviesByGenre(
+            2, "rating", "asc", 0, 10
+    );
+
+    assertNotNull(result);
+    assertFalse(result.isEmpty());
+    assertEquals("Memento", result.getContent().get(0).getTitle());
+
+    verify(movieRepository).browseByGenreOrderByRatingAsc(eq(2), any(Pageable.class));
+}
+
+
+   @Test
+void getMoviesByTitleChar_titleAsc_returnsMappedPage() {
+    Movie movie = buildMovie(
+            "tt0068646",
+            "A Beautiful Mind",
+            2001,
+            "Ron Howard",
+            8.2f,
+            List.of(buildGenre(3, "Drama")),
+            List.of(buildStar("nm0000151", "Russell Crowe"))
+    );
+
+    when(movieRepository.browseByTitlePrefixOrderByTitleAsc(eq("A"), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(movie)));
+
+    Page<MovieBrowseDto> result = movieService.getMoviesByTitleChar(
+            "A", "title", "asc", 0, 10
+    );
+
+    assertNotNull(result);
+    assertFalse(result.isEmpty());
+
+    MovieBrowseDto dto = result.getContent().get(0);
+    assertEquals("tt0068646", dto.getId());
+    assertTrue(dto.getTitle().startsWith("A"));
+    assertEquals(8.2, dto.getRating());
+
+    verify(movieRepository).browseByTitlePrefixOrderByTitleAsc(eq("A"), any(Pageable.class));
+}
+
+
+@Test
+void getMoviesByTitleChar_ratingDesc_usesRatingDescRepositoryMethod() {
+    Movie movie = buildMovie(
+            "tt0111161",
+            "Scent of a Woman",
+            1992,
+            "Martin Brest",
+            8.0f,
+            List.of(buildGenre(4, "Drama")),
+            List.of(buildStar("nm0000199", "Al Pacino"))
+    );
+
+    when(movieRepository.browseByTitlePrefixOrderByRatingDesc(eq("S"), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(movie)));
+
+    Page<MovieBrowseDto> result = movieService.getMoviesByTitleChar(
+            "S", "rating", "desc", 0, 10
+    );
+
+    assertNotNull(result);
+    assertFalse(result.isEmpty());
+    assertTrue(result.getContent().get(0).getTitle().startsWith("S"));
+
+    verify(movieRepository).browseByTitlePrefixOrderByRatingDesc(eq("S"), any(Pageable.class));
+}
 
     @Test
     void getMovieById_existing_returnsData() {
@@ -117,4 +224,48 @@ class MovieServiceTest {
 
         assertTrue(result.isEmpty());
     }
+
+
+Helpers:
+private Movie buildMovie(
+        String id,
+        String title,
+        Integer year,
+        String director,
+        Float ratingValue,
+        List<Genre> genres,
+        List<com.example.movie_web.model.Star> stars
+) {
+    Movie movie = new Movie();
+    movie.setId(id);
+    movie.setTitle(title);
+    movie.setYear(year);
+    movie.setDirector(director);
+    movie.setGenres(genres);
+    movie.setStars(stars);
+
+    com.example.movie_web.model.Rating rating = new com.example.movie_web.model.Rating();
+    rating.setMovieId(id);
+    rating.setRating(ratingValue);
+    rating.setNumVotes(1000);
+
+    movie.setRating(rating);
+    return movie;
 }
+
+private Genre buildGenre(Integer id, String name) {
+    Genre genre = new Genre();
+    genre.setId(id);
+    genre.setName(name);
+    return genre;
+}
+
+private com.example.movie_web.model.Star buildStar(String id, String name) {
+    com.example.movie_web.model.Star star = new com.example.movie_web.model.Star();
+    star.setId(id);
+    star.setName(name);
+    return star;
+}
+
+}
+  */

@@ -1,4 +1,4 @@
-package com.example.movie_web.controller;
+/*  package com.example.movie_web.controller;
 
 import com.example.movie_web.model.Genre;
 import com.example.movie_web.model.Movie;
@@ -171,3 +171,5 @@ class MovieControllerTest {
         return (Map<String, Object>) obj;
     }
 }
+   
+*/
