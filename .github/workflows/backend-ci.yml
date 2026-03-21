@@ -9,6 +9,28 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: moviedb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/moviedb
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      BACKEND_PORT: 8080
+
     defaults:
       run:
         working-directory: backend/movie_web
@@ -19,10 +41,20 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 23
+          java-version: "23"
+          cache: maven
 
       - name: Make mvnw executable
         run: chmod +x mvnw
 
       - name: Run backend tests
         run: ./mvnw clean test
+
+      - name: Upload surefire reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/movie_web/target/surefire-reports
+            backend/movie_web/target/failsafe-reports
