@@ -47,10 +47,21 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Initialize database schema and data
+        working-directory: .
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d moviedb -f db/createtable.sql
+          psql -h localhost -U postgres -d moviedb -f db/movie-data.sql
+
       - name: Run backend tests
         run: ./mvnw clean test
 
-      - name: Upload surefire reports on failure
+      - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
