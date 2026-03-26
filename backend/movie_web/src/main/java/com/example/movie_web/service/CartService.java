@@ -1,11 +1,13 @@
 package com.example.movie_web.service;
 
-import com.example.movie_web.model.CartItem;
-import com.example.movie_web.model.CheckoutRequest;
-import com.example.movie_web.model.Sale;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+
+import com.example.movie_web.model.CartItem;
+import com.example.movie_web.model.CheckoutRequest;
+import com.example.movie_web.model.Sale;
+
 import java.util.concurrent.atomic.AtomicInteger;
 import java.time.LocalDate;
 import java.util.*;

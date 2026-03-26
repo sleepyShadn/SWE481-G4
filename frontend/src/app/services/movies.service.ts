@@ -137,21 +137,22 @@ export class MovieService {
   }
 
   getMoviesByGenre(
-    genreId: number, //latter change to string for genre name
+    genreId: number,
+    sortBy = 'title',
+    sortDirection = 'asc',
     page = 0,
     pageSize = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
+    params = params.set('sortBy', sortBy);
+    params = params.set('sortDirection', sortDirection);
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
     return this.http
-      .get<PagedResponse<MovieResponse & MovieApiShape>>(
-        `${this.apiUrl}/movies/by-genre/${genreId}`,
-        {
-          params,
-        },
-      )
+      .get<
+        PagedResponse<MovieResponse & MovieApiShape>
+      >(`${this.apiUrl}/movies/by-genre/${genreId}`, { params })
       .pipe(
         map((res) => ({
           ...res,
@@ -167,10 +168,14 @@ export class MovieService {
 
   getMoviesByTitleChar(
     firstChar: string,
+    sortBy = 'title',
+    sortDirection = 'asc',
     page = 0,
     pageSize = 10,
   ): Observable<PagedResponse<MovieResponse>> {
     let params = new HttpParams();
+    params = params.set('sortBy', sortBy);
+    params = params.set('sortDirection', sortDirection);
     params = params.set('page', page.toString());
     params = params.set('pageSize', pageSize.toString());
 
@@ -208,18 +213,29 @@ export class MovieService {
       return [];
     }
 
-    if (input.length > 0 && typeof input[0] === 'string') {
-      return input
-        .filter((x): x is string => typeof x === 'string')
-        .map((name) => ({ id: name, name }));
-    }
+    const normalized =
+      input.length > 0 && typeof input[0] === 'string'
+        ? input
+            .filter((x): x is string => typeof x === 'string')
+            .map((name) => ({
+              id: name.trim(),
+              name: name.trim(),
+            }))
+        : input
+            .filter((g): g is GenreLike => this.isRecord(g))
+            .map((g) => ({
+              id: String(g.id ?? g._id ?? g.name ?? 'unknown').trim(),
+              name: String(g.name ?? '').trim(),
+            }));
 
-    return input
-      .filter((g): g is GenreLike => this.isRecord(g))
-      .map((g) => ({
-        id: g.id ?? g._id ?? g.name ?? 'unknown',
-        name: String(g.name ?? 'Unknown'),
-      }));
+    return normalized
+      .filter((g) => g.name.length > 0)
+      .filter(
+        (g, index, arr) =>
+          arr.findIndex(
+            (x) => String(x.id) === String(g.id) && x.name.toLowerCase() === g.name.toLowerCase(),
+          ) === index,
+      );
   }
 
   private normalizeStars(input: unknown): { id: string; name: string }[] {
@@ -227,18 +243,29 @@ export class MovieService {
       return [];
     }
 
-    if (input.length > 0 && typeof input[0] === 'string') {
-      return input
-        .filter((x): x is string => typeof x === 'string')
-        .map((name) => ({ id: name, name }));
-    }
+    const normalized =
+      input.length > 0 && typeof input[0] === 'string'
+        ? input
+            .filter((x): x is string => typeof x === 'string')
+            .map((name) => ({
+              id: name.trim(),
+              name: name.trim(),
+            }))
+        : input
+            .filter((s): s is StarLike => this.isRecord(s))
+            .map((s) => ({
+              id: String(s.id ?? s._id ?? s.name ?? 'unknown').trim(),
+              name: String(s.name ?? '').trim(),
+            }));
 
-    return input
-      .filter((s): s is StarLike => this.isRecord(s))
-      .map((s) => ({
-        id: String(s.id ?? s._id ?? s.name ?? 'unknown'),
-        name: String(s.name ?? 'Unknown'),
-      }));
+    return normalized
+      .filter((s) => s.name.length > 0)
+      .filter(
+        (s, index, arr) =>
+          arr.findIndex(
+            (x) => String(x.id) === String(s.id) && x.name.toLowerCase() === s.name.toLowerCase(),
+          ) === index,
+      );
   }
 
   private isRatingLike(value: unknown): value is RatingLike {

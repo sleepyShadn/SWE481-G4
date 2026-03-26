@@ -1,12 +1,17 @@
 package com.example.movie_web.controller;
 
 import java.util.List;
-import com.example.movie_web.service.MovieService;
-import com.example.movie_web.model.Movie;
+
 import com.example.movie_web.model.Genre;
+import com.example.movie_web.model.Movie;
+import com.example.movie_web.service.MovieService;
+import com.example.movie_web.dto.GenreDto;
+import com.example.movie_web.dto.MovieBrowseDto;
+import com.example.movie_web.dto.PageResponseDto;
 import org.springframework.data.domain.Page;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,7 +28,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/movies")
-// CORS is handled globally in WebConfig.java.
+
 public class MovieController {
 
     private final MovieService movieService;
@@ -80,17 +85,10 @@ public class MovieController {
      * since they return all genres.
      */
     @GetMapping("/genres")
-    public ResponseEntity<List<Genre>> getGenres() {
-
-        List<Genre> genres = movieService.getGenres();
-
-        if (genres.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        // HTTP status: returning 200 OK
-        return ResponseEntity.ok(genres);
+    public ResponseEntity<List<GenreDto>> getGenres() {
+        return ResponseEntity.ok(movieService.getGenres());
     }
+
 
     /**
      * payload for/genre endpoint example:
@@ -102,21 +100,19 @@ public class MovieController {
      * genreId passed as path variable (e.g., /api/movies/by-genre/5) to specify which genre's movies to retrieve.
      */
     @GetMapping("/by-genre/{genreId}")
-    public ResponseEntity<Map<String,Object>> getMoviesByGenre(
+    public ResponseEntity<PageResponseDto<MovieBrowseDto>> getMoviesByGenre(
             @PathVariable Integer genreId,
+            @RequestParam(defaultValue = "title") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
-        Page<Movie> result = movieService.getMoviesByGenre(genreId, page, pageSize);
+        Page<MovieBrowseDto> result = movieService.getMoviesByGenre(
+                genreId, sortBy, sortDirection, page, pageSize
+        );
 
-        if (result.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        // HTTP status: returning 200 OK
-        return ResponseEntity.ok(toPagedResponse(result));
+        return ResponseEntity.ok(toPageResponse(result));
     }
-
  
 
     /**
@@ -128,19 +124,28 @@ public class MovieController {
     * firstChar passed as path variable (e.g., /api/movies/by-title-char/A) to specify which character's movies to retrieve.
     */
     @GetMapping("/by-title-char/{firstChar}")
-    public ResponseEntity<Map<String,Object>> getMoviesByTitleChar(
+    public ResponseEntity<PageResponseDto<MovieBrowseDto>> getMoviesByTitleChar(
             @PathVariable String firstChar,
+            @RequestParam(defaultValue = "title") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
-        Page<Movie> result = movieService.getMoviesByTitleChar(firstChar, page, pageSize);
+        Page<MovieBrowseDto> result = movieService.getMoviesByTitleChar(
+                firstChar, sortBy, sortDirection, page, pageSize
+        );
 
-        if (result.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
+        return ResponseEntity.ok(toPageResponse(result));
+    }
 
-        // HTTP status: returning 200 OK
-        return ResponseEntity.ok(toPagedResponse(result));
+    private <T> PageResponseDto<T> toPageResponse(Page<T> page) {
+        return new PageResponseDto<>(
+                page.getContent(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
+        );
     }
 
      //adapter method to convert Page<Movie> to a Map<String,Object> with pagination metadata (replaces the need fro dto *for now*)
