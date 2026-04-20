@@ -1,4 +1,4 @@
-package com.example.movie_web.execption;
+package com.example.movie_web.exception;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,56 +12,42 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Global REST exception handling.
+ * Global exception handler for all REST endpoints in the application.
  *
- * Purpose:
- * - Convert common backend exceptions into clean JSON responses for the frontend.
- * - Log unexpected server-side failures clearly in the backend console.
- * - Help debugging during development by exposing exception type/message/path in the JSON response.
+ * Main responsibilities:
+ * - Convert backend exceptions into clean JSON responses
+ * - Return proper HTTP status codes for common failure cases
+ * - Log unexpected server-side exceptions for debugging
  *
- * Current behavior:
- * - Bad JSON -> 400 Bad Request
- * - Validation errors -> 400 Bad Request
- * - Illegal argument / bad request input -> 400 Bad Request
- * - Entity not found -> 404 Not Found
- * - Any unexpected exception -> 500 Internal Server Error
- *
- * Notes:
- * - The generic Exception handler is especially useful right now for debugging browse/search failures.
- * - It logs the full stack trace using SLF4J and returns a structured JSON body.
- * - Later, you can replace some RuntimeException usage with custom exceptions for cleaner status mapping.
- *
- * Example error response shape:
- * {
- *   "timestamp": "2026-03-21T12:00:00Z",
- *   "status": 500,
- *   "error": "Internal Server Error",
- *   "exception": "org.hibernate.SomeException",
- *   "message": "...",
- *   "path": "/api/v1/movies/by-genre/1"
- * }
+ * Common handled scenarios:
+ * - Invalid JSON request bodies
+ * - Validation failures from @Valid
+ * - Illegal argument / bad request input
+ * - Missing entities
+ * - Authentication and authorization-related runtime failures
+ * - Unexpected server errors
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * Logger used to record unexpected backend failures.
+     */
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Handles invalid JSON request bodies (malformed JSON).
+     * Handles malformed JSON or unreadable request body errors.
      *
      * Example:
-     * - missing commas
-     * - wrong quotes
-     * - wrong structure
+     * - Invalid JSON syntax
+     * - Wrong value type in JSON body
      *
-     * Return:
-     * - 400 Bad Request
-     * - JSON response with error details
+     * @param ex thrown parsing exception
+     * @param request current HTTP request
+     * @return 400 Bad Request with structured JSON error body
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorBody> badJson(HttpMessageNotReadableException ex, HttpServletRequest request) {
@@ -79,17 +65,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles bean validation failures (@Valid).
+     * Handles bean validation failures triggered by @Valid.
      *
      * Example:
-     * - missing required field
-     * - blank value
-     * - invalid email format
-     * - invalid request body content
+     * - Missing required fields
+     * - Invalid email format
+     * - Blank values for required properties
      *
-     * Return:
-     * - 400 Bad Request
-     * - JSON response with a readable validation summary
+     * @param ex validation exception
+     * @param request current HTTP request
+     * @return 400 Bad Request with readable validation details
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorBody> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
@@ -113,15 +98,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles illegal argument / invalid parameter problems.
+     * Handles invalid argument problems coming from service or controller logic.
      *
      * Example:
-     * - invalid firstChar input
-     * - negative page size
-     * - unsupported sort field
+     * - Unsupported sort field
+     * - Invalid parameter value
+     * - Bad manual input that should map to 400
      *
-     * Return:
-     * - 400 Bad Request
+     * @param ex illegal argument exception
+     * @param request current HTTP request
+     * @return 400 Bad Request response
      */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorBody> illegalArgument(IllegalArgumentException ex, HttpServletRequest request) {
@@ -135,15 +121,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles "entity not found" situations.
+     * Handles cases where a requested entity does not exist.
      *
      * Example:
-     * - movie not found
-     * - star not found
-     * - requested database record does not exist
+     * - Movie not found
+     * - Star not found
+     * - Database row not found by ID
      *
-     * Return:
-     * - 404 Not Found
+     * @param ex entity not found exception
+     * @param request current HTTP request
+     * @return 404 Not Found response
      */
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorBody> entityNotFound(EntityNotFoundException ex, HttpServletRequest request) {
@@ -157,19 +144,69 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles all unexpected exceptions not matched by more specific handlers.
+     * Handles runtime exceptions used by the application for common auth and
+     * request-flow failures.
+     *
+     * Special mappings:
+     * - "Invalid email or password" -> 401 Unauthorized
+     * - "Not authenticated" -> 401 Unauthorized
+     * - "Invalid Authorization header" -> 400 Bad Request
+     *
+     * Any other RuntimeException falls back to 500 and is logged.
+     *
+     * @param ex runtime exception
+     * @param request current HTTP request
+     * @return mapped HTTP response with structured JSON body
+     */
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ErrorBody> runtime(RuntimeException ex, HttpServletRequest request) {
+        String msg = ex.getMessage() == null ? "Request failed" : ex.getMessage();
+
+        // Authentication-related failures should return 401
+        if ("Invalid email or password".equals(msg) || "Not authenticated".equals(msg)) {
+            return buildErrorResponse(
+                    HttpStatus.UNAUTHORIZED,
+                    "Unauthorized",
+                    ex.getClass().getName(),
+                    msg,
+                    request.getRequestURI()
+            );
+        }
+
+        // Malformed auth header is a client-side request problem
+        if ("Invalid Authorization header".equals(msg)) {
+            return buildErrorResponse(
+                    HttpStatus.BAD_REQUEST,
+                    "Bad Request",
+                    ex.getClass().getName(),
+                    msg,
+                    request.getRequestURI()
+            );
+        }
+
+        // Unexpected runtime exceptions are logged and returned as 500
+        log.error("Unhandled runtime exception for {} {}", request.getMethod(), request.getRequestURI(), ex);
+
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Internal Server Error",
+                ex.getClass().getName(),
+                msg,
+                request.getRequestURI()
+        );
+    }
+
+    /**
+     * Final fallback handler for all other uncaught exceptions.
      *
      * Purpose:
-     * - Prevent raw stack traces from being sent to the frontend
-     * - Log the real backend error in the server console
-     * - Return structured JSON that helps debugging
+     * - Prevent raw stack traces from leaking to the frontend
+     * - Return a consistent JSON error shape
+     * - Log the full exception for backend debugging
      *
-     * Important:
-     * - This is the main handler that helps diagnose current 500 errors.
-     * - The full stack trace is logged with log.error(..., ex).
-     *
-     * Return:
-     * - 500 Internal Server Error
+     * @param ex generic exception
+     * @param request current HTTP request
+     * @return 500 Internal Server Error response
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorBody> handleException(Exception ex, HttpServletRequest request) {
@@ -185,12 +222,14 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Small helper method to keep response creation consistent across handlers.
+     * Helper method for building all JSON error responses in one consistent shape.
      *
-     * Why this helper exists:
-     * - Avoid repeating the same ResponseEntity/body creation logic
-     * - Keep all error responses in the same JSON shape
-     * - Make the handler methods shorter and easier to read
+     * @param status HTTP status to return
+     * @param error short HTTP error text
+     * @param exception backend exception class name
+     * @param message readable error message
+     * @param path request path that failed
+     * @return ResponseEntity containing a structured error body
      */
     private ResponseEntity<ErrorBody> buildErrorResponse(
             HttpStatus status,
@@ -212,15 +251,15 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Standard JSON error response body.
+     * Standard JSON error body returned by the API.
      *
      * Fields:
-     * - timestamp: when the error response was created
+     * - timestamp: when the error happened
      * - status: HTTP status code
      * - error: HTTP status text
      * - exception: backend exception class name
-     * - message: readable message
-     * - path: request path that failed
+     * - message: readable explanation
+     * - path: endpoint path that failed
      */
     public record ErrorBody(
             String timestamp,

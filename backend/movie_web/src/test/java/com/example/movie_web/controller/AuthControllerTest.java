@@ -30,7 +30,7 @@ class AuthControllerTest {
                 "mock-token",
                 "Bearer",
                 3600,
-                new UserResponse("admin@demo.com", "USER")
+                new UserResponse("test@demo.com", "USER")
         );
 
         when(authService.login(req)).thenReturn(authResponse);
@@ -63,7 +63,7 @@ class AuthControllerTest {
     @Test
     void me_returnsAuthenticatedUser() {
         Authentication authentication = mock(Authentication.class);
-        UserResponse userResponse = new UserResponse("admin@demo.com", "USER");
+        UserResponse userResponse = new UserResponse("test@demo.com", "USER");
 
         when(authService.me(authentication)).thenReturn(userResponse);
 
@@ -71,7 +71,7 @@ class AuthControllerTest {
 
         assertEquals(200, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("admin@demo.com", response.getBody().getEmail());
+        assertEquals("test@demo.com", response.getBody().getEmail());
         assertEquals("USER", response.getBody().getRole());
     }
 }
