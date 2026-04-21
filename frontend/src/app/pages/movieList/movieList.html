@@ -1,281 +1,436 @@
 <header class="app-header">
-  <div class="header-content">
-    <span class="logo">MovieStore</span>
-    <nav class="nav-links">
-      <a routerLink="/cart" class="nav-btn">🛒 Cart</a>
-      <a routerLink="/checkout" class="nav-btn">💳 Checkout</a>
-      <button type="button" class="nav-btn logout-btn" (click)="logout()">🚪 Logout</button>
-    </nav>
+  <div class="container-fluid px-3 px-lg-4">
+    <div class="header-content d-flex align-items-center justify-content-between">
+      <div class="logo-wrap">
+        <span class="logo">MovieStore</span>
+        <span class="logo-sub">IMDb Rental Platform</span>
+      </div>
+
+      <nav class="nav-links d-flex align-items-center gap-2 gap-md-3">
+        <a routerLink="/cart" class="nav-btn">Cart</a>
+        <a routerLink="/checkout" class="nav-btn">Checkout</a>
+        <button type="button" class="nav-btn logout-btn" (click)="logout()">Logout</button>
+      </nav>
+    </div>
   </div>
 </header>
 
-<div class="movies-container">
-  <h1>Movie Search & Browse</h1>
-
-  @if (error) {
-    <p class="error">{{ error }}</p>
-  }
-
-  <div class="search-section">
-    <h2>Search Movies</h2>
-    <form class="search-form" (submit)="$event.preventDefault()">
-      <div class="form-group">
-        <label for="title">Title</label>
-        <input
-          id="title"
-          data-testid="search-title"
-          type="text"
-          [(ngModel)]="searchTitle"
-          name="title"
-          placeholder="Enter movie title"
-        />
+<div class="movies-page">
+  <div class="container-fluid px-3 px-lg-4">
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <span class="hero-tag">Movie Discovery</span>
+        <h1>Search, Browse, and Build Your Watchlist</h1>
+        <p>Explore movies by title, year, director, star, genre, or title character.</p>
       </div>
+    </section>
 
-      <div class="form-group">
-        <label for="year">Year</label>
-        <input
-          id="year"
-          data-testid="search-year"
-          type="number"
-          [(ngModel)]="searchYear"
-          name="year"
-          placeholder="e.g., 2020"
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="director">Director</label>
-        <input
-          id="director"
-          data-testid="search-director"
-          type="text"
-          [(ngModel)]="searchDirector"
-          name="director"
-          placeholder="Enter director name"
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="star">Star/Actor</label>
-        <input
-          id="star"
-          data-testid="search-star"
-          type="text"
-          [(ngModel)]="searchStar"
-          name="star"
-          placeholder="Enter star name"
-        />
-      </div>
-
-      <div class="button-group">
-        <button
-          data-testid="btn-search"
-          type="button"
-          (click)="search()"
-          [disabled]="loading"
-          class="search-btn"
-        >
-          {{ loading ? 'Searching...' : 'Search' }}
-        </button>
-        <button
-          data-testid="btn-clear"
-          type="button"
-          (click)="clearSearch()"
-          [disabled]="loading"
-          class="clear-btn"
-        >
-          Clear
-        </button>
-      </div>
-    </form>
-  </div>
-
-  <div class="browse-section">
-    <h2>Browse Movies</h2>
-    <div class="browse-options">
-      <button
-        data-testid="btn-browse-genre"
-        type="button"
-        (click)="toggleBrowseGenres()"
-        class="browse-btn"
-      >
-        {{ showBrowseGenres ? 'Hide' : 'Browse by Genre' }}
-      </button>
-      <button
-        data-testid="btn-browse-title"
-        type="button"
-        (click)="toggleBrowseTitles()"
-        class="browse-btn"
-      >
-        {{ showBrowseTitles ? 'Hide' : 'Browse by Title Character' }}
-      </button>
-    </div>
-
-    @if (showBrowseGenres) {
-      <div class="browse-content">
-        <h3>Genres</h3>
-        <div class="genre-list">
-          @for (genre of genres; track genre.id) {
-            <button
-              type="button"
-              [attr.data-testid]="'genre-' + genre.id"
-              (click)="browseByGenre(genre.id)"
-              [disabled]="loading"
-              class="genre-link"
-            >
-              {{ genre.name }}
-            </button>
-          }
-        </div>
+    @if (error) {
+      <div class="alert custom-alert mt-3" role="alert">
+        {{ error }}
       </div>
     }
 
-    @if (showBrowseTitles) {
-      <div class="browse-content">
-        <h3>Title Characters (A-Z, 0-9)</h3>
-        <div class="char-list">
-          @for (char of titleCharacters; track char) {
-            <button
-              type="button"
-              [attr.data-testid]="'title-char-' + char"
-              (click)="browseByTitleChar(char)"
-              [disabled]="loading"
-              class="char-link"
-            >
-              {{ char }}
-            </button>
-          }
+    <section class="panel search-section mt-4">
+      <div class="section-head">
+        <h2>Search Movies</h2>
+        <p>Find exactly what you want with quick filters.</p>
+      </div>
+
+      <form class="search-form row g-3" (submit)="$event.preventDefault()">
+        <div class="col-12 col-md-6 col-xl-3">
+          <label for="title" class="form-label">Title</label>
+          <input
+            id="title"
+            data-testid="search-title"
+            type="text"
+            [(ngModel)]="searchTitle"
+            name="title"
+            placeholder="Enter movie title"
+            class="form-control custom-input"
+          />
         </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+          <label for="year" class="form-label">Year</label>
+          <input
+            id="year"
+            data-testid="search-year"
+            type="number"
+            [(ngModel)]="searchYear"
+            name="year"
+            placeholder="e.g. 2020"
+            class="form-control custom-input"
+          />
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+          <label for="director" class="form-label">Director</label>
+          <input
+            id="director"
+            data-testid="search-director"
+            type="text"
+            [(ngModel)]="searchDirector"
+            name="director"
+            placeholder="Enter director name"
+            class="form-control custom-input"
+          />
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+          <label for="star" class="form-label">Star / Actor</label>
+          <input
+            id="star"
+            data-testid="search-star"
+            type="text"
+            [(ngModel)]="searchStar"
+            name="star"
+            placeholder="Enter star name"
+            class="form-control custom-input"
+          />
+        </div>
+
+        <div class="col-12">
+          <div class="button-group d-flex flex-column flex-sm-row gap-2">
+            <button
+              data-testid="btn-search"
+              type="button"
+              (click)="search()"
+              [disabled]="loading"
+              class="btn search-btn"
+            >
+              {{ loading ? 'Searching...' : 'Search' }}
+            </button>
+
+            <button
+              data-testid="btn-clear"
+              type="button"
+              (click)="clearSearch()"
+              [disabled]="loading"
+              class="btn clear-btn"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel browse-section mt-4">
+      <div class="section-head">
+        <h2>Browse Movies</h2>
+        <p>Jump directly using genre or title characters.</p>
       </div>
-    }
-  </div>
 
-  @if (movies.length > 0) {
-    <div class="controls-section">
-      <div class="sort-controls">
-        <label for="sortBy">Sort by:</label>
-        <select id="sortBy" [(ngModel)]="sortBy" (change)="onSortChange()" name="sortBy">
-          @for (option of sortOptions; track option) {
-            <option [value]="option">{{ option }}</option>
-          }
-        </select>
-
-        <label for="direction">Direction:</label>
-        <select
-          id="direction"
-          [(ngModel)]="sortDirection"
-          (change)="onSortChange()"
-          name="direction"
+      <div class="browse-options d-flex flex-column flex-md-row gap-2 mb-3">
+        <button
+          data-testid="btn-browse-genre"
+          type="button"
+          (click)="toggleBrowseGenres()"
+          class="btn browse-btn"
         >
-          @for (option of directionOptions; track option) {
-            <option [value]="option">{{ option }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="pagination-controls">
-        <label for="pageSize">Items per page:</label>
-        <select id="pageSize" [(ngModel)]="pageSize" (change)="onPageSizeChange()" name="pageSize">
-          @for (size of pageSizeOptions; track size) {
-            <option [value]="size">{{ size }}</option>
-          }
-        </select>
-
-        <button type="button" (click)="prevPage()" [disabled]="isPrevDisabled()" class="nav-btn">
-          ← Prev
+          {{ showBrowseGenres ? 'Hide Genres' : 'Browse by Genre' }}
         </button>
-        <span class="page-info">{{ getPageInfo() }}</span>
-        <button type="button" (click)="nextPage()" [disabled]="isNextDisabled()" class="nav-btn">
-          Next →
+
+        <button
+          data-testid="btn-browse-title"
+          type="button"
+          (click)="toggleBrowseTitles()"
+          class="btn browse-btn"
+        >
+          {{ showBrowseTitles ? 'Hide Characters' : 'Browse by Title Character' }}
         </button>
       </div>
-    </div>
-  }
 
-  <div class="results-section">
-    <h2>{{ getResultsHeading() }}</h2>
+      @if (showBrowseGenres) {
+        <div class="browse-content">
+          <h3>Genres</h3>
+          <div class="chip-list">
+            @for (genre of genres; track genre.id) {
+              <button
+                type="button"
+                [attr.data-testid]="'genre-' + genre.id"
+                (click)="browseByGenre(genre.id)"
+                [disabled]="loading"
+                class="chip-btn"
+              >
+                {{ genre.name }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (showBrowseTitles) {
+        <div class="browse-content">
+          <h3>Title Characters</h3>
+          <div class="chip-list char-grid">
+            @for (char of titleCharacters; track char) {
+              <button
+                type="button"
+                [attr.data-testid]="'title-char-' + char"
+                (click)="browseByTitleChar(char)"
+                [disabled]="loading"
+                class="chip-btn"
+              >
+                {{ char }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
 
     @if (movies.length > 0) {
-      <table data-testid="movies-table" class="movies-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Title</th>
-            <th>Year</th>
-            <th>Director</th>
-            <th>Genres</th>
-            <th>Stars</th>
-            <th>Rating</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          @for (movie of movies; track movie.id) {
-            <tr>
-              <td>{{ movie.id }}</td>
-
-              <td>
-                <a [routerLink]="['/movies/movies/', movie.id]" class="movie-link">
-                  {{ movie.title }}
-                </a>
-              </td>
-
-              <td>{{ movie.year }}</td>
-              <td>{{ movie.director }}</td>
-              <td>
-                @if (movie.genres.length > 0) {
-                  @for (genre of movie.genres; track genre.id; let last = $last) {
-                    <a
-                      href=""
-                      class="genre-link"
-                      (click)="$event.preventDefault(); browseByGenre(+genre.id)"
-                      [attr.aria-disabled]="loading"
-                    >
-                      {{ genre.name }}
-                    </a>
+      <section class="panel controls-section mt-4">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-xl-6">
+            <div class="d-flex flex-column flex-md-row gap-3">
+              <div class="flex-fill">
+                <label for="sortBy" class="form-label">Sort by</label>
+                <select
+                  id="sortBy"
+                  [(ngModel)]="sortBy"
+                  (change)="onSortChange()"
+                  name="sortBy"
+                  class="form-select custom-select"
+                >
+                  @for (option of sortOptions; track option) {
+                    <option [value]="option">{{ option }}</option>
                   }
-                } @else {
-                  <span>-</span>
-                }
-              </td>
-              <td>
-                @if (movie.stars.length > 0) {
-                  @for (star of movie.stars; track star.id; let last = $last) {
-                    <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
-                      {{ star.name }}
-                    </a>
-                  }
-                } @else {
-                  <span>-</span>
-                }
-              </td>
+                </select>
+              </div>
 
-              <td>
-                @if (movie.rating !== null && movie.rating !== undefined) {
-                  {{ movie.rating | number: '1.1-1' }}
-                } @else {
-                  <span>Not Rated</span>
-                }
-              </td>
-              <td>
+              <div class="flex-fill">
+                <label for="direction" class="form-label">Direction</label>
+                <select
+                  id="direction"
+                  [(ngModel)]="sortDirection"
+                  (change)="onSortChange()"
+                  name="direction"
+                  class="form-select custom-select"
+                >
+                  @for (option of directionOptions; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-xl-6">
+            <div
+              class="d-flex flex-column flex-md-row align-items-md-end gap-3 justify-content-xl-end"
+            >
+              <div>
+                <label for="pageSize" class="form-label">Items per page</label>
+                <select
+                  id="pageSize"
+                  [(ngModel)]="pageSize"
+                  (change)="onPageSizeChange()"
+                  name="pageSize"
+                  class="form-select custom-select"
+                >
+                  @for (size of pageSizeOptions; track size) {
+                    <option [value]="size">{{ size }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="pagination-controls d-flex align-items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  (click)="addToCart(movie)"
-                  [disabled]="loading"
-                  class="add-cart-btn"
+                  (click)="prevPage()"
+                  [disabled]="isPrevDisabled()"
+                  class="btn nav-page-btn"
                 >
-                  ➕ Add to Cart
+                  Prev
                 </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    } @else {
-      <div class="no-results">
-        <p>No movies found. Try adjusting your search or browse criteria.</p>
-      </div>
+                <span class="page-info">{{ getPageInfo() }}</span>
+                <button
+                  type="button"
+                  (click)="nextPage()"
+                  [disabled]="isNextDisabled()"
+                  class="btn nav-page-btn"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     }
+
+    <section class="panel results-section mt-4">
+      <div class="section-head">
+        <h2>{{ getResultsHeading() }}</h2>
+      </div>
+
+      @if (movies.length > 0) {
+        <!-- Desktop / tablet table -->
+        <div class="table-wrap d-none d-md-block">
+          <table data-testid="movies-table" class="movies-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Year</th>
+                <th>Director</th>
+                <th>Genres</th>
+                <th>Stars</th>
+                <th>Rating</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (movie of movies; track movie.id) {
+                <tr>
+                  <td>
+                    <a [routerLink]="['/movies/movies/', movie.id]" class="movie-link">
+                      {{ movie.title }}
+                    </a>
+                  </td>
+
+                  <td>{{ movie.year }}</td>
+                  <td>{{ movie.director }}</td>
+
+                  <td>
+                    @if (movie.genres.length > 0) {
+                      @for (genre of movie.genres; track genre.id; let last = $last) {
+                        <a
+                          href=""
+                          class="genre-link"
+                          (click)="$event.preventDefault(); browseByGenre(+genre.id)"
+                          [attr.aria-disabled]="loading"
+                        >
+                          {{ genre.name }}
+                          @if (!last) {
+                            ,
+                          }
+                        </a>
+                      }
+                    } @else {
+                      <span>-</span>
+                    }
+                  </td>
+
+                  <td>
+                    @if (movie.stars.length > 0) {
+                      @for (star of movie.stars; track star.id; let last = $last) {
+                        <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
+                          {{ star.name }}
+                          @if (!last) {
+                            ,
+                          }
+                        </a>
+                      }
+                    } @else {
+                      <span>-</span>
+                    }
+                  </td>
+
+                  <td>
+                    @if (movie.rating !== null && movie.rating !== undefined) {
+                      {{ movie.rating | number: '1.1-1' }}
+                    } @else {
+                      <span>Not Rated</span>
+                    }
+                  </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      (click)="addToCart(movie)"
+                      [disabled]="loading"
+                      class="btn add-cart-btn"
+                    >
+                      Add to Cart
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile cards -->
+        <div class="mobile-results d-md-none">
+          @for (movie of movies; track movie.id) {
+            <div class="movie-card-mobile">
+              <div class="movie-card-top">
+                <a
+                  [routerLink]="['/movies/movies/', movie.id]"
+                  class="movie-link movie-title-mobile"
+                >
+                  {{ movie.title }}
+                </a>
+
+                <span class="movie-rating-mobile">
+                  @if (movie.rating !== null && movie.rating !== undefined) {
+                    {{ movie.rating | number: '1.1-1' }}
+                  } @else {
+                    Not Rated
+                  }
+                </span>
+              </div>
+
+              <div class="movie-meta-mobile">
+                <div><span class="meta-label">Year:</span> {{ movie.year }}</div>
+                <div><span class="meta-label">Director:</span> {{ movie.director }}</div>
+              </div>
+
+              <div class="movie-block">
+                <div class="meta-label mb-1">Genres</div>
+                @if (movie.genres.length > 0) {
+                  <div class="mobile-link-list">
+                    @for (genre of movie.genres; track genre.id) {
+                      <a
+                        href=""
+                        class="genre-link"
+                        (click)="$event.preventDefault(); browseByGenre(+genre.id)"
+                        [attr.aria-disabled]="loading"
+                      >
+                        {{ genre.name }}
+                      </a>
+                    }
+                  </div>
+                } @else {
+                  <span>-</span>
+                }
+              </div>
+
+              <div class="movie-block">
+                <div class="meta-label mb-1">Stars</div>
+                @if (movie.stars.length > 0) {
+                  <div class="mobile-link-list">
+                    @for (star of movie.stars; track star.id) {
+                      <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
+                        {{ star.name }}
+                      </a>
+                    }
+                  </div>
+                } @else {
+                  <span>-</span>
+                }
+              </div>
+
+              <button
+                type="button"
+                (click)="addToCart(movie)"
+                [disabled]="loading"
+                class="btn add-cart-btn w-100 mt-3"
+              >
+                Add to Cart
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="no-results">
+          <p>No movies found. Try adjusting your search or browse criteria.</p>
+        </div>
+      }
+    </section>
   </div>
 </div>

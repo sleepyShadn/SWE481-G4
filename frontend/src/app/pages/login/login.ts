@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -14,8 +14,9 @@ import { AuthService } from '../../services/auth.service';
 export class LoginComponent {
   email = '';
   password = '';
-  error = '';
-  loading = false;
+
+  error = signal('');
+  loading = signal(false);
 
   constructor(
     private readonly auth: AuthService,
@@ -23,18 +24,28 @@ export class LoginComponent {
   ) {}
 
   submit() {
-    this.error = '';
-    this.loading = true;
+    this.error.set('');
+    this.loading.set(true);
 
     this.auth.login({ email: this.email, password: this.password }).subscribe({
       next: () => {
-        this.loading = false;
+        this.loading.set(false);
+        this.error.set('');
         this.router.navigate(['/movies']);
       },
       error: (err) => {
-        this.loading = false;
-        this.error = err?.error?.message || 'Login failed';
+        console.log('LOGIN ERROR RESPONSE:', err);
+        console.log('LOGIN ERROR BODY:', err?.error);
+
+        this.loading.set(false);
+        this.error.set(err?.error?.message || 'Invalid email or password');
       },
     });
+  }
+
+  clearServerError() {
+    if (this.error()) {
+      this.error.set('');
+    }
   }
 }

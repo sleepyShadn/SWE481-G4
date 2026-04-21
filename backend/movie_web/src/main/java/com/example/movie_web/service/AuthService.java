@@ -1,129 +1,115 @@
 package com.example.movie_web.service;
 
+import com.example.movie_web.model.Customer;
 import com.example.movie_web.model.auth.AuthResponse;
 import com.example.movie_web.model.auth.LoginRequest;
 import com.example.movie_web.model.auth.UserResponse;
+import com.example.movie_web.repository.CustomerRepository;
 import com.example.movie_web.security.JwtService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-
 /**
- * AuthService.
+ * Service responsible for authentication-related business logic.
  *
- * Purpose:
- * - Handle authentication logic for the application (login + current user info).
- * - Generate JWT tokens for valid users (stateless auth).
- * - Provide predictable responses aligned with frontend + tests.
- *
- * Auth Style:
- * - Stateless JWT authentication.
- * - The client stores the token and sends it on every request:
- *   Authorization: Bearer <token>
- *
- * API Mapping (via AuthController):
- * - POST   /api/v1/auth/login   -> login(req)
- * - POST   /api/v1/auth/logout  -> (stateless) controller returns 204, no server token invalidation
- * - GET    /api/v1/auth/me      -> me(authentication)
- *
- * Response Style:
- * - login: returns AuthResponse { token, type, expiresIn, user { email, role } }
- * - me: returns UserResponse { email, role }
+ * Main responsibilities:
+ * - Validate login credentials against the customers table
+ * - Generate JWT tokens for valid users
+ * - Return the currently authenticated user information
+ * - Handle stateless logout validation
  *
  * Notes:
- * - This is a MOCK implementation (hardcoded credentials).
- * - In later phases you should:
- *   (1) validate users from DB (customers table)
- *   (2) hash passwords (BCrypt)
- *   (3) throw proper exceptions mapped to 401/403 via ControllerAdvice
- *   (4) optionally support server-side logout (token blacklist / refresh tokens)
+ * - This project currently uses JWT-based stateless authentication
+ * - A valid login returns a signed token plus basic user information
+ * - Password comparison is currently plain-text because the database stores
+ *   passwords as plain text in the current project setup
+ * - In a production-ready system, passwords should be hashed using BCrypt
  */
 @Service
 public class AuthService {
 
+    /**
+     * JWT helper used to generate signed access tokens.
+     */
     private final JwtService jwt;
 
-    public AuthService(JwtService jwt) {
+    /**
+     * Repository used to load customer records from the database.
+     */
+    private final CustomerRepository customerRepository;
+
+    /**
+     * Constructor injection for required dependencies.
+     *
+     * @param jwt JWT service used for token generation
+     * @param customerRepository repository used to query customers by email
+     */
+    public AuthService(JwtService jwt, CustomerRepository customerRepository) {
         this.jwt = jwt;
+        this.customerRepository = customerRepository;
     }
 
     /**
-     * Login user using email/password and generate JWT token.
+     * Authenticates a user using email and password.
      *
-     * Controller API:
-     *  POST /api/v1/auth/login
+     * Flow:
+     * 1. Find the customer by email
+     * 2. If email is not found, throw login error
+     * 3. Compare submitted password with stored password
+     * 4. If password is wrong, throw login error
+     * 5. Generate JWT token
+     * 6. Return token + user details
      *
-     * Request Body (JSON):
-     *  { "email": "admin@demo.com", "password": "admin123" }
-     *
-     * Behavior (Mock):
-     * - Validates against hardcoded credentials.
-     * - If valid: generates JWT token with subject=email and claim role.
-     * - If invalid: throws RuntimeException ("Invalid credentials").
-     *
-     * Success Response (200):
-     * {
-     *   "token": "jwt...",
-     *   "type": "Bearer",
-     *   "expiresIn": 3600,
-     *   "user": { "email": "admin@demo.com", "role": "USER" }
-     * }
-     *
-     * Error Behavior (Current):
-     * - Throws RuntimeException -> results in 5xx unless you map it.
-     *
-     * TODO:
-     * - Return 401 Unauthorized on invalid credentials.
-     * - Use DB-based authentication instead of hardcoded.
+     * @param req login request containing email and password
+     * @return authentication response with JWT token and user data
+     * @throws RuntimeException when email does not exist or password is wrong
      */
     public AuthResponse login(LoginRequest req) {
-        if (!"admin@demo.com".equalsIgnoreCase(req.getEmail()) || !"admin123".equals(req.getPassword())) {
-            throw new RuntimeException("Invalid credentials");
+        // Load customer by email (case-insensitive lookup)
+        Customer customer = customerRepository.findByEmailIgnoreCase(req.getEmail())
+                .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+
+        // Validate submitted password against stored password
+        // Current project setup uses plain-text comparison
+        if (!req.getPassword().equals(customer.getPassword())) {
+            throw new RuntimeException("Invalid email or password");
         }
 
+        // Assign a default application role for authenticated customer
         String role = "USER";
-        String token = jwt.generateToken(req.getEmail(), role);
 
+        // Generate signed JWT token
+        String token = jwt.generateToken(customer.getEmail(), role);
+
+        // Return token + metadata + user payload
         return new AuthResponse(
                 token,
                 "Bearer",
                 jwt.expiresInSeconds(),
-                new UserResponse(req.getEmail(), role)
+                new UserResponse(customer.getEmail(), role)
         );
     }
 
     /**
-     * Return current authenticated user info.
+     * Returns information about the currently authenticated user.
      *
-     * Controller API:
-     *  GET /api/v1/auth/me
+     * The Authentication object is populated by Spring Security after the JWT
+     * is parsed successfully by the JWT filter.
      *
-     * Request Headers:
-     *  Authorization: Bearer <token>
-     *
-     * Behavior:
-     * - Uses Spring Security Authentication object (populated by JwtAuthFilter).
-     * - If authentication missing or not authenticated -> throws RuntimeException.
-     * - Extracts:
-     *   email = authentication.getName()
-     *   role  = first authority or "USER"
-     *
-     * Success Response (200):
-     *  { "email": "admin@demo.com", "role": "USER" }
-     *
-     * Error Behavior (Current):
-     * - Throws RuntimeException -> results in 5xx unless mapped.
-     *
-     * TODO:
-     * - Return 401 Unauthorized instead of throwing RuntimeException.
+     * @param auth current authentication object from Spring Security
+     * @return basic authenticated user information
+     * @throws RuntimeException if the request is not authenticated
      */
     public UserResponse me(Authentication auth) {
+        // Reject requests with no authenticated user
         if (auth == null || !auth.isAuthenticated()) {
             throw new RuntimeException("Not authenticated");
         }
 
+        // Extract authenticated email from the security context
         String email = auth.getName();
+
+        // Extract first authority as role, fallback to USER if missing
         String role = auth.getAuthorities().stream()
                 .findFirst()
                 .map(a -> a.getAuthority())
@@ -131,22 +117,21 @@ public class AuthService {
 
         return new UserResponse(email, role);
     }
-        /**
-     * Stateless JWT logout.
+
+    /**
+     * Stateless logout handler.
      *
-     * Current behavior:
-     * - No server-side invalidation is performed.
-     * - Frontend must delete the token locally.
-     * - Method exists so logout logic has a proper service layer home.
+     * Since JWT authentication is stateless, logout does not invalidate a token
+     * on the server by default. The frontend is responsible for deleting the
+     * token locally.
      *
-     * Future upgrade options:
-     * - blacklist access token
-     * - revoke refresh token
-     * - audit logout event
+     * This method only validates the Authorization header format when present.
+     *
+     * @param authHeader Authorization header value from the request
+     * @throws RuntimeException if the header is present but malformed
      */
     public void logout(String authHeader) {
-        // no-op for stateless JWT
-        // optional lightweight validation:
+        // If a header is present, it must follow Bearer token format
         if (authHeader != null && !authHeader.isBlank() && !authHeader.startsWith("Bearer ")) {
             throw new RuntimeException("Invalid Authorization header");
         }
