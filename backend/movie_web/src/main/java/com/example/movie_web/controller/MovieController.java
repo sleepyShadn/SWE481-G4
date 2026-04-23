@@ -18,11 +18,14 @@ import java.util.Map;
 
 /** Movies: searching and sorting API endpoints:
  * GET  /api/v1/movies/search    ?title=...&year=...&director=...&star=...&sortBy=...&sortDirection=...&page=...&pageSize=...
- * GET  /api/v1/movies/genres
+ 
+* GET  /api/v1/movies/genres
  * GET  /api/v1/movies/by-genre/{genreId}   ?page=...&pageSize=...
  * GET  /api/v1/movies/by-title-char/{firstChar}   ?page=......&pageSize=...
+ * 
  * GET  /api/v1/movies/{movieId}
  * GET  /api/v1/stars/{starId}
+ * 
  * HTTP status codes used: 200 OK for successful retrieval, 404 NOT FOUND.
  */
 
@@ -43,7 +46,7 @@ public class MovieController {
      * which allows optional parameters without needing multiple endpoint definitions.
      */
     @GetMapping("/search")
-    public ResponseEntity<Map<String,Object>> searchMovies(
+    public ResponseEntity<PageResponseDto<MovieBrowseDto>> searchMovies(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) String director,
@@ -53,17 +56,10 @@ public class MovieController {
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize
     ) {
-        Page<Movie> result = movieService.searchMovies(
-            title, year, director, star, sortBy, sortDirection, page, pageSize
-        );
-
-        if (result.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        // HTTP status: returning 200 OK
-        return ResponseEntity.ok(toPagedResponse(result));
-    }
+        Page<MovieBrowseDto> result = movieService.searchMovies(
+            title, year, director, star, sortBy, sortDirection, page, pageSize);
+            
+    return ResponseEntity.ok(toPageResponse(result));}
 
     /**payload for /search,/by-genre/{genreId},/by-title-char/{firstChar} endpoints example:
      * * { "content": [ {
@@ -185,10 +181,11 @@ public class MovieController {
 
     @GetMapping("/movies/{movieId}")
     public ResponseEntity<?> getMovieById(@PathVariable String movieId) {
-        return MovieService.getMovieById(movieId)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Movie not found")));
-    }
+    return movieService.getMovieById(movieId)
+            .<ResponseEntity<?>>map(ResponseEntity::ok)
+            .orElseGet(() ->
+                    ResponseEntity.status(404)
+                            .body(Map.of("message", "Movie not found")));}
 
     /**
      * Get a single star by its IMDb-like star ID.
@@ -214,9 +211,9 @@ public class MovieController {
 
     @GetMapping("/stars/{starId}")
     public ResponseEntity<?> getStarById(@PathVariable String starId) {
-        return MovieService.getStarById(starId)
+        return movieService.getStarById(starId)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Star not found")));
+                .orElseGet(() -> ResponseEntity.status(404)
+                        .body(Map.of("message", "Star not found")));
     }
-
-}
+    }

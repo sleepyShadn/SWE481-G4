@@ -120,4 +120,42 @@ public interface MovieRepository extends JpaRepository<Movie, String> {
           m.id ASC
     """)
     Page<Movie> browseByTitlePrefixOrderByTitleDesc(@Param("prefix") String prefix, Pageable pageable);
+
+        // ========================= SEARCH =========================
+    /**
+     * Search movies using optional filters with AND logic.
+     * - title → substring match (ILIKE)
+     * - director → substring match
+     * - star → substring match
+     * - year → exact match
+     *
+     * Notes:
+     * - If a parameter is NULL → it is ignored
+     * - Uses LEFT JOIN to avoid missing relations
+     * - DISTINCT prevents duplicates due to joins
+     */
+        @Query("""
+        SELECT DISTINCT m
+        FROM Movie m
+        LEFT JOIN m.rating r
+        LEFT JOIN m.stars s
+        WHERE
+            (:title IS NULL OR LOWER(m.title) LIKE LOWER(CONCAT('%', :title, '%')))
+        AND (:director IS NULL OR LOWER(m.director) LIKE LOWER(CONCAT('%', :director, '%')))
+        AND (:star IS NULL OR LOWER(s.name) LIKE LOWER(CONCAT('%', :star, '%')))
+        AND (:year IS NULL OR m.year = :year)
+    """)
+    Page<Movie> searchMovies(
+        @Param("title") String title,
+        @Param("year") Integer year,
+        @Param("director") String director,
+        @Param("star") String star,
+        Pageable pageable);
+        
+        // ========================= SINGLE MOVIE =========================
+
+        // ========================= SINGLE STAR =========================
+
+
+
 }
