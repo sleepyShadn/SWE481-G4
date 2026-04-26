@@ -1,20 +1,90 @@
-@if (star; as s) {
-  <h1>{{ s.name }}</h1>
+<div class="movies-page">
+  <div class="container-fluid px-3 px-lg-4">
 
-  <p><b>Birth Year:</b> {{ s.birthYear }}</p>
+    @if (star; as s) {
+      <section class="panel results-section mt-4">
 
-  <h3>Movies</h3>
-  @if (error) {
-    <p style="color: red">{{ error }}</p>
-  }
-  <ul>
-    @for (movie of s.movies; track movie.id) {
-      <li>
-        <a [routerLink]="['/movies/movies', movie.id]"> {{ movie.title }} ({{ movie.year }}) </a>
-        <button type="button" (click)="addToCart(movie.id, movie.title)" class="add-cart-btn">
-          ➕ Add to Cart
-        </button>
-      </li>
+        <!-- Header -->
+        <div class="section-head mb-3">
+          <h2>{{ s.name }}</h2>
+          <p>Star details and related movies.</p>
+        </div>
+
+        <!-- Error -->
+        @if (error) {
+          <div class="alert custom-alert mt-3">
+            {{ error }}
+          </div>
+        }
+
+        <!-- Card -->
+        <div class="movie-card-mobile">
+
+          <!-- Birth Year -->
+          <div class="movie-meta-mobile mb-3">
+            <div>
+              <span class="meta-label">Birth Year:</span>
+              {{ s.birthYear }}
+            </div>
+          </div>
+
+          <!-- Movies -->
+          <div class="movie-block mt-4">
+            <div class="meta-label mb-3">Movies</div>
+
+            @if (s.movies.length > 0) {
+              <div class="row g-3">
+
+                @for (movie of s.movies; track movie.id) {
+                  <div class="col-12 col-md-6 col-xl-4">
+
+                    <div class="movie-card-mobile h-100 d-flex flex-column justify-content-between">
+
+                      <!-- Movie Link -->
+                      <a
+                        [routerLink]="['/movies', movie.id]"
+                        class="movie-link mb-3"
+                      >
+                        {{ movie.title }} ({{ movie.year }})
+                      </a>
+
+                      <!-- Add to Cart -->
+                      <button
+                        type="button"
+                        (click)="addToCart(movie.id, movie.title)"
+                        class="add-cart-btn"
+                      >
+                        Add to Cart
+                      </button>
+
+                    </div>
+
+                  </div>
+                }
+
+              </div>
+            } @else {
+              <span>-</span>
+            }
+          </div>
+
+          <!-- Back Button -->
+          <div class="mt-4">
+            <button type="button" class="btn clear-btn" (click)="goBack()">
+              Back
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    } @else {
+      <section class="panel results-section mt-4">
+        <div class="no-results">
+          <p>Loading...</p>
+        </div>
+      </section>
     }
-  </ul>
-}
+
+  </div>
+</div>

@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Location } from '@angular/common';
 
 import { SingleStar } from './single-star';
 import { MovieService } from '../../services/movies.service';
+import { CartService } from '../../services/cart.service';
 
 describe('SingleStar', () => {
   let component: SingleStar;
@@ -12,6 +14,18 @@ describe('SingleStar', () => {
 
   const movieServiceMock = {
     getStarById: vi.fn(),
+  };
+
+  const cartServiceMock = {
+    addToCart: vi.fn(),
+  };
+
+  const locationMock = {
+    back: vi.fn(),
+  };
+
+  const routerMock = {
+    navigate: vi.fn(),
   };
 
   const activatedRouteMock = {
@@ -37,17 +51,22 @@ describe('SingleStar', () => {
       }),
     );
 
+    cartServiceMock.addToCart.mockReturnValue(of({}));
+
     await TestBed.configureTestingModule({
       imports: [SingleStar],
       providers: [
         { provide: MovieService, useValue: movieServiceMock },
+        { provide: CartService, useValue: cartServiceMock },
         { provide: ActivatedRoute, useValue: activatedRouteMock },
+        { provide: Location, useValue: locationMock },
+        { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SingleStar);
     component = fixture.componentInstance;
-    fixture.detectChanges(); // triggers ngOnInit
+    fixture.detectChanges();
   });
 
   it('should create', () => {
@@ -62,5 +81,17 @@ describe('SingleStar', () => {
   it('should store star details including movies', () => {
     expect(component.star?.name).toBe('Test Star');
     expect(component.star?.movies.length).toBe(2);
+  });
+
+  // back button
+  it('should call location.back when goBack is triggered', () => {
+    component.goBack();
+    expect(locationMock.back).toHaveBeenCalled();
+  });
+
+  // add to cart
+  it('should add movie to cart', () => {
+    component.addToCart('1', 'Movie 1');
+    expect(cartServiceMock.addToCart).toHaveBeenCalledWith('1', 1);
   });
 });

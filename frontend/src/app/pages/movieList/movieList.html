@@ -287,7 +287,7 @@
               @for (movie of movies; track movie.id) {
                 <tr>
                   <td>
-                    <a [routerLink]="['/movies/movies/', movie.id]" class="movie-link">
+                    <a [routerLink]="['/movies', movie.id]" class="movie-link">
                       {{ movie.title }}
                     </a>
                   </td>
@@ -318,7 +318,7 @@
                   <td>
                     @if (movie.stars.length > 0) {
                       @for (star of movie.stars; track star.id; let last = $last) {
-                        <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
+                        <a [routerLink]="['/stars', star.id]" class="star-link">
                           {{ star.name }}
                           @if (!last) {
                             ,
@@ -360,7 +360,7 @@
             <div class="movie-card-mobile">
               <div class="movie-card-top">
                 <a
-                  [routerLink]="['/movies/movies/', movie.id]"
+                  [routerLink]="['/movies', movie.id]"
                   class="movie-link movie-title-mobile"
                 >
                   {{ movie.title }}
@@ -405,7 +405,7 @@
                 @if (movie.stars.length > 0) {
                   <div class="mobile-link-list">
                     @for (star of movie.stars; track star.id) {
-                      <a [routerLink]="['/movies/stars/', star.id]" class="star-link">
+                      <a [routerLink]="['/stars', star.id]" class="star-link">
                         {{ star.name }}
                       </a>
                     }

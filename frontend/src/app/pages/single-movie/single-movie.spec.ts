@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Location } from '@angular/common';
 
 import { SingleMovie } from './single-movie';
 import { MovieService } from '../../services/movies.service';
@@ -17,6 +18,14 @@ describe('SingleMovie', () => {
 
   const cartServiceMock = {
     addToCart: vi.fn(),
+  };
+
+  const locationMock = {
+    back: vi.fn(),
+  };
+
+  const routerMock = {
+    navigate: vi.fn(),
   };
 
   const activatedRouteMock = {
@@ -53,12 +62,14 @@ describe('SingleMovie', () => {
         { provide: MovieService, useValue: movieServiceMock },
         { provide: CartService, useValue: cartServiceMock },
         { provide: ActivatedRoute, useValue: activatedRouteMock },
+        { provide: Location, useValue: locationMock },
+        { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SingleMovie);
     component = fixture.componentInstance;
-    fixture.detectChanges(); // triggers ngOnInit
+    fixture.detectChanges();
   });
 
   it('should create', () => {
@@ -73,5 +84,15 @@ describe('SingleMovie', () => {
 
   it('should return genre names as a comma-separated string', () => {
     expect(component.getGenreNames()).toBe('Action, Drama');
+  });
+
+  it('should call location.back when goBack is triggered', () => {
+    component.goBack();
+    expect(locationMock.back).toHaveBeenCalled();
+  });
+
+  it('should add movie to cart', () => {
+    component.addToCart(component.movie!);
+    expect(cartServiceMock.addToCart).toHaveBeenCalledWith('1', 1);
   });
 });

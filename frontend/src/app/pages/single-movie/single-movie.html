@@ -1,20 +1,62 @@
-@if (movie) {
-  <h1>{{ movie.title }} ({{ movie.year }})</h1>
+<div class="movies-page">
+  <div class="container-fluid px-3 px-lg-4">
+    @if (movie) {
+      <section class="panel results-section mt-4">
 
-  <button type="button" (click)="addToCart(movie)" class="add-cart-btn">➕ Add to Cart</button>
+        <!-- Header -->
+        <div class="section-head d-flex flex-column flex-md-row justify-content-between gap-3">
+          <div>
+            <h2>{{ movie.title }} ({{ movie.year }})</h2>
+            <p>Movie details and related stars.</p>
+          </div>
 
-  <p><b>Director:</b> {{ movie.director }}</p>
-  <p><b>Genres:</b> {{ getGenreNames() }}</p>
-  <p><b>Rating:</b> {{ movie.rating }}</p>
+          <button type="button" (click)="addToCart(movie)" class="btn add-cart-btn">
+            Add to Cart
+          </button>
+        </div>
 
-  <h3>Stars</h3>
-  <ul>
-    @for (star of movie.stars; track star.id) {
-      <li>
-        <a [routerLink]="['/movies/stars', star.id]">{{ star.name }}</a>
-      </li>
+        <!-- Card -->
+        <div class="movie-card-mobile">
+
+          <!-- Meta -->
+          <div class="movie-meta-mobile">
+            <div><span class="meta-label">Director:</span> {{ movie.director }}</div>
+            <div><span class="meta-label">Genres:</span> {{ getGenreNames() }}</div>
+            <div><span class="meta-label">Rating:</span> {{ movie.rating ? (movie.rating | number:'1.1-1') : 'Not Rated' }}</div>
+          </div>
+
+          <!-- Stars -->
+          <div class="movie-block mt-4">
+            <div class="meta-label mb-2">Stars</div>
+
+            @if (movie.stars.length > 0) {
+              <div class="mobile-link-list">
+                @for (star of movie.stars; track star.id) {
+                  <a [routerLink]="['/stars', star.id]" class="star-link">
+                    {{ star.name }}
+                  </a>
+                }
+              </div>
+            } @else {
+              <span>-</span>
+            }
+          </div>
+
+          
+          <div class="mt-4">
+            <button type="button" class="btn clear-btn" (click)="goBack()">
+              Back
+            </button>
+          </div>
+
+        </div>
+      </section>
+    } @else {
+      <section class="panel results-section mt-4">
+        <div class="no-results">
+          <p>Loading...</p>
+        </div>
+      </section>
     }
-  </ul>
-} @else {
-  <p>Loading...</p>
-}
+  </div>
+</div>
