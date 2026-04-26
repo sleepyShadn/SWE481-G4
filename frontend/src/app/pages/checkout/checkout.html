@@ -1,59 +1,102 @@
-<div class="page">
-  <h2>Checkout</h2>
+<div class="checkout-store-shell">
+  <div class="container py-4 checkout-page" data-bs-theme="dark">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-10 col-xl-7">
+        <h2 class="h3 mb-4 text-white">Checkout</h2>
 
-  @if (error()) {
-    <div class="error">{{ error() }}</div>
-  }
+        @if (error()) {
+          <div class="alert alert-danger" role="alert">{{ error() }}</div>
+        }
 
-  @if (loading()) {
-    <div class="loading">Loading...</div>
-  }
-
-  @if (done(); as r) {
-    <div class="success">
-      <h3>Payment done</h3>
-      <p><b>Sale date:</b> {{ r.saleDate }}</p>
-      <p><b>Customer:</b> {{ r.customerId }}</p>
-      <p><b>Sale IDs:</b> {{ r.saleIds.join(', ') }}</p>
-      <a routerLink="/cart">Back to cart</a>
-    </div>
-  } @else {
-    @if (cart().length > 0) {
-      <div class="cartPreview">
-        <h4>Your cart</h4>
-
-        @for (it of cart(); track it.movieId) {
-          <div class="item">
-            <span>{{ it.movieId }}</span>
-            <span>x {{ it.quantity }}</span>
+        @if (loading()) {
+          <div class="d-flex align-items-center gap-2 text-white-50 mb-3" aria-live="polite">
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span>Loading...</span>
           </div>
         }
+
+        @if (done(); as r) {
+          <div class="alert alert-success success" role="alert">
+            <h3 class="alert-heading h5">Payment done</h3>
+            <hr class="my-2" />
+            <p class="mb-1"><strong>Sale date:</strong> {{ r.saleDate }}</p>
+            <p class="mb-1"><strong>Customer:</strong> {{ r.customerId }}</p>
+            <p class="mb-3"><strong>Sale IDs:</strong> {{ r.saleIds.join(', ') }}</p>
+            <a routerLink="/cart" class="btn btn-outline-primary btn-sm">Back to cart</a>
+          </div>
+        } @else {
+          @if (cart().length > 0) {
+            <div class="card shadow-sm mb-4">
+              <div class="card-header py-3">
+                <h3 class="h6 mb-0">Your cart</h3>
+              </div>
+              <ul class="list-group list-group-flush">
+                @for (it of cart(); track it.movieId) {
+                  <li
+                    class="list-group-item d-flex justify-content-between align-items-center gap-2"
+                  >
+                    <span class="text-break">{{ it.title }}</span>
+                    <span class="badge bg-secondary rounded-pill">× {{ it.quantity }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <form (ngSubmit)="submit()" class="card shadow-sm">
+            <div class="card-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="checkout-firstName">First name</label>
+                  <input
+                    id="checkout-firstName"
+                    class="form-control"
+                    [(ngModel)]="form.firstName"
+                    name="firstName"
+                    autocomplete="given-name"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="checkout-lastName">Last name</label>
+                  <input
+                    id="checkout-lastName"
+                    class="form-control"
+                    [(ngModel)]="form.lastName"
+                    name="lastName"
+                    autocomplete="family-name"
+                  />
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="checkout-cardNumber">Card number</label>
+                  <input
+                    id="checkout-cardNumber"
+                    class="form-control"
+                    [(ngModel)]="form.cardNumber"
+                    name="cardNumber"
+                    inputmode="numeric"
+                    autocomplete="cc-number"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="checkout-expirationDate">Expiration date</label>
+                  <input
+                    id="checkout-expirationDate"
+                    class="form-control"
+                    [(ngModel)]="form.expirationDate"
+                    name="expirationDate"
+                    type="date"
+                    autocomplete="cc-exp"
+                  />
+                </div>
+              </div>
+              <div class="d-grid d-sm-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary" [disabled]="loading()">Pay</button>
+                <a routerLink="/cart" class="btn btn-outline-secondary">Back</a>
+              </div>
+            </div>
+          </form>
+        }
       </div>
-    }
-
-    <form (ngSubmit)="submit()" class="form">
-      <label>
-        First name
-        <input [(ngModel)]="form.firstName" name="firstName" />
-      </label>
-
-      <label>
-        Last name
-        <input [(ngModel)]="form.lastName" name="lastName" />
-      </label>
-
-      <label>
-        Card number
-        <input [(ngModel)]="form.cardNumber" name="cardNumber" />
-      </label>
-
-      <label>
-        Expiration date
-        <input [(ngModel)]="form.expirationDate" name="expirationDate" type="date" />
-      </label>
-
-      <button type="submit">Pay</button>
-      <a routerLink="/cart">Back</a>
-    </form>
-  }
+    </div>
+  </div>
 </div>

@@ -1,51 +1,65 @@
-.page {
-  max-width: 600px;
-  margin: 24px auto;
-  padding: 16px;
+
+.checkout-store-shell {
+  min-height: 100vh;
+  padding: 2rem 0 3rem;
+  background:
+    linear-gradient(rgba(4, 6, 10, 0.8), rgba(4, 6, 10, 0.88)),
+    url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80')
+      no-repeat center center fixed;
+  background-size: cover;
+  overflow-x: hidden;
+  max-width: 100%;
 }
-.error {
-  color: #ff6b6b;
-  margin: 12px 0;
+
+.checkout-page {
+  max-width: 100%;
 }
-.loading {
-  margin: 12px 0;
+
+
+
+@media (max-width: 991.98px) {
+  .checkout-store-shell {
+    background-attachment: scroll;
+    padding: 1.5rem 0 2.5rem;
+  }
 }
-.success {
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+
+@media (max-width: 767.98px) {
+  .checkout-page .list-group-item.d-flex {
+    flex-wrap: wrap;
+    align-items: flex-start !important;
+    gap: 0.35rem 0.5rem;
+  }
+
+  .checkout-page .list-group-item .badge {
+    margin-left: auto;
+  }
 }
-.cartPreview {
-  margin: 12px 0;
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-}
-.item {
-  display: flex;
-  justify-content: space-between;
-  padding: 6px 0;
-  opacity: 0.9;
-}
-.form {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
-label {
-  display: grid;
-  gap: 6px;
-}
-input {
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: transparent;
-  color: inherit;
-}
-button,
-a {
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 0;
+
+@media (max-width: 575.98px) {
+  .checkout-store-shell {
+    padding: 1rem 0 1.5rem;
+  }
+
+  .checkout-page h2.h3 {
+    font-size: 1.35rem;
+    line-height: 1.2;
+  }
+
+  .checkout-page .card {
+    border-radius: 18px;
+  }
+
+  .checkout-page .form-control {
+    min-height: 48px;
+  }
+
+  .checkout-page .btn {
+    min-height: 48px;
+  }
+
+  .checkout-page .btn-sm {
+    min-height: 44px;
+    padding-inline: 0.85rem;
+  }
 }

@@ -3,16 +3,16 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 
-import { CartPage, CartItem } from './cart';
+import { CartPage } from './cart';
 import { CartService } from '../../services/cart.service';
 
 describe('CartPage (Component)', () => {
   let fixture: ComponentFixture<CartPage>;
   let component: CartPage;
 
-  const mockCart: CartItem[] = [
-    { movieId: 'tt0111161', quantity: 2 },
-    { movieId: 'tt0068646', quantity: 1 },
+  const mockCart = [
+    { movieId: 'tt0111161', quantity: 2, title: 'The Shawshank Redemption' },
+    { movieId: 'tt0068646', quantity: 1, title: 'The Godfather' },
   ];
 
   const cartServiceMock = {
@@ -61,21 +61,20 @@ describe('CartPage (Component)', () => {
     expect(text).toContain('Your cart is empty.');
   });
 
-  it('should render rows when cart has items', () => {
+  it('should render titles when cart has items', () => {
     cartServiceMock.getCart.mockReturnValue(of(mockCart));
 
     fixture.detectChanges();
 
-    component.cart.set(mockCart);
-    fixture.detectChanges();
-
     const pageText = fixture.nativeElement.textContent as string;
-    expect(pageText).toContain('tt0111161');
-    expect(pageText).toContain('tt0068646');
+    expect(pageText).toContain('The Shawshank Redemption');
+    expect(pageText).toContain('The Godfather');
   });
 
   it('totalItems should sum quantities', () => {
-    component.cart.set(mockCart);
+    cartServiceMock.getCart.mockReturnValue(of(mockCart));
+    fixture.detectChanges();
+
     expect(component.totalItems).toBe(3);
   });
 
@@ -84,9 +83,6 @@ describe('CartPage (Component)', () => {
 
     const removeSpy = vi.spyOn(component, 'remove');
 
-    fixture.detectChanges();
-
-    component.cart.set(mockCart);
     fixture.detectChanges();
 
     const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
@@ -101,17 +97,27 @@ describe('CartPage (Component)', () => {
   });
 
   it('remove(movieId) should call service.removeFromCart and update cart', () => {
-    component.cart.set(mockCart);
-    cartServiceMock.removeFromCart.mockReturnValue(of([{ movieId: 'tt0068646', quantity: 1 }]));
+    component.cart.set([
+      { movieId: 'tt0111161', quantity: 2, title: 'The Shawshank Redemption' },
+      { movieId: 'tt0068646', quantity: 1, title: 'The Godfather' },
+    ]);
+    cartServiceMock.removeFromCart.mockReturnValue(
+      of([{ movieId: 'tt0068646', quantity: 1, title: 'The Godfather' }]),
+    );
 
     component.remove('tt0111161');
 
     expect(cartServiceMock.removeFromCart).toHaveBeenCalledWith('tt0111161');
-    expect(component.cart()).toEqual([{ movieId: 'tt0068646', quantity: 1 }]);
+    expect(component.cart()).toEqual([
+      { movieId: 'tt0068646', quantity: 1, title: 'The Godfather' },
+    ]);
   });
 
   it('clear() should call service.clearCart and set cart empty', () => {
-    component.cart.set(mockCart);
+    component.cart.set([
+      { movieId: 'tt0111161', quantity: 2, title: 'The Shawshank Redemption' },
+      { movieId: 'tt0068646', quantity: 1, title: 'The Godfather' },
+    ]);
     cartServiceMock.clearCart.mockReturnValue(of(void 0));
 
     component.clear();
@@ -134,13 +140,15 @@ describe('CartPage (Component)', () => {
   });
 
   it('setQty should call service.updateQuantity and update cart', () => {
-    const updated: CartItem[] = [{ movieId: 'tt0111161', quantity: 10 }];
+    const updated = [{ movieId: 'tt0111161', quantity: 10, title: 'The Shawshank Redemption' }];
     cartServiceMock.updateQuantity.mockReturnValue(of(updated));
 
     component.setQty('tt0111161', 10);
 
     expect(cartServiceMock.updateQuantity).toHaveBeenCalledWith('tt0111161', 10);
-    expect(component.cart()).toEqual(updated);
+    expect(component.cart()).toEqual([
+      { movieId: 'tt0111161', quantity: 10, title: 'The Shawshank Redemption' },
+    ]);
   });
 
   it('should set error signal when getCart fails', () => {
@@ -149,6 +157,7 @@ describe('CartPage (Component)', () => {
     fixture.detectChanges();
 
     expect(component.error()).toBe('Failed');
+    expect(component.loading()).toBe(false);
   });
 
   it('should set error signal when updateQuantity fails', () => {
@@ -157,6 +166,7 @@ describe('CartPage (Component)', () => {
     component.setQty('tt0111161', 2);
 
     expect(component.error()).toBe('Update failed');
+    expect(component.loading()).toBe(false);
   });
 
   it('should set error signal when remove fails', () => {
@@ -165,6 +175,7 @@ describe('CartPage (Component)', () => {
     component.remove('tt0111161');
 
     expect(component.error()).toBe('Remove failed');
+    expect(component.loading()).toBe(false);
   });
 
   it('should set error signal when clear fails', () => {
@@ -173,5 +184,14 @@ describe('CartPage (Component)', () => {
     component.clear();
 
     expect(component.error()).toBe('Clear failed');
+    expect(component.loading()).toBe(false);
+  });
+
+  it('should fall back to movieId when API omits title', () => {
+    cartServiceMock.getCart.mockReturnValue(of([{ movieId: 'tt0999999', quantity: 1 }]));
+
+    fixture.detectChanges();
+
+    expect(component.cart()).toEqual([{ movieId: 'tt0999999', quantity: 1, title: 'tt0999999' }]);
   });
 });

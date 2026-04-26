@@ -1,12 +1,12 @@
-// cart.service.ts
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../environments/environment';
-import { map, Observable } from 'rxjs';
+import { catchError, map, Observable, throwError } from 'rxjs';
 
 export interface CartItem {
   movieId: string;
   quantity: number;
+  title?: string;
 }
 
 export interface CartData {
@@ -39,15 +39,50 @@ export interface ApiFail {
 
 export type ApiRes<TData = unknown> = ApiOk<TData> | ApiFail;
 
+/**
+ * Calls `/api/v1/cart` (GET/POST/PUT/DELETE) and checkout on `/api/v1/cart/checkout`.
+ * Uses `withCredentials: true` so session cookies are sent.
+ */
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly base = environment.apiBaseUrl;
   private readonly url = `${this.base}/cart`;
 
-  // ✅ مهم: يرسل الكوكيز مع الطلبات (JSESSIONID)
   private readonly opts = { withCredentials: true };
 
   constructor(private readonly http: HttpClient) {}
+
+  private parseBackendError(err: unknown): string {
+    if (err instanceof HttpErrorResponse) {
+      const body = err.error;
+      if (typeof body === 'string' && body.trim()) {
+        return body.trim();
+      }
+      if (body && typeof body === 'object') {
+        const o = body as Record<string, unknown>;
+        if (typeof o['message'] === 'string' && (o['message'] as string).trim()) {
+          return (o['message'] as string).trim();
+        }
+        if (typeof o['error'] === 'string' && (o['error'] as string).trim()) {
+          return (o['error'] as string).trim();
+        }
+      }
+      if (err.status === 401) {
+        return 'You are not signed in or your session expired. Please log in again.';
+      }
+      if (err.status === 0) {
+        return 'Cannot reach the server. Check your network and API configuration.';
+      }
+      if (err.status >= 500) {
+        return 'The server had a problem processing checkout. Please try again later.';
+      }
+      return err.message || `Request failed (${err.status})`;
+    }
+    if (err instanceof Error) {
+      return err.message;
+    }
+    return 'Request failed';
+  }
 
   getCart(): Observable<CartItem[]> {
     return this.http.get<ApiRes<CartData>>(this.url, this.opts).pipe(
@@ -55,6 +90,7 @@ export class CartService {
         if (!res.success) throw new Error(res.message);
         return res.data?.cart ?? [];
       }),
+      catchError((err) => throwError(() => new Error(this.parseBackendError(err)))),
     );
   }
 
@@ -98,7 +134,6 @@ export class CartService {
     );
   }
 
-  // ✅ أضفناها عشان صفحة checkout ما تفشل build
   checkout(payload: CheckoutPayload): Observable<CheckoutResult> {
     return this.http.post<ApiRes<CheckoutResult>>(`${this.url}/checkout`, payload, this.opts).pipe(
       map((res) => {
@@ -106,6 +141,7 @@ export class CartService {
         if (!res.data) throw new Error('Missing checkout response data');
         return res.data;
       }),
+      catchError((err) => throwError(() => new Error(this.parseBackendError(err)))),
     );
   }
 }

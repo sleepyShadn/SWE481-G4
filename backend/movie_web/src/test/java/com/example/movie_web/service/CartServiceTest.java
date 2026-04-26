@@ -1,29 +1,48 @@
 package com.example.movie_web.service;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpSession;
-
 import com.example.movie_web.model.CartItem;
 import com.example.movie_web.model.CheckoutRequest;
-
+import com.example.movie_web.model.Sale;
+import com.example.movie_web.repository.CustomerRepository;
+import com.example.movie_web.repository.MovieRepository;
+import com.example.movie_web.repository.SaleRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpSession;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class CartServiceTest {
 
+    @Mock
+    private SaleRepository saleRepository;
+
+    @Mock
+    private MovieRepository movieRepository;
+
+    @Mock
+    private CustomerRepository customerRepository;
+
+    @InjectMocks
     private CartService cartService;
+
     private MockHttpSession session;
 
     @BeforeEach
     void setUp() {
-        cartService = new CartService();
         session = new MockHttpSession();
     }
 
@@ -90,7 +109,7 @@ class CartServiceTest {
     void addToCart_invalidRequest_returnsBadRequest() {
         CartItem req = mock(CartItem.class);
         when(req.getMovieId()).thenReturn("");
-        when(req.getQuantity()).thenReturn(0);
+        // quantity stub omitted: addToCart short-circuits on blank movieId before reading quantity
 
         ResponseEntity<?> response = cartService.addToCart(req, session);
 
@@ -175,10 +194,19 @@ class CartServiceTest {
         when(req.getQuantity()).thenReturn(2);
         cartService.addToCart(req, session);
 
+        when(customerRepository.existsById(1)).thenReturn(true);
+        when(movieRepository.existsById("tt0111161")).thenReturn(true);
+        AtomicInteger idSeq = new AtomicInteger(500);
+        when(saleRepository.saveAndFlush(any(Sale.class))).thenAnswer(invocation -> {
+            Sale sale = invocation.getArgument(0);
+            sale.setId(idSeq.incrementAndGet());
+            return sale;
+        });
+
         CheckoutRequest checkout = mock(CheckoutRequest.class);
         when(checkout.getFirstName()).thenReturn("Shahad");
         when(checkout.getLastName()).thenReturn("Test");
-        when(checkout.getCardNumber()).thenReturn("1111-2222-3333-4444");
+        when(checkout.getCardNumber()).thenReturn("4242424242424242");
         when(checkout.getExpirationDate()).thenReturn(LocalDate.of(2030, 12, 31));
 
         ResponseEntity<?> response = cartService.processCheckout(checkout, session);
@@ -187,14 +215,19 @@ class CartServiceTest {
 
         Map<String, Object> body = castMap(response.getBody());
         assertEquals(true, body.get("success"));
-        assertEquals("Checkout successful (mock)", body.get("message"));
+        assertEquals("Checkout successful", body.get("message"));
 
         Map<String, Object> data = castMap(body.get("data"));
         assertEquals(1, data.get("customerId"));
         assertNotNull(data.get("saleDate"));
 
+        @SuppressWarnings("unchecked")
         List<Integer> saleIds = (List<Integer>) data.get("saleIds");
         assertEquals(2, saleIds.size());
+        assertEquals(501, saleIds.get(0));
+        assertEquals(502, saleIds.get(1));
+
+        verify(saleRepository, times(2)).saveAndFlush(any(Sale.class));
 
         assertNull(session.getAttribute("SHOPPING_CART"));
     }
@@ -210,6 +243,100 @@ class CartServiceTest {
         Map<String, Object> body = castMap(response.getBody());
         assertEquals(false, body.get("success"));
         assertEquals("Cart is empty", body.get("message"));
+        verifyNoInteractions(saleRepository);
+    }
+
+    @Test
+    void processCheckout_missingDefaultCustomer_returnsBadRequest() {
+        CartItem req = mock(CartItem.class);
+        when(req.getMovieId()).thenReturn("tt0111161");
+        when(req.getQuantity()).thenReturn(1);
+        cartService.addToCart(req, session);
+
+        when(customerRepository.existsById(1)).thenReturn(false);
+
+        CheckoutRequest checkout = mock(CheckoutRequest.class);
+        when(checkout.getFirstName()).thenReturn("A");
+        when(checkout.getLastName()).thenReturn("B");
+        when(checkout.getCardNumber()).thenReturn("4111111111111111");
+        when(checkout.getExpirationDate()).thenReturn(LocalDate.of(2030, 12, 31));
+
+        ResponseEntity<?> response = cartService.processCheckout(checkout, session);
+
+        assertEquals(400, response.getStatusCode().value());
+        Map<String, Object> body = castMap(response.getBody());
+        assertEquals(false, body.get("success"));
+        assertTrue(String.valueOf(body.get("message")).contains("missing default customer"));
+        verifyNoInteractions(saleRepository);
+    }
+
+    @Test
+    void processCheckout_unknownMovie_returnsBadRequest() {
+        CartItem req = mock(CartItem.class);
+        when(req.getMovieId()).thenReturn("tt9999999");
+        when(req.getQuantity()).thenReturn(1);
+        cartService.addToCart(req, session);
+
+        when(customerRepository.existsById(1)).thenReturn(true);
+        when(movieRepository.existsById("tt9999999")).thenReturn(false);
+
+        CheckoutRequest checkout = mock(CheckoutRequest.class);
+        when(checkout.getFirstName()).thenReturn("A");
+        when(checkout.getLastName()).thenReturn("B");
+        when(checkout.getCardNumber()).thenReturn("4111111111111111");
+        when(checkout.getExpirationDate()).thenReturn(LocalDate.of(2030, 12, 31));
+
+        ResponseEntity<?> response = cartService.processCheckout(checkout, session);
+
+        assertEquals(400, response.getStatusCode().value());
+        Map<String, Object> body = castMap(response.getBody());
+        assertEquals(false, body.get("success"));
+        assertTrue(String.valueOf(body.get("message")).contains("Unknown movie in cart"));
+        verifyNoInteractions(saleRepository);
+    }
+
+    @Test
+    void processCheckout_expiredExpirationDate_returnsBadRequest() {
+        CartItem reqItem = mock(CartItem.class);
+        when(reqItem.getMovieId()).thenReturn("tt0111161");
+        when(reqItem.getQuantity()).thenReturn(1);
+        cartService.addToCart(reqItem, session);
+
+        CheckoutRequest checkout = mock(CheckoutRequest.class);
+        when(checkout.getFirstName()).thenReturn("A");
+        when(checkout.getLastName()).thenReturn("B");
+        when(checkout.getCardNumber()).thenReturn("4242424242424242");
+        when(checkout.getExpirationDate()).thenReturn(LocalDate.of(2000, 1, 1));
+
+        ResponseEntity<?> response = cartService.processCheckout(checkout, session);
+
+        assertEquals(400, response.getStatusCode().value());
+        Map<String, Object> body = castMap(response.getBody());
+        assertEquals(false, body.get("success"));
+        assertTrue(String.valueOf(body.get("message")).contains("Expiration date"));
+        verifyNoInteractions(saleRepository);
+    }
+
+    @Test
+    void processCheckout_invalidCardNumber_returnsBadRequest() {
+        CartItem reqItem = mock(CartItem.class);
+        when(reqItem.getMovieId()).thenReturn("tt0111161");
+        when(reqItem.getQuantity()).thenReturn(1);
+        cartService.addToCart(reqItem, session);
+
+        CheckoutRequest checkout = mock(CheckoutRequest.class);
+        when(checkout.getFirstName()).thenReturn("A");
+        when(checkout.getLastName()).thenReturn("B");
+        when(checkout.getCardNumber()).thenReturn("4242424242424241");
+        when(checkout.getExpirationDate()).thenReturn(LocalDate.of(2030, 12, 31));
+
+        ResponseEntity<?> response = cartService.processCheckout(checkout, session);
+
+        assertEquals(400, response.getStatusCode().value());
+        Map<String, Object> body = castMap(response.getBody());
+        assertEquals(false, body.get("success"));
+        assertTrue(String.valueOf(body.get("message")).contains("Invalid card number"));
+        verifyNoInteractions(saleRepository);
     }
 
     @SuppressWarnings("unchecked")

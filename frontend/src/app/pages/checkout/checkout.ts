@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
-
-export interface CartItem {
-  movieId: string;
-  quantity: number;
-}
+import {
+  CartLineDisplay,
+  cartItemsToDisplayLines,
+  isExpirationDateNotPast,
+  isValidCardNumber,
+  normalizeCardDigits,
+} from '../../shared/cart-checkout.utils';
 
 @Component({
   selector: 'app-checkout',
@@ -19,7 +21,7 @@ export interface CartItem {
 export class CheckoutPage implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
-  cart = signal<CartItem[]>([]);
+  cart = signal<CartLineDisplay[]>([]);
   done = signal<{ saleDate: string; customerId: number; saleIds: number[] } | null>(null);
 
   form = {
@@ -35,14 +37,23 @@ export class CheckoutPage implements OnInit {
     this.loadCart();
   }
 
+  private applyCartItems(items: { movieId: string; quantity: number; title?: string }[]): void {
+    this.cart.set(cartItemsToDisplayLines(items));
+  }
+
   loadCart() {
     this.loading.set(true);
     this.error.set(null);
 
     this.cartService.getCart().subscribe({
-      next: (items) => this.cart.set(items),
-      error: (e) => this.error.set(e?.message ?? 'Failed to load cart'),
-      complete: () => this.loading.set(false),
+      next: (items) => {
+        this.applyCartItems(items);
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.error.set(e?.message ?? 'Failed to load cart');
+        this.loading.set(false);
+      },
     });
   }
 
@@ -65,13 +76,24 @@ export class CheckoutPage implements OnInit {
       return;
     }
 
+    const cardDigits = normalizeCardDigits(this.form.cardNumber);
+    if (!isValidCardNumber(cardDigits)) {
+      this.error.set('Invalid card number.');
+      return;
+    }
+
+    if (!isExpirationDateNotPast(this.form.expirationDate)) {
+      this.error.set('Expiration date must be today or in the future.');
+      return;
+    }
+
     this.loading.set(true);
 
     this.cartService
       .checkout({
         firstName: this.form.firstName.trim(),
         lastName: this.form.lastName.trim(),
-        cardNumber: this.form.cardNumber.trim(),
+        cardNumber: cardDigits,
         expirationDate: this.form.expirationDate,
       })
       .subscribe({
@@ -79,7 +101,10 @@ export class CheckoutPage implements OnInit {
           this.done.set(res);
           this.cart.set([]);
         },
-        error: (e) => this.error.set(e?.message ?? 'Checkout failed'),
+        error: (e) => {
+          this.error.set(e?.message ?? 'Checkout failed');
+          this.loading.set(false);
+        },
         complete: () => this.loading.set(false),
       });
   }

@@ -136,6 +136,77 @@ SELECT COUNT(*) FROM ratings;
 
 ---
 
+## Cart and checkout (API)
+
+Cart and checkout use **`/api/v1/cart`**. The cart is kept in the **HTTP session** (`SHOPPING_CART`), so the browser needs session cookies (e.g. `JSESSIONID`). The Angular app uses `withCredentials: true` and the base URL from `frontend/src/environments/environment.ts` (usually ends with `/api/v1`).
+
+* **Cart:** `GET` and `POST` on `/api/v1/cart`, `PUT` / `DELETE` on `/api/v1/cart/{movieId}`, `DELETE` on `/api/v1/cart` to clear.
+* **Checkout:** `POST /api/v1/cart/checkout`.
+
+Session cart lines are **`movieId`** + **`quantity`**. JSON responses also include **`title`** (looked up from `movies`, or the id if not found) for the UI only—it is not written into the session.
+
+Checkout expects **`Content-Type: application/json`**. It inserts one **`sales`** row per unit sold. Each **`movieId`** must exist in **`movies`**. A **`customers`** row with **`id = 1`** must exist. **`expirationDate`** cannot be before today. **`cardNumber`** is checked after stripping non-digits: **13–19** digits and **Luhn**-valid.
+
+### Checkout request body
+
+| Field | Type | Notes |
+| ----- | ---- | ----- |
+| `firstName` | string | Required |
+| `lastName` | string | Required |
+| `cardNumber` | string | Required; Luhn-valid, 13–19 digits after normalization |
+| `expirationDate` | string (date) | Required ISO date (e.g. `"2030-12-31"`), not before today |
+
+Example:
+
+```json
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "cardNumber": "4242424242424242",
+  "expirationDate": "2030-12-31"
+}
+```
+
+### Checkout success (200)
+
+Same envelope as other cart calls (`success`, `message`, `data`). Example:
+
+```json
+{
+  "success": true,
+  "message": "Checkout successful",
+  "data": {
+    "saleDate": "2026-04-21",
+    "customerId": 1,
+    "saleIds": [42, 43, 44]
+  }
+}
+```
+
+* **`saleDate`** — date checkout ran on the server.
+* **`customerId`** — fixed at **`1`** for now; that customer must exist.
+* **`saleIds`** — one **`sales.id`** per unit; transactional insert, then session cart cleared.
+
+### Checkout errors (400)
+
+Often `{ "success": false, "message": "<text>" }`:
+
+| `message` | Meaning |
+| --------- | ------- |
+| `Cart is empty` | No session cart or empty list |
+| `Missing required payment fields` | Blank name/card or missing expiration |
+| `Invalid cart format in session` | Bad cart entry shape |
+| `Cart item must contain movieId and quantity >= 1` | Bad line |
+| `Checkout is not available: missing default customer record (id=1)` | No customer row with id `1` |
+| `Unknown movie in cart: <movieId>` | Movie id not in `movies` |
+| `Expiration date must be today or in the future.` | Expiration in the past |
+| `Invalid card number.` | Fails Luhn or length after normalization |
+| `Checkout could not be completed (database constraint violation)` | DB insert failed; cart not cleared |
+
+Invalid JSON or bean validation may return **`ErrorBody`** from `GlobalExceptionHandler` instead (Spring-style `status`, `error`, `message`, `path`). The frontend should tolerate **both** `{ success, message }` and **`ErrorBody`** on **400** when showing errors.
+
+---
+
 ## Testing Documentation
 
 ### Types of Tests Implemented
