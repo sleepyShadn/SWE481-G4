@@ -47,23 +47,23 @@ export class SingleStar implements OnInit {
   }
 
   addToCart(movieId: string, title?: string) {
-    this.error = '';
+  this.error = '';
 
-    console.log('Trying to add movie to cart:', movieId);
+  console.log('Trying to add movie to cart:', movieId);
 
-    this.cartService.addToCart(movieId, 1).subscribe({
-      next: (res) => {
-        console.log('Added to cart successfully:', res);
-        alert(`${title ?? 'Movie'} has been added to your cart!`);
-      },
-      error: (err) => {
-        console.error('Add to cart failed:', err);
-        this.error =
-          'Could not add to cart. Status: ' +
-          (err?.status ?? 'unknown') +
-          ' - ' +
-          (err?.error?.message ?? err?.message ?? 'Unknown error');
-      },
-    });
-  }
+  this.cartService.addToCart(movieId, 1).subscribe({
+    next: (res) => {
+      console.log('Added to cart successfully:', res);
+      this.router.navigate(['/cart']);
+    },
+    error: (err) => {
+      console.error('Add to cart failed:', err);
+      this.error =
+        'Could not add to cart. Status: ' +
+        (err?.status ?? 'unknown') +
+        ' - ' +
+        (err?.error?.message ?? err?.message ?? 'Unknown error');
+    },
+  });
+}
 }

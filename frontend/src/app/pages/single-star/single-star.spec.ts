@@ -89,9 +89,11 @@ describe('SingleStar', () => {
     expect(locationMock.back).toHaveBeenCalled();
   });
 
-  // add to cart
-  it('should add movie to cart', () => {
+  // add to cart + navigate
+  it('should add movie to cart and navigate to cart page', () => {
     component.addToCart('1', 'Movie 1');
+
     expect(cartServiceMock.addToCart).toHaveBeenCalledWith('1', 1);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/cart']);
   });
 });

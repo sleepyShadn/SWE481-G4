@@ -53,23 +53,23 @@ export class SingleMovie implements OnInit {
   }
 
   addToCart(movie: MovieDetails) {
-    this.error = '';
+  this.error = '';
 
-    console.log('Trying to add movie to cart:', movie.id);
+  console.log('Trying to add movie to cart:', movie.id);
 
-    this.cartService.addToCart(movie.id, 1).subscribe({
-      next: (updatedCart) => {
-        console.log('Cart updated:', updatedCart);
-        alert(`${movie.title} has been added to your cart!`);
-      },
-      error: (err) => {
-        console.error('Add to cart failed:', err);
-        this.error =
-          'Could not add to cart. Status: ' +
-          (err?.status ?? 'unknown') +
-          ' - ' +
-          (err?.error?.message ?? err?.message ?? 'Unknown error');
-      },
-    });
-  }
+  this.cartService.addToCart(movie.id, 1).subscribe({
+    next: (updatedCart) => {
+      console.log('Cart updated:', updatedCart);
+      this.router.navigate(['/cart']);
+    },
+    error: (err) => {
+      console.error('Add to cart failed:', err);
+      this.error =
+        'Could not add to cart. Status: ' +
+        (err?.status ?? 'unknown') +
+        ' - ' +
+        (err?.error?.message ?? err?.message ?? 'Unknown error');
+    },
+  });
+}
 }

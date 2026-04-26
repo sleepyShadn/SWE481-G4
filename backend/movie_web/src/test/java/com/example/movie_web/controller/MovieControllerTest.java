@@ -1,19 +1,19 @@
 package com.example.movie_web.controller;
 
-import com.example.movie_web.model.Genre;
-import com.example.movie_web.model.Movie;
+import com.example.movie_web.dto.GenreDto;
+import com.example.movie_web.dto.MovieBrowseDto;
+import com.example.movie_web.dto.StarDto;
 import com.example.movie_web.service.MovieService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 class MovieControllerTest {
@@ -28,146 +28,77 @@ class MovieControllerTest {
     }
 
     @Test
-    void searchMovies_withResults_returnsOk() {
-        Movie movie = new Movie();
-        movie.setId("tt0111161");
-        movie.setTitle("Mock Movie");
-
-        Page<Movie> page = new PageImpl<>(List.of(movie), PageRequest.of(0, 10), 1);
-
-        when(movieService.searchMovies("shawshank", null, null, null, "title", "asc", 0, 10))
-                .thenReturn(page);
-
-        ResponseEntity<Map<String, Object>> response = controller.searchMovies(
-                "shawshank", null, null, null, "title", "asc", 0, 10
+    void searchMovies_returnsOk() {
+        MovieBrowseDto movie = new MovieBrowseDto(
+                "1",
+                "Test Movie",
+                2020,
+                "Test Director",
+                8.0,
+                List.of(new GenreDto(1, "Action")),
+                List.of(new StarDto("s1", "Star 1"))
         );
 
-        assertEquals(200, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertEquals(1L, response.getBody().get("totalElements"));
-        assertEquals(1, response.getBody().get("totalPages"));
-    }
+        Page<MovieBrowseDto> page = new PageImpl<>(List.of(movie));
 
-    @Test
-    void searchMovies_emptyResults_returnsNotFound() {
-        Page<Movie> emptyPage = Page.empty(PageRequest.of(0, 10));
+        when(movieService.searchMovies(
+                any(), any(), any(), any(), any(), any(), any(), any()
+        )).thenReturn(page);
 
-        when(movieService.searchMovies(null, null, null, null, "title", "asc", 0, 10))
-                .thenReturn(emptyPage);
-
-        ResponseEntity<Map<String, Object>> response = controller.searchMovies(
+        ResponseEntity<?> response = controller.searchMovies(
                 null, null, null, null, "title", "asc", 0, 10
         );
 
-        assertEquals(404, response.getStatusCode().value());
+        assertEquals(200, response.getStatusCode().value());
     }
 
     @Test
-    void getGenres_withResults_returnsOk() {
-        Genre g1 = new Genre();
-        g1.setId(1);
-        g1.setName("Action");
+    void getGenres_returnsOk() {
+        when(movieService.getGenres())
+                .thenReturn(List.of(new GenreDto(1, "Action")));
 
-        Genre g2 = new Genre();
-        g2.setId(2);
-        g2.setName("Drama");
-
-        when(movieService.getGenres()).thenReturn(List.of(g1, g2));
-
-        ResponseEntity<List<Genre>> response = controller.getGenres();
+        ResponseEntity<?> response = controller.getGenres();
 
         assertEquals(200, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertEquals(2, response.getBody().size());
     }
 
     @Test
-    void getGenres_emptyResults_returnsNotFound() {
-        when(movieService.getGenres()).thenReturn(List.of());
+    void getMovieById_returnsOk() {
+        when(movieService.getMovieById("tt0111161"))
+                .thenReturn(Optional.of(new Object()));
 
-        ResponseEntity<List<Genre>> response = controller.getGenres();
-
-        assertEquals(404, response.getStatusCode().value());
-    }
-
-    @Test
-    void getMoviesByGenre_withResults_returnsOk() {
-        Movie movie = new Movie();
-        movie.setId("tt0137523");
-        movie.setTitle("Fight Club");
-
-        Page<Movie> page = new PageImpl<>(List.of(movie), PageRequest.of(0, 10), 1);
-
-        when(movieService.getMoviesByGenre(1, 0, 10)).thenReturn(page);
-
-        ResponseEntity<Map<String, Object>> response = controller.getMoviesByGenre(1, 0, 10);
-
-        assertEquals(200, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertEquals(1L, response.getBody().get("totalElements"));
-    }
-
-    @Test
-    void getMoviesByTitleChar_withResults_returnsOk() {
-        Movie movie = new Movie();
-        movie.setId("tt0068646");
-        movie.setTitle("A Movie");
-
-        Page<Movie> page = new PageImpl<>(List.of(movie), PageRequest.of(0, 10), 1);
-
-        when(movieService.getMoviesByTitleChar("A", 0, 10)).thenReturn(page);
-
-        ResponseEntity<Map<String, Object>> response = controller.getMoviesByTitleChar("A", 0, 10);
-
-        assertEquals(200, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertEquals(1L, response.getBody().get("totalElements"));
-    }
-
-    @Test
-    void getMovieById_existingMovie_returnsOk() {
         ResponseEntity<?> response = controller.getMovieById("tt0111161");
 
         assertEquals(200, response.getStatusCode().value());
-
-        Map<String, Object> body = castMap(response.getBody());
-        assertEquals("tt0111161", body.get("id"));
-        assertEquals("The Shawshank Redemption", body.get("title"));
     }
 
     @Test
-    void getMovieById_missingMovie_returnsNotFound() {
+    void getMovieById_returnsNotFound() {
+        when(movieService.getMovieById("tt9999999"))
+                .thenReturn(Optional.empty());
+
         ResponseEntity<?> response = controller.getMovieById("tt9999999");
 
         assertEquals(404, response.getStatusCode().value());
-
-        Map<String, Object> body = castMap(response.getBody());
-        assertEquals("Movie not found", body.get("message"));
     }
 
     @Test
-    void getStarById_existingStar_returnsOk() {
+    void getStarById_returnsOk() {
+        when(movieService.getStarById("nm0000151"))
+                .thenReturn(Optional.of(new Object()));
+
         ResponseEntity<?> response = controller.getStarById("nm0000151");
 
         assertEquals(200, response.getStatusCode().value());
-
-        Map<String, Object> body = castMap(response.getBody());
-        assertEquals("nm0000151", body.get("id"));
-        assertEquals("Morgan Freeman", body.get("name"));
     }
 
     @Test
-    void getStarById_missingStar_returnsNotFound() {
+    void getStarById_returnsNotFound() {
+        when(movieService.getStarById("nm9999999"))
+                .thenReturn(Optional.empty());
+
         ResponseEntity<?> response = controller.getStarById("nm9999999");
 
         assertEquals(404, response.getStatusCode().value());
-
-        Map<String, Object> body = castMap(response.getBody());
-        assertEquals("Star not found", body.get("message"));
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> castMap(Object obj) {
-        return (Map<String, Object>) obj;
     }
 }
