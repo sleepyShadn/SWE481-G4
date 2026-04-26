@@ -32,7 +32,6 @@ export function isValidCardNumber(digits: string): boolean {
   return digits.length >= 13 && digits.length <= 19 && luhnValid(digits);
 }
 
-/** `expirationDate` from `<input type="date">` (YYYY-MM-DD). */
 export function isExpirationDateNotPast(yyyyMmDd: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(yyyyMmDd.trim());
   if (!m) {

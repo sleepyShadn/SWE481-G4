@@ -51,10 +51,7 @@ public class CartService {
 
     private static final String CART_SESSION_KEY = "SHOPPING_CART";
 
-    /**
-     * Default purchaser for checkout until checkout is wired to the authenticated user.
-     * Must exist in {@code customers} (FK from {@code sales}).
-     */
+    /** Default customer id for checkout; that customers row must exist. */
     private static final int DEFAULT_CHECKOUT_CUSTOMER_ID = 1;
 
     private final SaleRepository saleRepository;
@@ -306,23 +303,7 @@ public class CartService {
                 "message", "Cart cleared"
         ));
     }
-    /**
-     * POST /api/v1/cart/checkout
-     *
-     * Body (JSON) - example:
-     * {
-     *   "firstName": "John",
-     *   "lastName": "Doe",
-     *   "cardNumber": "1111-2222-3333-4444",
-     *   "expirationDate": "2030-12-31"
-     * }
-     *
-     * Behavior:
-     * - Cart must not be empty; each line must reference a movie that exists in {@code movies}.
-     * - Default {@code customerId} is {@code 1} ({@link #DEFAULT_CHECKOUT_CUSTOMER_ID}); that row must exist.
-     * - Inserts one {@code sales} row per purchased unit (transactional); {@code saleIds} are DB ids.
-     * - Clears the session cart only after inserts succeed.
-     */
+    // POST /api/v1/cart/checkout: validates cart and payment, writes sales rows, clears session cart on success.
     @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> processCheckout(CheckoutRequest req, HttpSession session) {
 
@@ -467,10 +448,7 @@ public class CartService {
         return null;
     }
 
-    /**
-     * Builds cart JSON for the client: session rows only store movieId + quantity;
-     * title is resolved from {@link MovieRepository} for display on cart/checkout pages.
-     */
+    // Adds title to cart JSON for the client; session lines stay movieId + quantity only.
     private List<Map<String, Object>> cartWithTitlesForJson(List<Map<String, Object>> cart) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> item : cart) {

@@ -10,10 +10,6 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
-/**
- * Maps the {@code creditcards} table. Used so checkout can rely on a real {@code customers}
- * row (FK from {@code sales}) without changing unrelated application flows.
- */
 @Entity
 @Table(name = "creditcards")
 @Getter

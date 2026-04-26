@@ -1,4 +1,3 @@
-// cart.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../environments/environment';
@@ -7,7 +6,6 @@ import { catchError, map, Observable, throwError } from 'rxjs';
 export interface CartItem {
   movieId: string;
   quantity: number;
-  /** Present when returned from GET/POST/PUT/DELETE cart (resolved server-side for display). */
   title?: string;
 }
 
@@ -41,19 +39,19 @@ export interface ApiFail {
 
 export type ApiRes<TData = unknown> = ApiOk<TData> | ApiFail;
 
+/**
+ * Calls `/api/v1/cart` (GET/POST/PUT/DELETE) and checkout on `/api/v1/cart/checkout`.
+ * Uses `withCredentials: true` so session cookies are sent.
+ */
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly base = environment.apiBaseUrl;
   private readonly url = `${this.base}/cart`;
 
-  // ✅ مهم: يرسل الكوكيز مع الطلبات (JSESSIONID)
   private readonly opts = { withCredentials: true };
 
   constructor(private readonly http: HttpClient) {}
 
-  /**
-   * Maps HTTP failures and Spring {@code ErrorBody} / cart envelope JSON to a single message string.
-   */
   private parseBackendError(err: unknown): string {
     if (err instanceof HttpErrorResponse) {
       const body = err.error;

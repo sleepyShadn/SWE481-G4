@@ -16,7 +16,7 @@
   margin-inline: auto;
 }
 
-/* Wide enough for three columns on tablet+; narrowed via @media on small viewports (see movieList 767.98 / 575.98). */
+
 .cart-table {
   min-width: 28rem;
 }
@@ -37,7 +37,7 @@
   max-width: 5.5rem;
 }
 
-/* —— Responsive: align with movieList.scss + login.scss (991.98 / 767.98 / 575.98) —— */
+
 
 @media (max-width: 991.98px) {
   .checkout-store-shell {

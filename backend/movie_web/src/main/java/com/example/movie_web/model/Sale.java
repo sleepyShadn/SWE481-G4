@@ -12,10 +12,6 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
-/**
- * Maps the {@code sales} table. Checkout inserts one row per purchased unit; {@code id} is
- * database-generated (IDENTITY).
- */
 @Entity
 @Table(name = "sales")
 @Getter

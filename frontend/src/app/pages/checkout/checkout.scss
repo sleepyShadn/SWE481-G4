@@ -1,4 +1,4 @@
-/* Match MovieStore / movieList dark cinematic shell so checkout does not look like a separate app. */
+
 .checkout-store-shell {
   min-height: 100vh;
   padding: 2rem 0 3rem;
@@ -15,7 +15,7 @@
   max-width: 100%;
 }
 
-/* —— Responsive: same breakpoints as movieList.scss + login.scss —— */
+
 
 @media (max-width: 991.98px) {
   .checkout-store-shell {
