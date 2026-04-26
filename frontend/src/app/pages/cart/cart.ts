@@ -1,12 +1,10 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { CartService } from '../../services/cart.service';
+import { CartItem, CartService } from '../../services/cart.service';
+import { CartLineDisplay, cartItemsToDisplayLines } from '../../shared/cart-checkout.utils';
 
-export interface CartItem {
-  movieId: string;
-  quantity: number;
-}
+export type { CartLineDisplay };
 
 @Component({
   selector: 'app-cart',
@@ -18,7 +16,7 @@ export interface CartItem {
 export class CartPage implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
-  cart = signal<CartItem[]>([]);
+  cart = signal<CartLineDisplay[]>([]);
 
   constructor(private cartService: CartService) {}
 
@@ -26,22 +24,31 @@ export class CartPage implements OnInit {
     this.loadCart();
   }
 
+  private applyCartItems(items: CartItem[]): void {
+    this.cart.set(cartItemsToDisplayLines(items));
+  }
+
   loadCart() {
     this.loading.set(true);
     this.error.set(null);
 
     this.cartService.getCart().subscribe({
-      next: (items) => this.cart.set(items),
-      error: (e) => this.error.set(e?.message ?? 'Failed to load cart'),
-      complete: () => this.loading.set(false),
+      next: (items) => {
+        this.applyCartItems(items);
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.error.set(e?.message ?? 'Failed to load cart');
+        this.loading.set(false);
+      },
     });
   }
 
-  inc(item: CartItem) {
+  inc(item: CartLineDisplay) {
     this.setQty(item.movieId, item.quantity + 1);
   }
 
-  dec(item: CartItem) {
+  dec(item: CartLineDisplay) {
     const next = item.quantity - 1;
     if (next < 1) return;
     this.setQty(item.movieId, next);
@@ -52,9 +59,14 @@ export class CartPage implements OnInit {
     this.error.set(null);
 
     this.cartService.updateQuantity(movieId, quantity).subscribe({
-      next: (items) => this.cart.set(items),
-      error: (e) => this.error.set(e?.message ?? 'Failed to update'),
-      complete: () => this.loading.set(false),
+      next: (items) => {
+        this.applyCartItems(items);
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.error.set(e?.message ?? 'Failed to update');
+        this.loading.set(false);
+      },
     });
   }
 
@@ -68,9 +80,14 @@ export class CartPage implements OnInit {
     this.error.set(null);
 
     this.cartService.removeFromCart(movieId).subscribe({
-      next: (items) => this.cart.set(items),
-      error: (e) => this.error.set(e?.message ?? 'Failed to remove'),
-      complete: () => this.loading.set(false),
+      next: (items) => {
+        this.applyCartItems(items);
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.error.set(e?.message ?? 'Failed to remove');
+        this.loading.set(false);
+      },
     });
   }
 
@@ -79,9 +96,14 @@ export class CartPage implements OnInit {
     this.error.set(null);
 
     this.cartService.clearCart().subscribe({
-      next: () => this.cart.set([]),
-      error: (e) => this.error.set(e?.message ?? 'Failed to clear'),
-      complete: () => this.loading.set(false),
+      next: () => {
+        this.cart.set([]);
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.error.set(e?.message ?? 'Failed to clear');
+        this.loading.set(false);
+      },
     });
   }
 

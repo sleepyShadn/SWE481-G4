@@ -136,6 +136,109 @@ SELECT COUNT(*) FROM ratings;
 
 ---
 
+## Checkout API contract (internal REST)
+
+This documents the **checkout** endpoint used by the Angular app (`CartService.checkout`). The cart lives in the **server HTTP session**; the browser must send cookies (`JSESSIONID`) on checkout requests (the frontend uses `withCredentials: true`).
+
+**Base path (relative to backend context):** `/api/v1/cart`  
+**Checkout:** `POST /api/v1/cart/checkout`
+
+**Full URL example:** `{apiBaseUrl}/cart/checkout` where `apiBaseUrl` is the value in `frontend/src/environments/environment.ts` (typically ends with `/api/v1`).
+
+### Prerequisites
+
+* The same session must already contain a **non-empty** cart (via `POST /api/v1/cart`, etc.). If the session cart is missing or empty, checkout returns **400** with the business error envelope below.
+* **Content-Type:** `application/json`
+* **Database:** Checkout inserts one row into the PostgreSQL **`sales`** table for each purchased unit (`quantity` on each cart line). Each `movieId` in the cart must exist in **`movies`**. A **`customers`** row with **`id = 1`** must exist (see `customerId` below); the schema’s FK from `sales` to `customers` and `movies` is enforced at insert time.
+
+### Request body (JSON)
+
+| Field | Type | Constraints |
+| ----- | ---- | ------------- |
+| `firstName` | string | Required, non-blank (`@NotBlank` on `CheckoutRequest`) |
+| `lastName` | string | Required, non-blank |
+| `cardNumber` | string | Required, non-blank |
+| `expirationDate` | string (JSON date) | Required; ISO-8601 **date** only, e.g. `"2030-12-31"` (`LocalDate` in `CheckoutRequest`) |
+
+**Example:**
+
+```json
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "cardNumber": "1111-2222-3333-4444",
+  "expirationDate": "2030-12-31"
+}
+```
+
+### Success response (**200 OK**)
+
+Envelope matches other cart endpoints: `success`, `message`, and `data`.
+
+```json
+{
+  "success": true,
+  "message": "Checkout successful",
+  "data": {
+    "saleDate": "2026-04-21",
+    "customerId": 1,
+    "saleIds": [42, 43, 44]
+  }
+}
+```
+
+* **`saleDate`:** server date when checkout ran (`LocalDate`, serialized as an ISO date string).
+* **`customerId`:** currently **fixed to `1`** (temporary until checkout is wired to the authenticated user). The row **must exist** in `customers` or checkout fails before any insert.
+* **`saleIds`:** one database-generated **`sales.id`** (IDENTITY) per purchased unit (each cart line’s `quantity` produces that many inserts). Processing is **transactional**: if persistence fails, no sale rows from that request remain and the **session cart is not cleared**.
+* On success, after all inserts commit, the **session cart is cleared** (`SHOPPING_CART` removed).
+
+### Business-rule errors (**400 Bad Request**)
+
+When `CartService.processCheckout` rejects the request, the body is a small map (not the global `ErrorBody` shape):
+
+```json
+{
+  "success": false,
+  "message": "Cart is empty"
+}
+```
+
+Possible `message` values from checkout logic today:
+
+| `message` | Meaning |
+| --------- | ------- |
+| `Cart is empty` | No session cart or empty list |
+| `Missing required payment fields` | Blank name/card or null expiration (also guarded by `@Valid` for normal JSON bodies) |
+| `Invalid cart format in session` | A cart entry is not a map |
+| `Cart item must contain movieId and quantity >= 1` | Bad or missing `movieId` / `quantity` on a line |
+| `Checkout is not available: missing default customer record (id=1)` | No `customers` row with id `1` |
+| `Unknown movie in cart: <movieId>` | `movieId` is not present in `movies` |
+| `Checkout could not be completed (database constraint violation)` | Insert failed (e.g. FK); the transaction is rolled back |
+
+### Validation / parse errors (**400 Bad Request**)
+
+If the JSON fails bean validation (`@Valid` on `CheckoutRequest`) or is malformed, `GlobalExceptionHandler` returns **`ErrorBody`** (different from the `{ success, message }` cart envelope):
+
+```json
+{
+  "timestamp": "2026-04-21T12:00:00.123Z",
+  "status": 400,
+  "error": "Bad Request",
+  "exception": "org.springframework.web.bind.MethodArgumentNotValidException",
+  "message": "Validation failed: firstName: must not be blank; ...",
+  "path": "/api/v1/cart/checkout"
+}
+```
+
+Malformed JSON uses the same `ErrorBody` shape with `message` describing the parse error.
+
+### Notes for frontend clients
+
+* **200** cart-style responses: read `success` and `data` for checkout result fields.
+* **400** responses may be either **`{ success: false, message }`** or **`ErrorBody`**; clients that display errors should handle **both** shapes until a future refactor unifies them.
+
+---
+
 ## Testing Documentation
 
 ### Types of Tests Implemented

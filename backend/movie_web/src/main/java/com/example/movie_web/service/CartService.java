@@ -1,14 +1,19 @@
 package com.example.movie_web.service;
 
 import jakarta.servlet.http.HttpSession;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.movie_web.model.CartItem;
 import com.example.movie_web.model.CheckoutRequest;
+import com.example.movie_web.model.Movie;
 import com.example.movie_web.model.Sale;
+import com.example.movie_web.repository.CustomerRepository;
+import com.example.movie_web.repository.MovieRepository;
+import com.example.movie_web.repository.SaleRepository;
 
-import java.util.concurrent.atomic.AtomicInteger;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -38,17 +43,32 @@ import java.util.*;
  * - data: object
  *
  * Notes:
- * - This is a MOCK implementation used to demonstrate behavior and response format.
- * - In later phases you may:
- *   (1) validate movieId exists in DB
- *   (2) enforce stock rules, etc.
- *   (3) replace Map-based cart with a dedicated Cart model
+ * - Cart lines remain session-based.
+ * - Checkout persists one {@link Sale} row per purchased unit and returns database-generated ids.
  */
 @Service
 public class CartService {
 
     private static final String CART_SESSION_KEY = "SHOPPING_CART";
-       private static final AtomicInteger SALE_ID_SEQ = new AtomicInteger(1000);
+
+    /**
+     * Default purchaser for checkout until checkout is wired to the authenticated user.
+     * Must exist in {@code customers} (FK from {@code sales}).
+     */
+    private static final int DEFAULT_CHECKOUT_CUSTOMER_ID = 1;
+
+    private final SaleRepository saleRepository;
+    private final MovieRepository movieRepository;
+    private final CustomerRepository customerRepository;
+
+    public CartService(
+            SaleRepository saleRepository,
+            MovieRepository movieRepository,
+            CustomerRepository customerRepository) {
+        this.saleRepository = saleRepository;
+        this.movieRepository = movieRepository;
+        this.customerRepository = customerRepository;
+    }
     /**
      * Add a movie to the cart.
      *
@@ -115,7 +135,7 @@ public class CartService {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Added to cart",
-                "data", Map.of("cart", cart)
+                "data", Map.of("cart", cartWithTitlesForJson(cart))
         ));
     }
 
@@ -138,7 +158,7 @@ public class CartService {
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "data", Map.of("cart", cart)
+                "data", Map.of("cart", cartWithTitlesForJson(cart))
         ));
     }
 
@@ -212,7 +232,7 @@ public class CartService {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Quantity updated",
-                "data", Map.of("cart", cart)
+                "data", Map.of("cart", cartWithTitlesForJson(cart))
         ));
     }
 
@@ -262,7 +282,7 @@ public class CartService {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Removed from cart",
-                "data", Map.of("cart", cart)
+                "data", Map.of("cart", cartWithTitlesForJson(cart))
         ));
     }
 
@@ -286,7 +306,7 @@ public class CartService {
                 "message", "Cart cleared"
         ));
     }
- /**
+    /**
      * POST /api/v1/cart/checkout
      *
      * Body (JSON) - example:
@@ -297,28 +317,13 @@ public class CartService {
      *   "expirationDate": "2030-12-31"
      * }
      *
-     * Behavior (Mock):
-     * - Cart must not be empty.
-     * - Required payment fields must exist (mock validation only).
-     * - Generates mock saleIds (no DB insert yet).
-     * - Clears the cart from session.
-     *
-     * Success (200):
-     * {
-     *   "success": true,
-     *   "message": "Checkout successful (mock)",
-     *   "data": {
-     *     "saleDate": "2026-02-24",
-     *     "customerId": 1,
-     *     "saleIds": [1001,1002,...]
-     *   }
-     * }
-     *
-     * Error (400):
-     * - Cart empty
-     * - Missing required payment fields
-     * - Invalid cart format in session
+     * Behavior:
+     * - Cart must not be empty; each line must reference a movie that exists in {@code movies}.
+     * - Default {@code customerId} is {@code 1} ({@link #DEFAULT_CHECKOUT_CUSTOMER_ID}); that row must exist.
+     * - Inserts one {@code sales} row per purchased unit (transactional); {@code saleIds} are DB ids.
+     * - Clears the session cart only after inserts succeed.
      */
+    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> processCheckout(CheckoutRequest req, HttpSession session) {
 
         Object cartObj = session.getAttribute(CART_SESSION_KEY);
@@ -330,7 +335,6 @@ public class CartService {
             ));
         }
 
-        
         if (req == null ||
                 isBlank(req.getFirstName()) ||
                 isBlank(req.getLastName()) ||
@@ -343,47 +347,80 @@ public class CartService {
             ));
         }
 
-        int customerId = 1;
+        LocalDate expiration = req.getExpirationDate();
+        if (expiration.isBefore(LocalDate.now())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Expiration date must be today or in the future."
+            ));
+        }
 
+        if (!isValidCardNumber(req.getCardNumber())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Invalid card number."
+            ));
+        }
+
+        if (!customerRepository.existsById(DEFAULT_CHECKOUT_CUSTOMER_ID)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Checkout is not available: missing default customer record (id="
+                            + DEFAULT_CHECKOUT_CUSTOMER_ID + ")"
+            ));
+        }
+
+        int customerId = DEFAULT_CHECKOUT_CUSTOMER_ID;
         LocalDate saleDate = LocalDate.now();
         List<Integer> saleIds = new ArrayList<>();
 
-        for (Object itemObj : rawList) {
-            if (!(itemObj instanceof Map<?, ?> m)) {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "success", false,
-                        "message", "Invalid cart format in session"
-                ));
+        try {
+            for (Object itemObj : rawList) {
+                if (!(itemObj instanceof Map<?, ?> m)) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "success", false,
+                            "message", "Invalid cart format in session"
+                    ));
+                }
+
+                String movieId = toStr(m.get("movieId"));
+                Integer quantity = toInt(m.get("quantity"));
+
+                if (isBlank(movieId) || quantity == null || quantity < 1) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "success", false,
+                            "message", "Cart item must contain movieId and quantity >= 1"
+                    ));
+                }
+
+                if (!movieRepository.existsById(movieId)) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "success", false,
+                            "message", "Unknown movie in cart: " + movieId
+                    ));
+                }
+
+                for (int i = 0; i < quantity; i++) {
+                    Sale sale = new Sale();
+                    sale.setCustomerId(customerId);
+                    sale.setMovieId(movieId);
+                    sale.setSaleDate(saleDate);
+                    saleRepository.saveAndFlush(sale);
+                    saleIds.add(sale.getId());
+                }
             }
-
-            String movieId = toStr(m.get("movieId"));
-            Integer quantity = toInt(m.get("quantity"));
-
-            if (isBlank(movieId) || quantity == null || quantity < 1) {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "success", false,
-                        "message", "Cart item must contain movieId and quantity >= 1"
-                ));
-            }
-
-            for (int i = 0; i < quantity; i++) {
-                int saleId = SALE_ID_SEQ.incrementAndGet();
-                Sale sale = new Sale();
-                sale.setId(saleId);
-                sale.setCustomerId(customerId);
-                sale.setMovieId(movieId);
-                sale.setSaleDate(saleDate);
-
-                saleIds.add(saleId);
-            }
+        } catch (DataIntegrityViolationException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Checkout could not be completed (database constraint violation)"
+            ));
         }
 
-  
         session.removeAttribute(CART_SESSION_KEY);
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "Checkout successful (mock)",
+                "message", "Checkout successful",
                 "data", Map.of(
                         "saleDate", saleDate,
                         "customerId", customerId,
@@ -428,5 +465,62 @@ public class CartService {
             try { return Integer.parseInt(s.trim()); } catch (Exception ignored) {}
         }
         return null;
+    }
+
+    /**
+     * Builds cart JSON for the client: session rows only store movieId + quantity;
+     * title is resolved from {@link MovieRepository} for display on cart/checkout pages.
+     */
+    private List<Map<String, Object>> cartWithTitlesForJson(List<Map<String, Object>> cart) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> item : cart) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            String movieId = toStr(item.get("movieId"));
+            row.put("movieId", movieId);
+            row.put("quantity", item.get("quantity"));
+            String title = isBlank(movieId) ? "" : movieRepository.findById(movieId).map(Movie::getTitle).orElse(movieId);
+            row.put("title", title);
+            out.add(row);
+        }
+        return out;
+    }
+
+    private static String normalizeCardDigits(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c >= '0' && c <= '9') {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean luhnValid(String digits) {
+        int sum = 0;
+        boolean alternate = false;
+        for (int i = digits.length() - 1; i >= 0; i--) {
+            int n = digits.charAt(i) - '0';
+            if (n < 0 || n > 9) {
+                return false;
+            }
+            if (alternate) {
+                n *= 2;
+                if (n > 9) {
+                    n -= 9;
+                }
+            }
+            sum += n;
+            alternate = !alternate;
+        }
+        return sum % 10 == 0;
+    }
+
+    private static boolean isValidCardNumber(String raw) {
+        String d = normalizeCardDigits(raw);
+        return d.length() >= 13 && d.length() <= 19 && luhnValid(d);
     }
 }

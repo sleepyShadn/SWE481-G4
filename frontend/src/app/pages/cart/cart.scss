@@ -1,64 +1,25 @@
+/* Same shell as checkout / movieList for a consistent “MovieStore” look on the cart → checkout path. */
+.checkout-store-shell {
+  min-height: 100vh;
+  padding: 2rem 0 3rem;
+  background:
+    linear-gradient(rgba(4, 6, 10, 0.8), rgba(4, 6, 10, 0.88)),
+    url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80')
+      no-repeat center center fixed;
+  background-size: cover;
+}
+
 .cart-page {
-  max-width: 900px;
-  margin: 48px auto;
-  padding: 0 16px;
-}
-
-h1 {
-  font-size: 32px;
-  margin: 0 0 18px;
-}
-
-.alert {
-  padding: 10px 12px;
-  border-radius: 8px;
-  margin: 12px 0;
-  background: rgba(0, 0, 0, 0.06);
-}
-
-.alert-error {
-  background: rgba(255, 0, 0, 0.12);
-}
-
-.empty {
-  margin-top: 10px;
-  opacity: 0.85;
-}
-
-.link {
-  display: inline-block;
-  margin-top: 8px;
-  text-decoration: underline;
-}
-
-.card {
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 10px;
-  overflow: hidden;
-  background: #fff;
+  max-width: 960px;
+  margin-inline: auto;
 }
 
 .cart-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.cart-table thead th {
-  text-align: left;
-  font-weight: 600;
-  padding: 14px 16px;
-  background: rgba(0, 0, 0, 0.04);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-.cart-table tbody td {
-  padding: 14px 16px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  vertical-align: middle;
+  min-width: 28rem;
 }
 
 .col-movie {
-  width: 60%;
+  width: 55%;
 }
 
 .col-qty {
@@ -66,57 +27,9 @@ h1 {
 }
 
 .col-actions {
-  width: 20%;
+  width: 25%;
 }
 
-.qty input {
-  width: 70px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  outline: none;
-}
-
-.actions {
-  text-align: right;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-}
-
-.btn {
-  border: 0;
-  border-radius: 6px;
-  padding: 10px 14px;
-  cursor: pointer;
-  font-weight: 600;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-secondary {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.btn-danger {
-  background: #d9534f;
-  color: #fff;
-}
-
-.btn-success {
-  background: #2e8b57;
-  color: #fff;
-}
-
-.btn-link {
-  background: transparent;
-  text-decoration: underline;
-  font-weight: 600;
+.qty-input {
+  max-width: 5.5rem;
 }
