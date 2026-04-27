@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of, throwError, Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 
 import { LoginComponent } from './login';
 import { AuthService } from '../../services/auth.service';
@@ -12,19 +13,18 @@ describe('LoginComponent (AAA)', () => {
   let component: LoginComponent;
 
   let authSpy: { login: ReturnType<typeof vi.fn> };
-  let routerSpy: { navigate: ReturnType<typeof vi.fn> };
+  let router: Router;
 
   beforeEach(async () => {
     authSpy = { login: vi.fn() };
-    routerSpy = { navigate: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
-      providers: [
-        { provide: AuthService, useValue: authSpy },
-        { provide: Router, useValue: routerSpy },
-      ],
+      providers: [{ provide: AuthService, useValue: authSpy }, provideRouter([])],
     }).compileComponents();
+
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
@@ -62,45 +62,45 @@ describe('LoginComponent (AAA)', () => {
 
   it('submit(): success -> navigate to /movies and stop loading (AAA)', async () => {
     authSpy.login.mockReturnValue(of({ token: 'x' }));
+
     component.email = 'admin@demo.com';
     component.password = 'admin123';
 
     component.submit();
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
     expect(component.loading()).toBe(false);
     expect(component.error()).toBe('');
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/movies']);
+    expect(router.navigate).toHaveBeenCalledWith(['/movies']);
   });
 
   it('submit(): error -> show backend message and stop loading (AAA)', async () => {
     authSpy.login.mockReturnValue(
       throwError(() => ({ error: { message: 'Invalid email or password' } })),
     );
+
     component.email = 'wrong@demo.com';
     component.password = 'wrong';
 
     component.submit();
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
     expect(component.loading()).toBe(false);
     expect(component.error()).toBe('Invalid email or password');
-    expect(routerSpy.navigate).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('submit(): error -> fallback to "Invalid email or password" if backend message missing (AAA)', async () => {
     authSpy.login.mockReturnValue(throwError(() => ({})));
+
     component.email = 'wrong@demo.com';
     component.password = 'wrong';
 
     component.submit();
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
     expect(component.loading()).toBe(false);
     expect(component.error()).toBe('Invalid email or password');

@@ -1,0 +1,147 @@
+<div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+  <div class="card shadow-sm w-100" style="max-width: 620px">
+    <div class="card-body p-4">
+      <span class="badge text-bg-secondary mb-2">Customer Registration</span>
+
+      <h1 class="h3 mb-2">Create Account</h1>
+      <p class="text-muted mb-4">Register to browse, search, and rent movies.</p>
+
+      <form (ngSubmit)="register()">
+        <h2 class="h6 mb-3">Customer Information</h2>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="firstName" class="form-label">First Name</label>
+            <input
+              id="firstName"
+              class="form-control"
+              name="firstName"
+              [(ngModel)]="firstName"
+              maxlength="50"
+              required
+            />
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label for="lastName" class="form-label">Last Name</label>
+            <input
+              id="lastName"
+              class="form-control"
+              name="lastName"
+              [(ngModel)]="lastName"
+              maxlength="50"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="address" class="form-label">Address</label>
+          <input
+            id="address"
+            class="form-control"
+            name="address"
+            [(ngModel)]="address"
+            maxlength="200"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input
+            id="email"
+            type="email"
+            class="form-control"
+            name="email"
+            [(ngModel)]="email"
+            maxlength="50"
+            required
+          />
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label">Password</label>
+          <input
+            id="password"
+            type="password"
+            class="form-control"
+            name="password"
+            [(ngModel)]="password"
+            minlength="6"
+            maxlength="20"
+            required
+          />
+        </div>
+
+        <hr />
+
+        <h2 class="h6 mb-3">Credit Card Information</h2>
+
+        <div class="mb-3">
+          <label for="creditCardId" class="form-label">Credit Card ID</label>
+          <input
+            id="creditCardId"
+            class="form-control"
+            name="creditCardId"
+            [(ngModel)]="creditCardId"
+            maxlength="20"
+            placeholder="CC123456789"
+            required
+          />
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="creditCardFirstName" class="form-label">Card First Name</label>
+            <input
+              id="creditCardFirstName"
+              class="form-control"
+              name="creditCardFirstName"
+              [(ngModel)]="creditCardFirstName"
+              maxlength="50"
+              required
+            />
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label for="creditCardLastName" class="form-label">Card Last Name</label>
+            <input
+              id="creditCardLastName"
+              class="form-control"
+              name="creditCardLastName"
+              [(ngModel)]="creditCardLastName"
+              maxlength="50"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="creditCardExpiration" class="form-label">Expiration Date</label>
+          <input
+            id="creditCardExpiration"
+            type="date"
+            class="form-control"
+            name="creditCardExpiration"
+            [(ngModel)]="creditCardExpiration"
+            required
+          />
+        </div>
+
+        <div *ngIf="error" class="alert alert-danger">
+          {{ error }}
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit" [disabled]="loading">
+          {{ loading ? 'Creating account...' : 'Register' }}
+        </button>
+
+        <div class="text-center mt-3">
+          Already have an account?
+          <a routerLink="/login">Login</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -4,6 +4,7 @@ import com.example.movie_web.model.Customer;
 import com.example.movie_web.model.auth.AuthResponse;
 import com.example.movie_web.model.auth.LoginRequest;
 import com.example.movie_web.model.auth.UserResponse;
+import com.example.movie_web.repository.CreditCardRepository;
 import com.example.movie_web.repository.CustomerRepository;
 import com.example.movie_web.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,13 +22,20 @@ class AuthServiceTest {
 
     private JwtService jwtService;
     private CustomerRepository customerRepository;
+    private CreditCardRepository creditCardRepository;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         jwtService = mock(JwtService.class);
         customerRepository = mock(CustomerRepository.class);
-        authService = new AuthService(jwtService, customerRepository);
+        creditCardRepository = mock(CreditCardRepository.class);
+
+        authService = new AuthService(
+                jwtService,
+                customerRepository,
+                creditCardRepository
+        );
     }
 
     @Test

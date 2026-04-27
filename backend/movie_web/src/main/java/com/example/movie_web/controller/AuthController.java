@@ -2,6 +2,7 @@ package com.example.movie_web.controller;
 
 import com.example.movie_web.model.auth.AuthResponse;
 import com.example.movie_web.model.auth.LoginRequest;
+import com.example.movie_web.model.auth.RegisterRequest;
 import com.example.movie_web.model.auth.UserResponse;
 import com.example.movie_web.service.AuthService;
 import jakarta.validation.Valid;
@@ -10,122 +11,117 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * REST controller that exposes authentication endpoints for the frontend.
+ * Controller responsible for handling authentication-related HTTP requests.
  *
- * Base path:
- * - /api/v1/auth
- *
- * Endpoints:
- * - POST /login  -> authenticate user and return JWT token + user info
- * - POST /logout -> validate logout request and return 204 No Content
- * - GET /me      -> return the currently authenticated user's basic info
+ * Main responsibilities:
+ * - Receive registration requests from the client
+ * - Receive login requests and return JWT authentication responses
+ * - Handle logout requests
+ * - Return the currently authenticated user's information
  *
  * Notes:
- * - This project uses JWT-based stateless authentication.
- * - Login is validated against the customers table through AuthService.
- * - Logout is stateless, so the server does not invalidate the token by default.
- *   The frontend is responsible for deleting the token from local storage/session storage.
- * - The /me endpoint reads the authenticated user from Spring Security's Authentication object,
- *   which is populated by the JWT filter after token validation.
+ * - This controller only handles request and response mapping
+ * - The actual authentication logic is handled inside AuthService
+ * - Request validation is applied using @Valid before passing data to the service
+ * - All endpoints are grouped under /api/v1/auth
  */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
     /**
-     * Authentication service that contains the actual auth business logic.
+     * Service used to perform authentication-related business logic.
      */
     private final AuthService auth;
 
     /**
-     * Constructor injection for authentication service.
+     * Constructor injection for the authentication service.
      *
-     * @param auth service responsible for login, logout, and current-user logic
+     * @param auth service responsible for registration, login, logout, and current user logic
      */
     public AuthController(AuthService auth) {
         this.auth = auth;
     }
 
     /**
+     * Registers a new user.
+     *
+     * Flow:
+     * 1. Receive registration data from the request body
+     * 2. Validate the request fields using @Valid
+     * 3. Pass the registration request to AuthService
+     * 4. Return the created user's basic information
+     *
+     * @param req registration request containing user and credit card data
+     * @return response containing registered user information
+     */
+    @PostMapping("/register")
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest req) {
+        // Delegate registration logic to AuthService
+        return ResponseEntity.ok(auth.register(req));
+    }
+
+    /**
      * Authenticates a user using email and password.
      *
-     * Request:
-     * - POST /api/v1/auth/login
-     * - Body: { "email": "...", "password": "..." }
+     * Flow:
+     * 1. Receive login credentials from the request body
+     * 2. Validate the request fields using @Valid
+     * 3. Pass the login request to AuthService
+     * 4. Return JWT token information and authenticated user data
      *
-     * Response:
-     * - 200 OK with:
-     *   {
-     *     "token": "...",
-     *     "type": "Bearer",
-     *     "expiresIn": 3600,
-     *     "user": {
-     *       "email": "...",
-     *       "role": "USER"
-     *     }
-     *   }
-     *
-     * Failure cases:
-     * - 400 Bad Request for invalid request body / validation failure
-     * - 401 Unauthorized for invalid email or password
-     *
-     * @param req validated login request body
-     * @return JWT auth response containing token and basic user info
+     * @param req login request containing email and password
+     * @return response containing JWT token, token metadata, and user information
      */
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
+        // Delegate login validation and token generation to AuthService
         return ResponseEntity.ok(auth.login(req));
     }
 
     /**
-     * Handles logout for the current user.
+     * Logs out the current user.
      *
-     * Request:
-     * - POST /api/v1/auth/logout
-     * - Optional header: Authorization: Bearer <token>
+     * Since JWT authentication is stateless, logout does not remove a server-side
+     * session. The service only validates the Authorization header format when it
+     * is provided, while the frontend is responsible for deleting the token locally.
      *
-     * Response:
-     * - 204 No Content
-     *
-     * Important:
-     * - JWT authentication is stateless, so logout does not invalidate the token on the server
-     *   by default.
-     * - The frontend should remove the stored token after successful logout.
-     * - This endpoint currently validates header format only when the header is present.
+     * Flow:
+     * 1. Read the Authorization header if it exists
+     * 2. Pass the header to AuthService for validation
+     * 3. Return 204 No Content after successful logout handling
      *
      * @param authHeader optional Authorization header from the request
-     * @return empty 204 No Content response
+     * @return empty response with 204 No Content status
      */
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
             @RequestHeader(value = "Authorization", required = false) String authHeader
     ) {
+        // Delegate logout header validation to AuthService
         auth.logout(authHeader);
+
+        // Return successful empty response
         return ResponseEntity.noContent().build();
     }
 
     /**
-     * Returns the currently authenticated user's basic information.
+     * Returns the currently authenticated user's information.
      *
-     * Request:
-     * - GET /api/v1/auth/me
-     * - Header: Authorization: Bearer <token>
+     * The Authentication object is provided by Spring Security after the request
+     * is authenticated successfully through the JWT filter.
      *
-     * Response:
-     * - 200 OK with:
-     *   {
-     *     "email": "...",
-     *     "role": "USER"
-     *   }
+     * Flow:
+     * 1. Receive the Authentication object from Spring Security
+     * 2. Pass it to AuthService
+     * 3. Return the authenticated user's basic information
      *
-     * Failure cases:
-     * - 401 Unauthorized if the user is not authenticated
-     *
-     * @param authentication current authentication object from Spring Security
-     * @return authenticated user's email and role
+     * @param authentication current authenticated user context
+     * @return response containing authenticated user information
      */
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(Authentication authentication) {
+        // Delegate current-user extraction logic to AuthService
         return ResponseEntity.ok(auth.me(authentication));
     }
 }
