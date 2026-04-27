@@ -30,6 +30,7 @@ jobs:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       BACKEND_PORT: 8080
+      PGPASSWORD: postgres
 
     defaults:
       run:
@@ -50,13 +51,30 @@ jobs:
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
-      - name: Initialize database schema and data
+      - name: Show repo files
         working-directory: .
-        env:
-          PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d moviedb -f db/createtable.sql
-          psql -h localhost -U postgres -d moviedb -f db/movie-data.sql
+          pwd
+          ls -la
+          ls -la db
+
+      - name: Initialize database schema
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Initialize database data
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+
+      - name: Verify database tables and data
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -c "\dt"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM genres;"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM stars;"
 
       - name: Run backend tests
         run: ./mvnw clean test
