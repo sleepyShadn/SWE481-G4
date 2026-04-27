@@ -140,13 +140,13 @@
         <div class="d-flex flex-wrap gap-2">
           @for (genre of genres; track genre.id) {
             <button
+              data-testid="btn-search"
               type="button"
-              [attr.data-testid]="'genre-' + genre.id"
-              (click)="browseByGenre(genre.id)"
+              (click)="search()"
               [disabled]="loading"
               class="btn btn-sm btn-outline-secondary"
             >
-              {{ genre.name }}
+              {{ loading ? 'Searching...' : 'Search' }}
             </button>
           }
         </div>
@@ -157,15 +157,15 @@
         <div class="d-flex flex-wrap gap-2">
           @for (char of titleCharacters; track char) {
             <button
+              data-testid="btn-clear"
               type="button"
-              [attr.data-testid]="'title-char-' + char"
-              (click)="browseByTitleChar(char)"
+              (click)="clearSearch()"
               [disabled]="loading"
               class="btn btn-sm btn-outline-secondary"
             >
-              {{ char }}
+              Clear
             </button>
-          }
+          </div>
         </div>
       }
     </div>
@@ -243,8 +243,6 @@
           </div>
         </div>
       </div>
-    </div>
-  }
 
   @if (hasRequestedResults || loading) {
     <div class="card shadow-sm">
