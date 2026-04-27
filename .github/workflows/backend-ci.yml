@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, master, develop]
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, roaa-dev3]
 
 jobs:
   backend:
@@ -67,6 +67,11 @@ jobs:
         working-directory: .
         run: |
           psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+
+      - name: Fix PostgreSQL sales sequence
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
 
       - name: Verify database tables and data
         working-directory: .
