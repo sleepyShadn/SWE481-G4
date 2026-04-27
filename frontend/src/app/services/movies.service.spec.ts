@@ -62,7 +62,9 @@ describe('MovieService', () => {
       expect(res.content).toEqual([]);
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/movies/by-genre/1?page=0&pageSize=10`);
+    const req = httpMock.expectOne(
+      `${apiUrl}/movies/by-genre/1?sortBy=title&sortDirection=asc&page=0&pageSize=10`,
+    );
 
     expect(req.request.method).toBe('GET');
 
@@ -82,7 +84,9 @@ describe('MovieService', () => {
       expect(res.content).toEqual([]);
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/movies/by-title-char/A?page=0&pageSize=10`);
+    const req = httpMock.expectOne(
+      `${apiUrl}/movies/by-title-char/A?sortBy=title&sortDirection=asc&page=0&pageSize=10`,
+    );
 
     expect(req.request.method).toBe('GET');
 

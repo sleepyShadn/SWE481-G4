@@ -7,4 +7,10 @@ import java.util.Optional;
 
 public interface CustomerRepository extends JpaRepository<Customer, Integer> {
     Optional<Customer> findByEmailIgnoreCase(String email);
+
+    Optional<Customer> findByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndCcId(
+            String firstName,
+            String lastName,
+            String ccId
+    );
 }

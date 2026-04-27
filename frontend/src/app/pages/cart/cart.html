@@ -1,65 +1,130 @@
 <div class="cart-page">
-  <h1>Shopping Cart</h1>
+  <div class="container-fluid px-3 px-lg-4">
+    <section class="hero-panel">
+      <div>
+        <span class="hero-tag">Shopping Cart</span>
+        <h1>Your Movie Rentals</h1>
+        <p>Review your selected movies before checkout.</p>
+      </div>
+    </section>
 
-  @if (error()) {
-    <div class="alert alert-error">{{ error() }}</div>
-  }
+    @if (error()) {
+      <div class="alert custom-alert mt-3">{{ error() }}</div>
+    }
 
-  @if (loading()) {
-    <div class="alert">Loading...</div>
-  }
+    @if (loading()) {
+      <div class="alert loading-alert mt-3">Loading...</div>
+    }
 
-  @if (!loading() && cart().length === 0) {
-    <p class="empty">Your cart is empty.</p>
-    <a class="link" routerLink="/movies">Continue Shopping</a>
-  }
+    @if (!loading() && cart().length === 0) {
+      <section class="panel empty-panel mt-4">
+        <h2>Your cart is empty</h2>
+        <p>Go back to movies and add rentals to continue.</p>
+        <a class="btn primary-btn" routerLink="/movies">Continue Shopping</a>
+      </section>
+    }
 
-  @if (!loading() && cart().length > 0) {
-    <div class="card">
-      <table class="cart-table">
-        <thead>
-          <tr>
-            <th class="col-movie">Movie</th>
-            <th class="col-qty">Quantity</th>
-            <th class="col-actions">Actions</th>
-          </tr>
-        </thead>
+    @if (!loading() && cart().length > 0) {
+      <section class="panel mt-4">
+        <div class="section-head">
+          <h2>Cart Items</h2>
+          <p>Total items: {{ totalItems }}</p>
+        </div>
 
-        <tbody>
+        <div class="table-wrap d-none d-md-block">
+          <table class="cart-table">
+            <thead>
+              <tr>
+                <th>Movie</th>
+                <th>Year</th>
+                <th>Director</th>
+                <th>Rating</th>
+                <th>Quantity</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (item of cart(); track item.movieId) {
+                <tr>
+                  <td>
+                    <strong>{{ item.title }}</strong>
+                  </td>
+                  <td>{{ item.year }}</td>
+                  <td>{{ item.director }}</td>
+                  <td>
+                    @if (item.rating !== null && item.rating !== undefined) {
+                      {{ item.rating | number: '1.1-1' }}
+                    } @else {
+                      Not Rated
+                    }
+                  </td>
+                  <td>
+                    <input
+                      class="qty-input"
+                      aria-label="Quantity"
+                      type="number"
+                      min="1"
+                      [value]="item.quantity"
+                      (change)="setQtyFromInput(item.movieId, $any($event.target).value)"
+                    />
+                  </td>
+                  <td class="text-end">
+                    <button class="btn danger-btn" type="button" (click)="remove(item.movieId)">
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mobile-cart d-md-none">
           @for (item of cart(); track item.movieId) {
-            <tr>
-              <td class="movie">
-                {{ item.movieId }}
-              </td>
+            <div class="cart-card">
+              <div class="cart-card-top">
+                <div>
+                  <h3>{{ item.title }}</h3>
+                </div>
+                <div class="rating-pill">
+                  @if (item.rating !== null && item.rating !== undefined) {
+                    {{ item.rating | number: '1.1-1' }}
+                  } @else {
+                    Not Rated
+                  }
+                </div>
+              </div>
 
-              <td class="qty">
+              <div class="cart-meta">
+                <div><b>Year:</b> {{ item.year }}</div>
+                <div><b>Director:</b> {{ item.director }}</div>
+              </div>
+
+              <div class="mobile-actions">
                 <input
+                  class="qty-input"
                   aria-label="Quantity"
-                  title="Quantity"
                   type="number"
                   min="1"
                   [value]="item.quantity"
                   (change)="setQtyFromInput(item.movieId, $any($event.target).value)"
                 />
-              </td>
 
-              <td class="actions">
-                <button class="btn btn-danger" type="button" (click)="remove(item.movieId)">
+                <button class="btn danger-btn" type="button" (click)="remove(item.movieId)">
                   Remove
                 </button>
-              </td>
-            </tr>
+              </div>
+            </div>
           }
-        </tbody>
-      </table>
+        </div>
 
-      <div class="footer">
-        <button class="btn btn-secondary" type="button" (click)="clear()">Clear Cart</button>
-
-        <a class="btn btn-link" routerLink="/movies"> Continue Shopping </a>
-
-        <a class="btn btn-success" routerLink="/checkout"> Proceed to Checkout </a>
-      </div>
-    </div>
-  }
+        <div class="footer-actions mt-4">
+          <button class="btn secondary-btn" type="button" (click)="clear()">Clear Cart</button>
+          <a class="btn ghost-btn" routerLink="/movies">Continue Shopping</a>
+          <a class="btn primary-btn" routerLink="/checkout">Proceed to Checkout</a>
+        </div>
+      </section>
+    }
+  </div>
 </div>

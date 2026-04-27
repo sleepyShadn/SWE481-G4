@@ -1,59 +1,148 @@
-<div class="page">
-  <h2>Checkout</h2>
-
-  @if (error()) {
-    <div class="error">{{ error() }}</div>
-  }
-
-  @if (loading()) {
-    <div class="loading">Loading...</div>
-  }
-
-  @if (done(); as r) {
-    <div class="success">
-      <h3>Payment done</h3>
-      <p><b>Sale date:</b> {{ r.saleDate }}</p>
-      <p><b>Customer:</b> {{ r.customerId }}</p>
-      <p><b>Sale IDs:</b> {{ r.saleIds.join(', ') }}</p>
-      <a routerLink="/cart">Back to cart</a>
-    </div>
-  } @else {
-    @if (cart().length > 0) {
-      <div class="cartPreview">
-        <h4>Your cart</h4>
-
-        @for (it of cart(); track it.movieId) {
-          <div class="item">
-            <span>{{ it.movieId }}</span>
-            <span>x {{ it.quantity }}</span>
-          </div>
-        }
+<div class="checkout-page">
+  <div class="container-fluid px-3 px-lg-4">
+    <section class="hero-panel">
+      <div>
+        <span class="hero-tag">Checkout</span>
+        <h1>Complete Your Rental</h1>
+        <p>Enter the same credit card information stored in the database.</p>
       </div>
+    </section>
+
+    @if (error()) {
+      <div class="alert custom-alert mt-3">{{ error() }}</div>
     }
 
-    <form (ngSubmit)="submit()" class="form">
-      <label>
-        First name
-        <input [(ngModel)]="form.firstName" name="firstName" />
-      </label>
+    @if (loading()) {
+      <div class="alert loading-alert mt-3">Loading...</div>
+    }
 
-      <label>
-        Last name
-        <input [(ngModel)]="form.lastName" name="lastName" />
-      </label>
+    @if (done(); as r) {
+      <section class="panel success-panel mt-4">
+        <span class="success-badge">Success</span>
+        <h2>Payment Completed</h2>
+        <p>Your movie rental checkout was completed successfully.</p>
 
-      <label>
-        Card number
-        <input [(ngModel)]="form.cardNumber" name="cardNumber" />
-      </label>
+        <div class="summary-box">
+          <div>
+            <span>Sale date</span>
+            <strong>{{ r.saleDate }}</strong>
+          </div>
 
-      <label>
-        Expiration date
-        <input [(ngModel)]="form.expirationDate" name="expirationDate" type="date" />
-      </label>
+          <div>
+            <span>Customer ID</span>
+            <strong>{{ r.customerId }}</strong>
+          </div>
 
-      <button type="submit">Pay</button>
-      <a routerLink="/cart">Back</a>
-    </form>
-  }
+          <div>
+            <span>Sale IDs</span>
+            <strong>{{ r.saleIds.join(', ') }}</strong>
+          </div>
+        </div>
+
+        <a class="btn primary-btn mt-3" routerLink="/movies">Back to Movies</a>
+      </section>
+    } @else {
+      <div class="row g-4 mt-1">
+        <div class="col-12 col-lg-5">
+          <section class="panel h-100">
+            <div class="section-head">
+              <h2>Your Cart</h2>
+              <p>Review items before paying.</p>
+            </div>
+
+            @if (cart().length > 0) {
+              <div class="cart-preview">
+                @for (it of cart(); track it.movieId) {
+                  <div class="preview-item">
+                    <div>
+                      <strong>{{ it.title }}</strong>
+                    </div>
+                    <b>x {{ it.quantity }}</b>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-box">
+                <p>Your cart is empty.</p>
+                <a routerLink="/movies">Continue Shopping</a>
+              </div>
+            }
+          </section>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          <section class="panel">
+            <div class="section-head">
+              <h2>Credit Card Information</h2>
+              <p>The values must match a row in the creditcards table.</p>
+            </div>
+
+            <form (ngSubmit)="submit()" class="checkout-form">
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label for="firstName" class="form-label">First name</label>
+                  <input
+                    id="firstName"
+                    class="form-control custom-input"
+                    [(ngModel)]="form.firstName"
+                    name="firstName"
+                    autocomplete="given-name"
+                  />
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label for="lastName" class="form-label">Last name</label>
+                  <input
+                    id="lastName"
+                    class="form-control custom-input"
+                    [(ngModel)]="form.lastName"
+                    name="lastName"
+                    autocomplete="family-name"
+                  />
+                </div>
+
+                <div class="col-12">
+                  <label for="cardNumber" class="form-label">Credit card ID</label>
+                  <input
+                    id="cardNumber"
+                    class="form-control custom-input"
+                    [(ngModel)]="form.cardNumber"
+                    name="cardNumber"
+                    placeholder="Example: 422909"
+                    autocomplete="cc-number"
+                  />
+                </div>
+
+                <div class="col-12">
+                  <label for="expirationDate" class="form-label">Expiration date</label>
+                  <input
+                    id="expirationDate"
+                    class="form-control custom-input"
+                    [(ngModel)]="form.expirationDate"
+                    name="expirationDate"
+                    type="date"
+                    autocomplete="cc-exp"
+                  />
+                  <small class="hint-text">
+                    The date is matched with the database only. Old dates are allowed if they exist
+                    in creditcards.
+                  </small>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-actions">
+                    <button class="btn primary-btn" type="submit" [disabled]="loading()">
+                      {{ loading() ? 'Processing...' : 'Pay Now' }}
+                    </button>
+
+                    <a class="btn ghost-btn" routerLink="/cart">Back to Cart</a>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    }
+  </div>
 </div>

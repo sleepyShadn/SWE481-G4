@@ -2,12 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { CartService } from '../../services/cart.service';
-
-export interface CartItem {
-  movieId: string;
-  quantity: number;
-}
+import { CartItem, CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-checkout',
@@ -26,7 +21,7 @@ export class CheckoutPage implements OnInit {
     firstName: '',
     lastName: '',
     cardNumber: '',
-    expirationDate: '', // YYYY-MM-DD
+    expirationDate: '',
   };
 
   constructor(private cartService: CartService) {}
@@ -35,7 +30,7 @@ export class CheckoutPage implements OnInit {
     this.loadCart();
   }
 
-  loadCart() {
+  loadCart(): void {
     this.loading.set(true);
     this.error.set(null);
 
@@ -46,7 +41,7 @@ export class CheckoutPage implements OnInit {
     });
   }
 
-  submit() {
+  submit(): void {
     this.error.set(null);
     this.done.set(null);
 

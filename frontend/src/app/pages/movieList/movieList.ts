@@ -51,7 +51,7 @@ export class MovieListComponent implements OnInit {
 
   constructor(
     private readonly movieService: MovieService,
-    private readonly cartService: CartService,
+    private cartService: CartService,
     private readonly authService: AuthService,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
@@ -278,15 +278,21 @@ export class MovieListComponent implements OnInit {
     return stars.map((s) => s.name).join(', ');
   }
 
-  addToCart(movie: MovieResponse) {
+  addToCart(movie: MovieResponse): void {
+    this.loading = true;
     this.error = '';
+
     this.cartService.addToCart(movie.id, 1).subscribe({
-      next: (updatedCart) => {
-        console.log('Cart updated:', updatedCart);
-        alert(`${movie.title} has been added to your cart!`);
+      next: () => {
+        alert('Added to cart');
       },
-      error: (err) => {
-        this.error = 'Could not add to cart: ' + err.message;
+      error: (e) => {
+        console.error(e);
+        this.error = e?.message ?? 'Failed to add to cart';
+        alert(this.error);
+      },
+      complete: () => {
+        this.loading = false;
       },
     });
   }
