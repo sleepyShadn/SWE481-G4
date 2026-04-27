@@ -1,20 +1,49 @@
-@if (movie) {
-  <h1>{{ movie.title }} ({{ movie.year }})</h1>
+<div class="container py-4">
+  @if (movie) {
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
+          <div>
+            <h1 class="h3">{{ movie.title }} ({{ movie.year }})</h1>
+            <p class="text-muted mb-0">Movie details and related stars.</p>
+          </div>
 
-  <button type="button" (click)="addToCart(movie)" class="add-cart-btn">➕ Add to Cart</button>
+          <button type="button" (click)="addToCart(movie)" class="btn btn-primary">
+            Add to Cart
+          </button>
+        </div>
 
-  <p><b>Director:</b> {{ movie.director }}</p>
-  <p><b>Genres:</b> {{ getGenreNames() }}</p>
-  <p><b>Rating:</b> {{ movie.rating }}</p>
+        <div class="list-group mb-4">
+          <div class="list-group-item"><strong>Director:</strong> {{ movie.director }}</div>
+          <div class="list-group-item"><strong>Genres:</strong> {{ getGenreNames() }}</div>
+          <div class="list-group-item">
+            <strong>Rating:</strong>
+            {{ movie.rating ? (movie.rating | number: '1.1-1') : 'Not Rated' }}
+          </div>
+        </div>
 
-  <h3>Stars</h3>
-  <ul>
-    @for (star of movie.stars; track star.id) {
-      <li>
-        <a [routerLink]="['/movies/stars', star.id]">{{ star.name }}</a>
-      </li>
-    }
-  </ul>
-} @else {
-  <p>Loading...</p>
-}
+        <h2 class="h5">Stars</h2>
+
+        @if (movie.stars.length > 0) {
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            @for (star of movie.stars; track star.id) {
+              <a [routerLink]="['/stars', star.id]" class="btn btn-sm btn-outline-primary">
+                {{ star.name }}
+              </a>
+            }
+          </div>
+        } @else {
+          <p>-</p>
+        }
+
+        <button type="button" class="btn btn-outline-secondary" (click)="goBack()">Back</button>
+      </div>
+    </div>
+  } @else {
+    <div class="card shadow-sm">
+      <div class="card-body text-center py-5">
+        <p class="mb-0">Loading...</p>
+      </div>
+    </div>
+  }
+</div>

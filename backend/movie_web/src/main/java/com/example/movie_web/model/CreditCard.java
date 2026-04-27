@@ -1,22 +1,56 @@
 package com.example.movie_web.model;
 
+import jakarta.persistence.*;
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "creditcards")
 public class CreditCard {
-    private String id;              // varchar(20) PRIMARY KEY
-    private String firstName;       // varchar(50)
-    private String lastName;        // varchar(50)
-    private LocalDate expiration;   // date
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    @Id
+    @Column(name = "id", length = 20)
+    private String id;
 
-    public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
+    @Column(name = "firstname", nullable = false, length = 50)
+    private String firstName;
 
-    public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
+    @Column(name = "lastname", nullable = false, length = 50)
+    private String lastName;
 
-    public LocalDate getExpiration() { return expiration; }
-    public void setExpiration(LocalDate expiration) { this.expiration = expiration; }
+    @Column(name = "expiration", nullable = false)
+    private LocalDate expiration;
+
+    public CreditCard() {}
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    public LocalDate getExpiration() {
+        return expiration;
+    }
+
+    public void setExpiration(LocalDate expiration) {
+        this.expiration = expiration;
+    }
 }

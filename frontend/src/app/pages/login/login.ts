@@ -9,7 +9,6 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './login.html',
-  styleUrls: ['./login.scss'],
 })
 export class LoginComponent {
   email = '';
@@ -23,7 +22,7 @@ export class LoginComponent {
     private readonly router: Router,
   ) {}
 
-  submit() {
+  submit(): void {
     this.error.set('');
     this.loading.set(true);
 
@@ -43,7 +42,7 @@ export class LoginComponent {
     });
   }
 
-  clearServerError() {
+  clearServerError(): void {
     if (this.error()) {
       this.error.set('');
     }

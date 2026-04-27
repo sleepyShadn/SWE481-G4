@@ -4,11 +4,16 @@ import { of, throwError } from 'rxjs';
 import { provideRouter, Router } from '@angular/router';
 
 import { MovieListComponent } from './movieList';
-import { MovieService, PagedResponse, MovieResponse } from '../../services/movies.service';
+import {
+  MovieService,
+  PagedResponse,
+  MovieResponse,
+  GenreResponse,
+} from '../../services/movies.service';
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
 
-describe('MovieListComponent (high coverage, aligned)', () => {
+describe('MovieListComponent', () => {
   let component: MovieListComponent;
   let fixture: ComponentFixture<MovieListComponent>;
 
@@ -27,27 +32,34 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     logout: ReturnType<typeof vi.fn>;
   };
 
-  const movie = (partial: Partial<MovieResponse> = {}): MovieResponse =>
+  const mockMovie = (partial: Partial<MovieResponse> = {}): MovieResponse =>
     ({
-      id: partial.id ?? 'm1',
-      title: partial.title ?? 'Movie 1',
+      id: partial.id ?? 'tt001',
+      title: partial.title ?? 'Test Movie',
       year: partial.year ?? 2020,
-      director: partial.director ?? 'Dir',
+      director: partial.director ?? 'Test Director',
       rating: partial.rating ?? 7.5,
       genres: partial.genres ?? [],
       stars: partial.stars ?? [],
     }) as MovieResponse;
 
-  const paged = (
+  const mockPagedResponse = (
     content: Partial<MovieResponse>[] = [],
     totalElements = content.length,
     totalPages = 1,
   ): PagedResponse<MovieResponse> =>
     ({
-      content: content.map((m) => movie(m)),
+      content: content.map((movie) => mockMovie(movie)),
+      pageNumber: 0,
+      pageSize: 10,
       totalElements,
       totalPages,
     }) as PagedResponse<MovieResponse>;
+
+  const mockGenres: GenreResponse[] = [
+    { id: 1, name: 'Action' },
+    { id: 2, name: 'Comedy' },
+  ];
 
   beforeEach(async () => {
     movieServiceMock = {
@@ -65,7 +77,7 @@ describe('MovieListComponent (high coverage, aligned)', () => {
       logout: vi.fn(),
     };
 
-    movieServiceMock.getGenres.mockReturnValue(of([]));
+    movieServiceMock.getGenres.mockReturnValue(of(mockGenres));
 
     await TestBed.configureTestingModule({
       imports: [MovieListComponent],
@@ -79,16 +91,20 @@ describe('MovieListComponent (high coverage, aligned)', () => {
 
     fixture = TestBed.createComponent(MovieListComponent);
     component = fixture.componentInstance;
-
     fixture.detectChanges();
+
+    vi.clearAllMocks();
   });
 
-  // ---------- INIT ----------
-  it('should create', () => {
+  // ========================= INIT =========================
+
+  it('should create the component', () => {
     expect(component).toBeTruthy();
   });
 
-  it('ngOnInit should build titleCharacters as 0-9 then A-Z (component behavior)', () => {
+  it('ngOnInit should build title characters from 0-9 and A-Z', () => {
+    component.ngOnInit();
+
     expect(component.titleCharacters.length).toBe(36);
     expect(component.titleCharacters[0]).toBe('0');
     expect(component.titleCharacters[9]).toBe('9');
@@ -96,28 +112,50 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.titleCharacters[35]).toBe('Z');
   });
 
-  it('ngOnInit should load genres (but should NOT auto-search)', () => {
+  it('ngOnInit should load genres but should not auto-search movies', () => {
+    component.ngOnInit();
+
     expect(movieServiceMock.getGenres).toHaveBeenCalledTimes(1);
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
   });
 
-  // ---------- SEARCH ----------
-  it('search() should call MovieService.searchMovies with mapped params (empty -> undefined)', () => {
+  // ========================= SEARCH =========================
+
+  it('search() should not call backend when all search inputs are empty', () => {
     component.searchTitle = '';
     component.searchYear = null;
     component.searchDirector = '';
     component.searchStar = '';
+
+    component.search();
+
+    expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(component.movies).toEqual([]);
+    expect(component.totalElements).toBe(0);
+    expect(component.totalPages).toBe(0);
+    expect(component.hasRequestedResults).toBe(false);
+    expect(component.error).toBe('');
+  });
+
+  it('search() should call MovieService.searchMovies when title is provided', () => {
+    component.searchTitle = 'batman';
     component.sortBy = 'title';
     component.sortDirection = 'asc';
-    component.currentPage = 2;
+    component.currentPage = 3;
     component.pageSize = 25;
 
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+    movieServiceMock.searchMovies.mockReturnValue(
+      of(mockPagedResponse([{ id: 'tt001', title: 'Batman' }], 1, 1)),
+    );
 
     component.search(true);
 
+    expect(component.currentPage).toBe(0);
+    expect(component.currentMode).toBe('search');
+    expect(component.hasRequestedResults).toBe(true);
+
     expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
-      undefined,
+      'batman',
       undefined,
       undefined,
       undefined,
@@ -128,75 +166,98 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     );
   });
 
-  it('search() should use updated sort field and direction', () => {
-    component.sortBy = 'rating';
-    component.sortDirection = 'desc';
-    component.pageSize = 10;
+  it('search() should call MovieService.searchMovies when year is provided', () => {
+    component.searchYear = 2020;
 
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
 
-    component.search(true);
+    component.search();
 
     expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
       undefined,
-      undefined,
-      undefined,
-      undefined,
-      'rating',
-      'desc',
-      0,
-      10,
-    );
-  });
-
-  it('search() should use updated page size', () => {
-    component.pageSize = 50;
-
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
-
-    component.search(true);
-
-    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
-      undefined,
-      undefined,
+      2020,
       undefined,
       undefined,
       'title',
       'asc',
       0,
-      50,
+      10,
     );
   });
 
-  it('search() should NOT run if loading=true', () => {
-    component.loading = true;
+  it('search() should call MovieService.searchMovies when director is provided', () => {
+    component.searchDirector = 'Nolan';
+
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
+
     component.search();
+
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      'Nolan',
+      undefined,
+      'title',
+      'asc',
+      0,
+      10,
+    );
+  });
+
+  it('search() should call MovieService.searchMovies when star is provided', () => {
+    component.searchStar = 'Tom';
+
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
+
+    component.search();
+
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      'Tom',
+      'title',
+      'asc',
+      0,
+      10,
+    );
+  });
+
+  it('search() should not run if loading is true', () => {
+    component.loading = true;
+    component.searchTitle = 'batman';
+
+    component.search();
+
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
   });
 
-  it('search() success should update movies + totals and stop loading', () => {
-    const res = paged([{ id: '1', title: 'M1' }], 1, 1);
-    movieServiceMock.searchMovies.mockReturnValue(of(res));
+  it('search() success should update movies, totals, and stop loading', () => {
+    component.searchTitle = 'batman';
 
-    component.search(true);
+    movieServiceMock.searchMovies.mockReturnValue(
+      of(mockPagedResponse([{ id: 'tt001', title: 'Batman' }], 1, 1)),
+    );
+
+    component.search();
 
     expect(component.loading).toBe(false);
     expect(component.error).toBe('');
     expect(component.movies.length).toBe(1);
-    expect(component.movies[0].genres).toEqual([]);
-    expect(component.movies[0].stars).toEqual([]);
+    expect(component.movies[0].title).toBe('Batman');
     expect(component.totalElements).toBe(1);
     expect(component.totalPages).toBe(1);
   });
 
-  it('search() error should set error message and reset results', () => {
-    component.movies = [movie({ id: 'old', title: 'Old' })];
-    component.totalElements = 99;
-    component.totalPages = 9;
+  it('search() error should reset results and show error message', () => {
+    component.searchTitle = 'batman';
+    component.movies = [mockMovie()];
+    component.totalElements = 5;
+    component.totalPages = 2;
 
-    movieServiceMock.searchMovies.mockReturnValue(throwError(() => new Error('boom')));
+    movieServiceMock.searchMovies.mockReturnValue(throwError(() => new Error('server error')));
 
-    component.search(true);
+    component.search();
 
     expect(component.loading).toBe(false);
     expect(component.error).toBe('Failed to load movies');
@@ -205,18 +266,28 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.totalPages).toBe(0);
   });
 
-  // ---------- CLEAR ----------
-  it('clearSearch() should reset fields and trigger search(resetPage=true)', () => {
-    component.searchTitle = 'x';
+  // ========================= CLEAR SEARCH =========================
+
+  it('clearSearch() should reset fields, results, modes, and should not call backend', () => {
+    component.searchTitle = 'batman';
     component.searchYear = 2020;
-    component.searchDirector = 'd';
-    component.searchStar = 's';
+    component.searchDirector = 'Nolan';
+    component.searchStar = 'Tom';
     component.sortBy = 'rating';
     component.sortDirection = 'desc';
-    component.currentPage = 3;
-
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
-    movieServiceMock.searchMovies.mockClear();
+    component.currentPage = 2;
+    component.currentMode = 'genre';
+    component.selectedGenreId = 1;
+    component.selectedGenreName = 'Action';
+    component.selectedTitleChar = 'A';
+    component.showBrowseGenres = true;
+    component.showBrowseTitles = true;
+    component.movies = [mockMovie()];
+    component.totalElements = 1;
+    component.totalPages = 1;
+    component.hasRequestedResults = true;
+    component.error = 'Old error';
+    component.loading = true;
 
     component.clearSearch();
 
@@ -227,12 +298,46 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.sortBy).toBe('title');
     expect(component.sortDirection).toBe('asc');
     expect(component.currentPage).toBe(0);
+    expect(component.currentMode).toBe('search');
+    expect(component.selectedGenreId).toBe(null);
+    expect(component.selectedGenreName).toBe(null);
+    expect(component.selectedTitleChar).toBe(null);
+    expect(component.showBrowseGenres).toBe(false);
+    expect(component.showBrowseTitles).toBe(false);
+    expect(component.movies).toEqual([]);
+    expect(component.totalElements).toBe(0);
+    expect(component.totalPages).toBe(0);
+    expect(component.hasRequestedResults).toBe(false);
+    expect(component.error).toBe('');
+    expect(component.loading).toBe(false);
 
-    expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+    expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
 
-  // ---------- TOGGLES ----------
-  it('toggleBrowseGenres() should toggle and close titles', () => {
+  // ========================= GENRES =========================
+
+  it('loadGenres() success should store genres and clear error', () => {
+    movieServiceMock.getGenres.mockReturnValue(of(mockGenres));
+
+    component.loadGenres();
+
+    expect(component.genres).toEqual(mockGenres);
+    expect(component.error).toBe('');
+  });
+
+  it('loadGenres() error should set error message', () => {
+    movieServiceMock.getGenres.mockReturnValue(throwError(() => new Error('failed')));
+
+    component.loadGenres();
+
+    expect(component.error).toBe('Failed to load genres');
+  });
+
+  // ========================= TOGGLES =========================
+
+  it('toggleBrowseGenres() should open genres and close title browse', () => {
     component.showBrowseTitles = true;
     component.showBrowseGenres = false;
 
@@ -242,7 +347,7 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.showBrowseTitles).toBe(false);
   });
 
-  it('toggleBrowseTitles() should toggle and close genres', () => {
+  it('toggleBrowseTitles() should open title browse and close genres', () => {
     component.showBrowseGenres = true;
     component.showBrowseTitles = false;
 
@@ -252,91 +357,167 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(component.showBrowseGenres).toBe(false);
   });
 
-  // ---------- BROWSE GENRE ----------
-  it('browseByGenre() success should update results, totals, stop loading, close panel', () => {
+  // ========================= BROWSE BY GENRE =========================
+
+  it('browseByGenre() should call backend using genre, sort, direction, page, and size', () => {
+    component.genres = mockGenres;
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.pageSize = 25;
+    component.currentPage = 4;
+
+    movieServiceMock.getMoviesByGenre.mockReturnValue(
+      of(mockPagedResponse([{ id: 'tt002', title: 'Action Movie' }], 1, 1)),
+    );
+
+    component.browseByGenre(1, true);
+
+    expect(component.currentPage).toBe(0);
+    expect(component.currentMode).toBe('genre');
+    expect(component.selectedGenreId).toBe(1);
+    expect(component.selectedGenreName).toBe('Action');
+    expect(component.selectedTitleChar).toBe(null);
+    expect(component.hasRequestedResults).toBe(true);
+
+    expect(movieServiceMock.getMoviesByGenre).toHaveBeenCalledWith(1, 'rating', 'desc', 0, 25);
+  });
+
+  it('browseByGenre() success should update results and close genre panel', () => {
     component.showBrowseGenres = true;
-    movieServiceMock.getMoviesByGenre.mockReturnValue(of(paged([{ id: '1', title: 'M1' }], 1, 1)));
 
-    component.browseByGenre(5);
+    movieServiceMock.getMoviesByGenre.mockReturnValue(
+      of(mockPagedResponse([{ id: 'tt002', title: 'Action Movie' }], 1, 1)),
+    );
 
-    expect(movieServiceMock.getMoviesByGenre).toHaveBeenCalledWith(5, 0, component.pageSize);
+    component.browseByGenre(1);
+
     expect(component.movies.length).toBe(1);
+    expect(component.movies[0].title).toBe('Action Movie');
+    expect(component.totalElements).toBe(1);
+    expect(component.totalPages).toBe(1);
     expect(component.loading).toBe(false);
     expect(component.showBrowseGenres).toBe(false);
-    expect(component.error).toBe('');
   });
 
-  it('browseByGenre() error should set proper message and stop loading', () => {
-    movieServiceMock.getMoviesByGenre.mockReturnValue(throwError(() => new Error('fail')));
+  it('browseByGenre() error should reset results and set error message', () => {
+    component.movies = [mockMovie()];
+    component.totalElements = 10;
+    component.totalPages = 2;
 
-    component.browseByGenre(7);
+    movieServiceMock.getMoviesByGenre.mockReturnValue(throwError(() => new Error('server error')));
+
+    component.browseByGenre(1);
 
     expect(component.error).toBe('Failed to load movies by genre');
+    expect(component.movies).toEqual([]);
+    expect(component.totalElements).toBe(0);
+    expect(component.totalPages).toBe(0);
     expect(component.loading).toBe(false);
   });
 
-  it('browseByGenre() should NOT run if loading=true', () => {
+  it('browseByGenre() should not run if loading is true', () => {
     component.loading = true;
+
     component.browseByGenre(1);
+
     expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
   });
 
-  // ---------- BROWSE TITLE CHAR ----------
-  it('browseByTitleChar() success should update results, totals, stop loading, close panel', () => {
-    component.showBrowseTitles = true;
+  // ========================= BROWSE BY TITLE CHARACTER =========================
+
+  it('browseByTitleChar() should call backend using char, sort, direction, page, and size', () => {
+    component.sortBy = 'title';
+    component.sortDirection = 'asc';
+    component.pageSize = 50;
+    component.currentPage = 3;
+
     movieServiceMock.getMoviesByTitleChar.mockReturnValue(
-      of(paged([{ id: '2', title: 'A Movie' }], 1, 1)),
+      of(mockPagedResponse([{ id: 'tt003', title: 'Avatar' }], 1, 1)),
+    );
+
+    component.browseByTitleChar('A', true);
+
+    expect(component.currentPage).toBe(0);
+    expect(component.currentMode).toBe('title');
+    expect(component.selectedTitleChar).toBe('A');
+    expect(component.selectedGenreId).toBe(null);
+    expect(component.hasRequestedResults).toBe(true);
+
+    expect(movieServiceMock.getMoviesByTitleChar).toHaveBeenCalledWith('A', 'title', 'asc', 0, 50);
+  });
+
+  it('browseByTitleChar() success should update results and close title panel', () => {
+    component.showBrowseTitles = true;
+
+    movieServiceMock.getMoviesByTitleChar.mockReturnValue(
+      of(mockPagedResponse([{ id: 'tt003', title: 'Avatar' }], 1, 1)),
     );
 
     component.browseByTitleChar('A');
 
-    expect(movieServiceMock.getMoviesByTitleChar).toHaveBeenCalledWith('A', 0, component.pageSize);
     expect(component.movies.length).toBe(1);
+    expect(component.movies[0].title).toBe('Avatar');
+    expect(component.totalElements).toBe(1);
+    expect(component.totalPages).toBe(1);
     expect(component.loading).toBe(false);
     expect(component.showBrowseTitles).toBe(false);
-    expect(component.error).toBe('');
   });
 
-  it('browseByTitleChar() error should set proper message and stop loading', () => {
-    movieServiceMock.getMoviesByTitleChar.mockReturnValue(throwError(() => new Error('fail')));
+  it('browseByTitleChar() error should reset results and set error message', () => {
+    component.movies = [mockMovie()];
+    component.totalElements = 10;
+    component.totalPages = 2;
 
-    component.browseByTitleChar('B');
+    movieServiceMock.getMoviesByTitleChar.mockReturnValue(
+      throwError(() => new Error('server error')),
+    );
+
+    component.browseByTitleChar('A');
 
     expect(component.error).toBe('Failed to load movies by title character');
+    expect(component.movies).toEqual([]);
+    expect(component.totalElements).toBe(0);
+    expect(component.totalPages).toBe(0);
     expect(component.loading).toBe(false);
   });
 
-  it('browseByTitleChar() should NOT run if loading=true', () => {
+  it('browseByTitleChar() should not run if loading is true', () => {
     component.loading = true;
-    component.browseByTitleChar('C');
+
+    component.browseByTitleChar('A');
+
     expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
 
-  // ---------- SORT / PAGE SIZE ----------
-  it('onSortChange() should reset to page 0 and trigger search()', () => {
-    component.currentPage = 5;
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
-    movieServiceMock.searchMovies.mockClear();
+  // ========================= SORT AND PAGE SIZE =========================
+
+  it('onSortChange() should not reload when no result request has started yet', () => {
+    component.hasRequestedResults = false;
+    component.currentPage = 4;
 
     component.onSortChange();
 
     expect(component.currentPage).toBe(0);
-    expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+    expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
 
-  it('onSortChange() should search using selected sort values', () => {
+  it('onSortChange() should reload search mode when search results exist', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'search';
+    component.searchTitle = 'batman';
     component.sortBy = 'rating';
     component.sortDirection = 'desc';
-    component.currentPage = 3;
+    component.currentPage = 2;
 
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
-    movieServiceMock.searchMovies.mockClear();
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
 
     component.onSortChange();
 
     expect(component.currentPage).toBe(0);
     expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
-      undefined,
+      'batman',
       undefined,
       undefined,
       undefined,
@@ -347,29 +528,58 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     );
   });
 
-  it('onPageSizeChange() should reset to page 0 and trigger search()', () => {
+  it('onSortChange() should reload genre mode when genre browsing is active', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'genre';
+    component.selectedGenreId = 1;
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
     component.currentPage = 2;
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
-    movieServiceMock.searchMovies.mockClear();
 
-    component.onPageSizeChange();
+    movieServiceMock.getMoviesByGenre.mockReturnValue(of(mockPagedResponse([], 0, 0)));
+
+    component.onSortChange();
 
     expect(component.currentPage).toBe(0);
-    expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByGenre).toHaveBeenCalledWith(1, 'rating', 'desc', 0, 10);
   });
 
-  it('onPageSizeChange() should search using selected page size', () => {
-    component.pageSize = 100;
-    component.currentPage = 4;
+  it('onSortChange() should reload title mode when title browsing is active', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'title';
+    component.selectedTitleChar = 'A';
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.currentPage = 2;
 
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 0)));
-    movieServiceMock.searchMovies.mockClear();
+    movieServiceMock.getMoviesByTitleChar.mockReturnValue(of(mockPagedResponse([], 0, 0)));
+
+    component.onSortChange();
+
+    expect(component.currentPage).toBe(0);
+    expect(movieServiceMock.getMoviesByTitleChar).toHaveBeenCalledWith(
+      'A',
+      'rating',
+      'desc',
+      0,
+      10,
+    );
+  });
+
+  it('onPageSizeChange() should reset page and reload current mode', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'search';
+    component.searchTitle = 'batman';
+    component.pageSize = 100;
+    component.currentPage = 3;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
 
     component.onPageSizeChange();
 
     expect(component.currentPage).toBe(0);
     expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
-      undefined,
+      'batman',
       undefined,
       undefined,
       undefined,
@@ -380,84 +590,190 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     );
   });
 
-  // ---------- PAGINATION ----------
-  it('nextPage() should call search() but end with currentPage=0 (because search resets page by default)', () => {
-    component.totalPages = 3;
-    component.currentPage = 0;
+  // ========================= PAGINATION =========================
 
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 3)));
-    movieServiceMock.searchMovies.mockClear();
+  it('nextPage() should move to next page and reload current search mode', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'search';
+    component.searchTitle = 'batman';
+    component.currentPage = 0;
+    component.totalPages = 3;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 3)));
 
     component.nextPage();
 
-    expect(component.currentPage).toBe(0);
-    expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+    expect(component.currentPage).toBe(1);
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      'batman',
+      undefined,
+      undefined,
+      undefined,
+      'title',
+      'asc',
+      1,
+      10,
+    );
   });
 
-  it('prevPage() should call search() but end with currentPage=0 (because search resets page by default)', () => {
-    component.totalPages = 3;
+  it('nextPage() should not run when already on last page', () => {
+    component.hasRequestedResults = true;
     component.currentPage = 2;
+    component.totalPages = 3;
 
-    movieServiceMock.searchMovies.mockReturnValue(of(paged([], 0, 3)));
-    movieServiceMock.searchMovies.mockClear();
+    component.nextPage();
+
+    expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
+  });
+
+  it('prevPage() should move to previous page and reload current search mode', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'search';
+    component.searchTitle = 'batman';
+    component.currentPage = 2;
+    component.totalPages = 3;
+
+    movieServiceMock.searchMovies.mockReturnValue(of(mockPagedResponse([], 0, 3)));
 
     component.prevPage();
 
-    expect(component.currentPage).toBe(0);
-    expect(movieServiceMock.searchMovies).toHaveBeenCalled();
+    expect(component.currentPage).toBe(1);
+    expect(movieServiceMock.searchMovies).toHaveBeenCalledWith(
+      'batman',
+      undefined,
+      undefined,
+      undefined,
+      'title',
+      'asc',
+      1,
+      10,
+    );
   });
 
-  // ---------- HELPERS ----------
-  it('getPageInfo() should return "No results" when movies empty', () => {
-    component.movies = [];
-    expect(component.getPageInfo()).toBe('No results');
-  });
-
-  it('getPageInfo() should return correct range text when results exist', () => {
-    component.movies = [movie({ id: '1' })];
+  it('prevPage() should not run when already on first page', () => {
+    component.hasRequestedResults = true;
     component.currentPage = 0;
-    component.pageSize = 10;
-    component.totalElements = 17;
+    component.totalPages = 3;
 
-    expect(component.getPageInfo()).toBe('Showing 1-10 of 17');
+    component.prevPage();
+
+    expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
+    expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
 
-  it('isNextDisabled() should be true when loading', () => {
+  it('isNextDisabled() should return true when loading', () => {
     component.loading = true;
-    component.totalPages = 10;
     component.currentPage = 0;
+    component.totalPages = 3;
+
     expect(component.isNextDisabled()).toBe(true);
   });
 
-  it('isPrevDisabled() should be true when currentPage=0', () => {
+  it('isNextDisabled() should return true on last page', () => {
     component.loading = false;
-    component.currentPage = 0;
+    component.currentPage = 2;
+    component.totalPages = 3;
+
+    expect(component.isNextDisabled()).toBe(true);
+  });
+
+  it('isPrevDisabled() should return true when loading', () => {
+    component.loading = true;
+    component.currentPage = 1;
+
     expect(component.isPrevDisabled()).toBe(true);
   });
 
-  // ---------- ADD TO CART ----------
-  it('addToCart() success should call service and alert', () => {
+  it('isPrevDisabled() should return true on first page', () => {
+    component.loading = false;
+    component.currentPage = 0;
+
+    expect(component.isPrevDisabled()).toBe(true);
+  });
+
+  // ========================= HELPERS =========================
+
+  it('getGenreNames() should return comma-separated genre names', () => {
+    const result = component.getGenreNames([
+      { id: 1, name: 'Action' },
+      { id: 2, name: 'Comedy' },
+    ]);
+
+    expect(result).toBe('Action, Comedy');
+  });
+
+  it('getStarNames() should return comma-separated star names', () => {
+    const result = component.getStarNames([
+      { id: 's1', name: 'Star One' },
+      { id: 's2', name: 'Star Two' },
+    ]);
+
+    expect(result).toBe('Star One, Star Two');
+  });
+
+  it('getPageInfo() should return No results when movie list is empty', () => {
+    component.movies = [];
+
+    expect(component.getPageInfo()).toBe('No results');
+  });
+
+  it('getPageInfo() should return correct item range', () => {
+    component.movies = [mockMovie()];
+    component.currentPage = 1;
+    component.pageSize = 10;
+    component.totalElements = 17;
+
+    expect(component.getPageInfo()).toBe('Showing 11-17 of 17');
+  });
+
+  it('getResultsHeading() should return Search Results in search mode', () => {
+    component.currentMode = 'search';
+
+    expect(component.getResultsHeading()).toBe('Search Results');
+  });
+
+  it('getResultsHeading() should return genre heading with selected genre name', () => {
+    component.currentMode = 'genre';
+    component.selectedGenreName = 'Action';
+
+    expect(component.getResultsHeading()).toBe('Browse Results for Genre: Action');
+  });
+
+  it('getResultsHeading() should return title character heading with selected char', () => {
+    component.currentMode = 'title';
+    component.selectedTitleChar = 'A';
+
+    expect(component.getResultsHeading()).toBe('Browse Results for Titles Starting With "A"');
+  });
+
+  // ========================= CART =========================
+
+  it('addToCart() success should call CartService and show alert', () => {
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+
     cartServiceMock.addToCart.mockReturnValue(of([]));
 
-    component.addToCart(movie({ id: '1', title: 'Test Movie' }));
+    component.addToCart(mockMovie({ id: 'tt001', title: 'Batman' }));
 
-    expect(cartServiceMock.addToCart).toHaveBeenCalledWith('1', 1);
-    expect(alertSpy).toHaveBeenCalled();
+    expect(cartServiceMock.addToCart).toHaveBeenCalledWith('tt001', 1);
+    expect(alertSpy).toHaveBeenCalledWith('Added to cart');
 
     alertSpy.mockRestore();
   });
 
-  it('addToCart() error should set error message', () => {
-    cartServiceMock.addToCart.mockReturnValue(throwError(() => new Error('Network error')));
+  it('addToCart() error should show error message', () => {
+    cartServiceMock.addToCart.mockReturnValue(throwError(() => new Error('network error')));
 
-    component.addToCart(movie({ id: '1', title: 'Test Movie' }));
+    component.addToCart(mockMovie({ id: 'tt001', title: 'Batman' }));
 
-    expect(component.error).toContain('Could not add to cart:');
+    expect(component.error).toContain('network error');
   });
+  // ========================= LOGOUT =========================
 
-  // ---------- LOGOUT ----------
-  it('logout() success should call auth service and navigate to /login', async () => {
+  it('logout() success should navigate to login page', () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -469,12 +785,11 @@ describe('MovieListComponent (high coverage, aligned)', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
 
-  it('logout() error should set error message', () => {
+  it('logout() error should set logout error message', () => {
     authServiceMock.logout.mockReturnValue(throwError(() => new Error('logout failed')));
 
     component.logout();
 
-    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
     expect(component.error).toBe('Logout failed');
   });
 });
