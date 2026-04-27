@@ -1,4 +1,4 @@
-package com.example.movie_web.execption;
+package com.example.movie_web.exception;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
