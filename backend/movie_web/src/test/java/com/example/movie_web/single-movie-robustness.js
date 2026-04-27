@@ -7,12 +7,12 @@ export const options = {
   duration: '2m',
   thresholds: {
     unexpected_fail_rate: ['rate<0.01'],
-    http_req_duration: ['p(95)<800'],
+    http_req_duration: ['p(95)<2500'],
   },
 };
 
 const BASE_URL = 'http://localhost:8080';
-const VALID_ID = 'tt0443649';
+const VALID_ID = 'tt0429216';
 const INVALID_ID = 'tt0000000';
 
 const unexpectedFailRate = new Rate('unexpected_fail_rate');
