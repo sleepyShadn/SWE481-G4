@@ -8,7 +8,6 @@ import { CartItem, CartService } from '../../services/cart.service';
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './cart.html',
-  styleUrls: ['./cart.scss'],
 })
 export class CartPage implements OnInit {
   loading = signal(false);

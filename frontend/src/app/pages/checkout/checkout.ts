@@ -9,7 +9,6 @@ import { CartItem, CartService } from '../../services/cart.service';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './checkout.html',
-  styleUrl: './checkout.scss',
 })
 export class CheckoutPage implements OnInit {
   loading = signal(false);

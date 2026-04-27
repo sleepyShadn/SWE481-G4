@@ -1,23 +1,26 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MovieService, MovieDetails } from '../../services/movies.service';
-import { CartService } from '../../services/cart.service'; // add
+import { CartService } from '../../services/cart.service';
+import { CommonModule, Location } from '@angular/common';
 
 @Component({
   selector: 'app-single-movie',
   standalone: true,
-  imports: [RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './single-movie.html',
 })
 export class SingleMovie implements OnInit {
   movie?: MovieDetails;
-  error = ''; // add
+  error = '';
+  loading = false;
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly api: MovieService,
     private readonly cdr: ChangeDetectorRef,
-    private readonly cartService: CartService, // add
+    private readonly cartService: CartService,
+    private readonly location: Location,
   ) {}
 
   ngOnInit(): void {
@@ -25,9 +28,7 @@ export class SingleMovie implements OnInit {
 
     this.api.getMovieById(id).subscribe({
       next: (data) => {
-        console.log('Movie data received:', data);
         this.movie = data;
-        console.log('Movie assigned to component');
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -40,17 +41,25 @@ export class SingleMovie implements OnInit {
     return (this.movie?.genres ?? []).map((g) => g.name).join(', ');
   }
 
-  // Required: Add to Shopping Cart (same style as MovieListComponent)
-  addToCart(movie: MovieDetails) {
+  addToCart(movie: MovieDetails): void {
+    this.loading = true;
     this.error = '';
+
     this.cartService.addToCart(movie.id, 1).subscribe({
-      next: (updatedCart) => {
-        console.log('Cart updated:', updatedCart);
-        alert(`${movie.title} has been added to your cart!`);
+      next: () => {
+        alert(`${movie.title} added to cart`);
+        this.loading = false;
       },
-      error: (err) => {
-        this.error = 'Could not add to cart: ' + (err?.message ?? err);
+      error: (error) => {
+        console.error('Add to cart error:', error);
+        this.error = error?.error?.message || error?.message || 'Failed to add movie to cart';
+        alert(this.error);
+        this.loading = false;
       },
     });
+  }
+
+  goBack(): void {
+    this.location.back();
   }
 }

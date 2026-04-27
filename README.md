@@ -15,7 +15,7 @@ This project is a full-stack web application that allows users to browse, search
 ## Technical Stack
 
 * **Database:** PostgreSQL
-* **Frontend:** Angular
+* **Frontend:** Angular & bootstrap
 * **Backend:** Spring Boot
 * **Testing:** JUnit 5, MockMvc, Vitest, Playwright, k6
 * **Quality Checks:** ESLint, Prettier, GitHub Actions

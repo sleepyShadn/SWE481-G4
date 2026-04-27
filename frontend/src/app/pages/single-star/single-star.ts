@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { CommonModule, Location } from '@angular/common';
+import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { MovieService, StarDetails } from '../../services/movies.service';
 import { CartService } from '../../services/cart.service';
 
@@ -19,9 +19,11 @@ export class SingleStar implements OnInit {
     private movieApi: MovieService,
     private cdr: ChangeDetectorRef,
     private cartService: CartService,
+    private location: Location,
+    private router: Router,
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id')!;
 
     this.movieApi.getStarById(id).subscribe({
@@ -35,14 +37,28 @@ export class SingleStar implements OnInit {
     });
   }
 
-  addToCart(movieId: string, title?: string) {
+  goBack(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigate(['/movies']);
+    }
+  }
+
+  addToCart(movieId: string): void {
     this.error = '';
+
     this.cartService.addToCart(movieId, 1).subscribe({
       next: () => {
-        alert(`${title ?? 'Movie'} has been added to your cart!`);
+        this.router.navigate(['/cart']);
       },
       error: (err) => {
-        this.error = 'Could not add to cart: ' + (err?.message ?? err);
+        console.error('Add to cart failed:', err);
+        this.error =
+          'Could not add to cart. Status: ' +
+          (err?.status ?? 'unknown') +
+          ' - ' +
+          (err?.error?.message ?? err?.message ?? 'Unknown error');
       },
     });
   }

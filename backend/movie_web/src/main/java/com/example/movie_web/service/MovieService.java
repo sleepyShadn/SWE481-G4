@@ -1,9 +1,7 @@
 package com.example.movie_web.service;
 
 import org.springframework.stereotype.Service;
-import com.example.movie_web.model.Genre;
 import com.example.movie_web.model.Movie;
-import com.example.movie_web.model.Rating;
 import com.example.movie_web.model.Star;
 import com.example.movie_web.dto.GenreDto;
 import com.example.movie_web.dto.MovieBrowseDto;
@@ -12,9 +10,10 @@ import com.example.movie_web.repository.GenreRepository;
 import com.example.movie_web.repository.MovieRepository;
 import org.springframework.data.domain.*;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.example.movie_web.dto.MovieSummaryDto;
+import com.example.movie_web.dto.StarDtoDetail;
+import com.example.movie_web.repository.StarRepository;
 import java.util.*;
-
 /**
  * MovieService.
  *
@@ -66,10 +65,12 @@ public class MovieService {
 
     private final MovieRepository movieRepository;
     private final GenreRepository genreRepository;
+    private final StarRepository starRepository;
 
-     public MovieService(MovieRepository movieRepository, GenreRepository genreRepository) {
+     public MovieService(MovieRepository movieRepository, GenreRepository genreRepository, StarRepository starRepository) {
         this.movieRepository = movieRepository;
         this.genreRepository = genreRepository;
+        this.starRepository = starRepository;
     }
 
 
@@ -87,42 +88,64 @@ public class MovieService {
      * Return:
      * - Page<Movie> (controller converts it into JSON with paging fields)
      */
-    public Page<Movie> searchMovies(String title, Integer year, String director, String star,
-                                    String sortBy, String sortDirection, Integer page, Integer pageSize) {
+   public Page<MovieBrowseDto> searchMovies(
+        String title,
+        Integer year,
+        String director,
+        String star,
+        String sortBy,
+        String sortDirection,
+        Integer page,
+        Integer pageSize
+) {
+    String normalizedTitle = normalizeText(title);
+    String normalizedDirector = normalizeText(director);
+    String normalizedStar = normalizeText(star);
 
-        Movie m1 = new Movie();
-        m1.setId("tt0111161");
-        m1.setTitle("Mock: The Shawshank Redemption");
-        m1.setYear(1994);
-        m1.setDirector("Frank Darabont");
+    int pg = Math.max(0, page == null ? 0 : page);
+    int sz = Math.max(1, pageSize == null ? 10 : pageSize);
 
-        Genre g1 = new Genre();
-        g1.setId(2);
-        g1.setName("Drama (Mock)");
+    Pageable pageRequest = PageRequest.of(pg, sz);
 
-        Star s1 = new Star();
-        s1.setId("nm0000209");
-        s1.setName("Tim Robbins (Mock)");
+    Page<Movie> result;
 
-        m1.setGenres(List.of(g1));
-        m1.setStars(List.of(s1));
-
-        Rating r = new Rating();
-        r.setMovieId(m1.getId());
-        r.setMovie(m1);
-        r.setRating(9.3f);
-        r.setNumVotes(1000);
-
-        m1.setRating(r);
-
-        List<Movie> results = List.of(m1);
-
-        int pg = Math.max(0, (page == null ? 0 : page));
-        int sz = Math.max(1, (pageSize == null ? 10 : pageSize));
-
-        Pageable pageable = PageRequest.of(pg, sz);
-        return new PageImpl<>(results, pageable, 1);
+    if ("rating".equalsIgnoreCase(sortBy)) {
+        result = "desc".equalsIgnoreCase(sortDirection)
+                ? movieRepository.searchOrderByRatingDesc(
+                        normalizedTitle,
+                        year,
+                        normalizedDirector,
+                        normalizedStar,
+                        pageRequest
+                  )
+                : movieRepository.searchOrderByRatingAsc(
+                        normalizedTitle,
+                        year,
+                        normalizedDirector,
+                        normalizedStar,
+                        pageRequest
+                  );
+    } else {
+        result = "desc".equalsIgnoreCase(sortDirection)
+                ? movieRepository.searchOrderByTitleDesc(
+                        normalizedTitle,
+                        year,
+                        normalizedDirector,
+                        normalizedStar,
+                        pageRequest
+                  )
+                : movieRepository.searchOrderByTitleAsc(
+                        normalizedTitle,
+                        year,
+                        normalizedDirector,
+                        normalizedStar,
+                        pageRequest
+                  );
     }
+
+    return result.map(this::toMovieBrowseDto);
+}
+
 
 /**
  * Return all genres for the browsing page.
@@ -150,7 +173,7 @@ public class MovieService {
                 .toList();
     }
 
-   
+
 /** Return one paged browse result for a selected genre.
  *
  * Controller API:
@@ -249,7 +272,7 @@ public Page<MovieBrowseDto> getMoviesByGenre(
  * - 500 Internal Server Error:
  *   returned for unexpected repository / database / server-side failures.
  */
- public Page<MovieBrowseDto> getMoviesByTitleChar(
+  public Page<MovieBrowseDto> getMoviesByTitleChar(
         String firstChar,
         String sortBy,
         String sortDirection,
@@ -279,7 +302,6 @@ public Page<MovieBrowseDto> getMoviesByGenre(
 
     return result.map(this::toMovieBrowseDto);
 }
-
     /**
      * Return movie details by ID (static mock dataset).
      *
@@ -293,41 +315,14 @@ public Page<MovieBrowseDto> getMoviesByGenre(
      * Return format:
      * - { id, title, year, director, genres, rating, stars }
      */
-    public static Optional<Map<String, Object>> getMovieById(String movieId) {
-
-        Map<String, Object> movie = new HashMap<>();
-
-        if (movieId.equals("tt0111161")) {
-            movie.put("id", "tt0111161");
-            movie.put("title", "The Shawshank Redemption");
-            movie.put("year", 1994);
-            movie.put("director", "Frank Darabont");
-            movie.put("genres", List.of("Drama"));
-            movie.put("rating", 9.3);
-            movie.put("stars", List.of(
-                    Map.of("id", "nm0000209", "name", "Tim Robbins"),
-                    Map.of("id", "nm0000151", "name", "Morgan Freeman")
-            ));
-            return Optional.of(movie);
-        }
-
-        if (movieId.equals("tt0109830")) {
-            movie.put("id", "tt0109830");
-            movie.put("title", "Forrest Gump");
-            movie.put("year", 1994);
-            movie.put("director", "Robert Zemeckis");
-            movie.put("genres", List.of("Drama", "Romance"));
-            movie.put("rating", 8.8);
-            movie.put("stars", List.of(
-                    Map.of("id", "nm0000151", "name", "Morgan Freeman"),
-                    Map.of("id", "nm0000706", "name", "Robin Wright")
-            ));
-            return Optional.of(movie);
-        }
-
+    public Optional<MovieBrowseDto> getMovieById(String movieId) {
+    if (movieId == null || movieId.isBlank()) {
         return Optional.empty();
     }
 
+    return movieRepository.findById(movieId.trim())
+            .map(this::toMovieBrowseDto);
+}
     /**
      * Return star details by ID (static mock dataset).
      *
@@ -341,43 +336,50 @@ public Page<MovieBrowseDto> getMoviesByGenre(
      * Return format:
      * - { id, name, birthYear, movies: [ {id,title,year}, ... ] }
      */
-    public static Optional<Map<String, Object>> getStarById(String starId) {
-
-        Map<String, Object> star = new HashMap<>();
-
-        if (starId.equals("nm0000151")) {
-            star.put("id", "nm0000151");
-            star.put("name", "Morgan Freeman");
-            star.put("birthYear", 1937);
-            star.put("movies", List.of(
-                    Map.of("id", "tt0111161", "title", "The Shawshank Redemption", "year", 1994),
-                    Map.of("id", "tt0109830", "title", "Forrest Gump", "year", 1994)
-            ));
-            return Optional.of(star);
-        }
-
-        if (starId.equals("nm0000209")) {
-            star.put("id", "nm0000209");
-            star.put("name", "Tim Robbins");
-            star.put("birthYear", 1958);
-            star.put("movies", List.of(
-                    Map.of("id", "tt0111161", "title", "The Shawshank Redemption", "year", 1994)
-            ));
-            return Optional.of(star);
-        }
-
-        if (starId.equals("nm0000706")) {
-            star.put("id", "nm0000706");
-            star.put("name", "Robin Wright");
-            star.put("birthYear", 1966);
-            star.put("movies", List.of(
-                    Map.of("id", "tt0109830", "title", "Forrest Gump", "year", 1994)
-            ));
-            return Optional.of(star);
-        }
-
+    public Optional<StarDtoDetail> getStarById(String starId) {
+    if (starId == null || starId.isBlank()) {
         return Optional.empty();
     }
+
+    return starRepository.findById(starId.trim())
+            .map(this::toStarDetailDto);
+}
+
+/**
+ * Convert a Star entity into the DTO used by the single star page.
+ *
+ * Mapping performed:
+ * - Star basic fields: id, name, birthYear
+ * - Related Movie entities -> List<MovieSummaryDto>
+ *
+ * Return:
+ * - StarDtoDetail
+ */
+private StarDtoDetail toStarDetailDto(Star star) {
+    List<MovieSummaryDto> movies = star.getMovies()
+            .stream()
+            .map(movie -> {
+                Double ratingValue = movie.getRating() != null && movie.getRating().getRating() != null
+                        ? movie.getRating().getRating().doubleValue()
+                        : null;
+
+                return new MovieSummaryDto(
+                        movie.getId(),
+                        movie.getTitle(),
+                        movie.getYear(),
+                        movie.getDirector(),
+                        ratingValue
+                );
+            })
+            .toList();
+
+    return new StarDtoDetail(
+            star.getId(),
+            star.getName(),
+            star.getBirthYear(),
+            movies
+    );
+}
 
 
 /**
@@ -459,7 +461,7 @@ public Page<MovieBrowseDto> getMoviesByGenre(
      * Return:
      * - MovieBrowseDto
      */
-    private MovieBrowseDto toMovieBrowseDto(Movie movie) {
+       private MovieBrowseDto toMovieBrowseDto(Movie movie) {
         List<GenreDto> genres = movie.getGenres()
                 .stream()
                 .map(g -> new GenreDto(g.getId(), g.getName()))
@@ -484,6 +486,16 @@ public Page<MovieBrowseDto> getMoviesByGenre(
                 stars
         );
     }
+
+
+private String normalizeText(String value) {
+    if (value == null || value.isBlank()) {
+        return null;
+    }
+
+    return value.trim();
+}
+
 
 
 
