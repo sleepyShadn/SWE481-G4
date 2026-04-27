@@ -11,6 +11,28 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: moviedb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/moviedb
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      BACKEND_PORT: 8080
+      PGPASSWORD: postgres
+
     defaults:
       run:
         shell: bash
@@ -18,6 +40,56 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      # ---------- Java / Backend ----------
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "23"
+          cache: maven
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Initialize database schema
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Initialize database data
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+
+      - name: Verify database
+        run: |
+          psql -h localhost -U postgres -d moviedb -c "\dt"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
+
+      - name: Make mvnw executable
+        working-directory: backend/movie_web
+        run: chmod +x mvnw
+
+      - name: Start backend
+        working-directory: backend/movie_web
+        run: |
+          ./mvnw spring-boot:run > backend.log 2>&1 &
+          echo "Backend process launched"
+
+      - name: Wait for backend
+        run: |
+          echo "Waiting for backend..."
+          for i in {1..60}; do
+            if curl -f http://localhost:8080/api/v1/movies/movies/tt0443649; then
+              echo "Backend is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Backend did not become ready in time."
+          echo "===== backend.log ====="
+          tail -n 200 backend/movie_web/backend.log || true
+          exit 1
 
       # ---------- Frontend ----------
       - name: Set up Node
@@ -35,7 +107,6 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps
 
-      # ---------- Start Angular ----------
       - name: Start Angular server
         working-directory: frontend
         env:
@@ -48,13 +119,6 @@ jobs:
         working-directory: frontend
         run: npx wait-on http://127.0.0.1:4200/login --timeout 60000
 
-      - name: Print frontend log (debug)
-        if: failure()
-        working-directory: frontend
-        run: |
-          echo "===== frontend.log (last 200 lines) ====="
-          tail -n 200 frontend.log || true
-
       # ---------- E2E ----------
       - name: Run Playwright tests
         working-directory: frontend
@@ -62,7 +126,7 @@ jobs:
           CI: true
         run: npx playwright test --trace on
 
-      # ---------- Artifacts ----------
+      # ---------- Debug Artifacts ----------
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,3 +147,10 @@ jobs:
         with:
           name: frontend-log
           path: frontend/frontend.log
+
+      - name: Upload backend log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-log
+          path: backend/movie_web/backend.log
