@@ -22,13 +22,14 @@ public class Customer {
     @Column(name = "address", nullable = false, length = 200)
     private String address;
 
-    @Column(name = "email", nullable = false, length = 50, unique = true)
+    @Column(name = "email", nullable = false, length = 50)
     private String email;
 
-    @Column(name = "password", nullable = false, length = 255)
+    @Column(name = "password", nullable = false, length = 20)
     private String password;
 
-    public Customer() {}
+    public Customer() {
+    }
 
     public Integer getId() {
         return id;
