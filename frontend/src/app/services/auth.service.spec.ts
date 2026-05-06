@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
-
-import { AuthService, LoginResponse, MeResponse } from './auth.service';
+import { AuthService, MeResponse, RegisterRequest, RegisterResponse } from './auth.service';
 import { environment } from '../../environments/environment';
 
 describe('AuthService', () => {
@@ -10,17 +9,16 @@ describe('AuthService', () => {
   let httpMock: HttpTestingController;
 
   const base = environment.apiBaseUrl;
-  const tokenKey = 'auth_token';
 
   beforeEach(() => {
-    localStorage.clear();
-
     TestBed.configureTestingModule({
       providers: [AuthService, provideHttpClient(), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(AuthService);
     httpMock = TestBed.inject(HttpTestingController);
+
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -28,93 +26,91 @@ describe('AuthService', () => {
     localStorage.clear();
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
+  it('should login using server-side session without storing token in localStorage', () => {
+    const mockResponse: MeResponse = {
+      email: 'test@demo.com',
+      role: 'USER',
+    };
 
-  it('should login and store token in localStorage', () => {
-    const body = { email: 'admin@demo.com', password: 'admin123' };
-    const mockResponse: LoginResponse = { token: 'mock-jwt-token' };
+    service.login({ email: 'test@demo.com', password: '1234' }).subscribe((res) => {
+      expect(res.email).toBe('test@demo.com');
+      expect(res.role).toBe('USER');
 
-    service.login(body).subscribe((res) => {
-      expect(res.token).toBe('mock-jwt-token');
-      expect(localStorage.getItem(tokenKey)).toBe('mock-jwt-token');
+      expect(localStorage.getItem('auth_token')).toBeNull();
+      expect(localStorage.getItem('token')).toBeNull();
+      expect(localStorage.getItem('jwt')).toBeNull();
+      expect(localStorage.getItem('isLoggedIn')).toBeNull();
     });
 
     const req = httpMock.expectOne(`${base}/auth/login`);
+
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(body);
+    expect(req.request.withCredentials).toBe(true);
 
     req.flush(mockResponse);
   });
 
-  it('should call me endpoint with GET', () => {
+  it('should call /auth/me with credentials to verify session', () => {
     const mockResponse: MeResponse = {
-      email: 'admin@demo.com',
+      email: 'test@demo.com',
       role: 'USER',
     };
 
     service.me().subscribe((res) => {
-      expect(res.email).toBe('admin@demo.com');
+      expect(res.email).toBe('test@demo.com');
       expect(res.role).toBe('USER');
     });
 
     const req = httpMock.expectOne(`${base}/auth/me`);
+
     expect(req.request.method).toBe('GET');
+    expect(req.request.withCredentials).toBe(true);
 
     req.flush(mockResponse);
   });
 
-  it('should logout and remove token from localStorage', () => {
-    localStorage.setItem(tokenKey, 'mock-jwt-token');
-
-    service.logout().subscribe(() => {
-      expect(localStorage.getItem(tokenKey)).toBeNull();
+  it('should logout using backend session endpoint without touching localStorage', () => {
+    service.logout().subscribe((res) => {
+      expect(res).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
     });
 
     const req = httpMock.expectOne(`${base}/auth/logout`);
+
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({});
+    expect(req.request.withCredentials).toBe(true);
 
     req.flush(null);
   });
 
-  it('should NOT remove token from localStorage if logout request fails', () => {
-    localStorage.setItem(tokenKey, 'mock-jwt-token');
+  it('should register user with credentials enabled', () => {
+    const body: RegisterRequest = {
+      firstName: 'Test',
+      lastName: 'User',
+      address: 'Riyadh',
+      email: 'test@demo.com',
+      password: '1234',
+      creditCardId: '1234567890123456',
+      creditCardFirstName: 'Test',
+      creditCardLastName: 'User',
+      creditCardExpiration: '2030-12-31',
+    };
 
-    service.logout().subscribe({
-      next: () => {
-        throw new Error('expected logout to fail');
-      },
-      error: () => {
-        expect(localStorage.getItem(tokenKey)).toBe('mock-jwt-token');
-      },
+    const mockResponse: RegisterResponse = {
+      email: 'test@demo.com',
+      role: 'USER',
+    };
+
+    service.register(body).subscribe((res) => {
+      expect(res.email).toBe('test@demo.com');
+      expect(res.role).toBe('USER');
     });
 
-    const req = httpMock.expectOne(`${base}/auth/logout`);
+    const req = httpMock.expectOne(`${base}/auth/register`);
+
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({});
+    expect(req.request.withCredentials).toBe(true);
 
-    req.flush('logout failed', { status: 500, statusText: 'Server Error' });
-  });
-
-  it('should return token from localStorage in getToken', () => {
-    localStorage.setItem(tokenKey, 'saved-token');
-
-    expect(service.getToken()).toBe('saved-token');
-  });
-
-  it('should return null from getToken when no token exists', () => {
-    expect(service.getToken()).toBeNull();
-  });
-
-  it('should return true from isLoggedIn when token exists', () => {
-    localStorage.setItem(tokenKey, 'saved-token');
-
-    expect(service.isLoggedIn()).toBe(true);
-  });
-
-  it('should return false from isLoggedIn when token does not exist', () => {
-    expect(service.isLoggedIn()).toBe(false);
+    req.flush(mockResponse);
   });
 });
