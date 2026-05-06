@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const FRONTEND = 'http://localhost:4200';
+const FRONTEND = 'https://localhost:4200';
 
 test.setTimeout(120000);
 

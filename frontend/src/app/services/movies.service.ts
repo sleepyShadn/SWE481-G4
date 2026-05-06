@@ -196,6 +196,24 @@ export class MovieService {
       );
   }
 
+  getAllMovies(
+    sortBy = 'title',
+    sortDirection = 'asc',
+    page = 0,
+    pageSize = 10,
+  ): Observable<PagedResponse<MovieResponse>> {
+    return this.searchMovies(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      sortBy,
+      sortDirection,
+      page,
+      pageSize,
+    );
+  }
+
   private extractRatingNumber(r: unknown): number | null {
     if (typeof r === 'number') {
       return r;

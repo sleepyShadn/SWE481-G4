@@ -11,7 +11,7 @@ export const options = {
   },
 };
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = 'https://localhost:8080';
 const VALID_ID = 'tt0429216';
 const INVALID_ID = 'tt0000000';
 
