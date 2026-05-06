@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, master, develop]
   push:
-    branches: [main, master, develop, roaa-dev3]
+    branches: [main, master, develop, roaa-dev3, qshahad-dev3]
   workflow_dispatch:
 
 jobs:
@@ -32,6 +32,7 @@ jobs:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       BACKEND_PORT: 8080
+      FRONTEND_URL: https://localhost:4200
       PGPASSWORD: postgres
 
     steps:
@@ -68,17 +69,17 @@ jobs:
         working-directory: backend/movie_web
         run: ./mvnw -DskipTests package
 
-      - name: Start backend on 8080 (background)
+      - name: Start backend on HTTPS 8080
         working-directory: backend/movie_web
         run: |
           nohup java -jar target/*.jar --server.port=8080 > backend.log 2>&1 &
-          echo "Backend started (background)."
+          echo "Backend started in background."
 
       - name: Wait for backend to be ready
         run: |
-          echo "Waiting for backend..."
+          echo "Waiting for HTTPS backend..."
           for i in {1..60}; do
-            status=$(curl -s -o response.txt -w "%{http_code}" http://localhost:8080/api/v1/movies/movies/tt0429216 || true)
+            status=$(curl -k -s -o response.txt -w "%{http_code}" https://localhost:8080/api/v1/movies/movies/tt0429216 || true)
             echo "Attempt $i: status=$status"
             cat response.txt || true
 
@@ -100,12 +101,14 @@ jobs:
 
       - name: Run k6 robustness/stress test
         working-directory: backend/movie_web
+        env:
+          BASE_URL: https://localhost:8080
         run: |
           k6 run \
             --summary-export=k6-summary.json \
             src/test/java/com/example/movie_web/single-movie-robustness.js
 
-      - name: Upload k6 results (summary + logs)
+      - name: Upload k6 results
         if: always()
         uses: actions/upload-artifact@v4
         with:
