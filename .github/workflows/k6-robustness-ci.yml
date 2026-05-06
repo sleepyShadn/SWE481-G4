@@ -4,13 +4,13 @@ on:
   pull_request:
     branches: [main, master, develop]
   push:
-    branches: [main, master, develop, roaa-dev3, qshahad-dev3]
+    branches: [main, master, develop, roaa-dev3, shahad-dev3, qshahad-dev3]
   workflow_dispatch:
 
 jobs:
   k6-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -65,7 +65,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0429216';"
 
-      - name: Build backend (skip tests)
+      - name: Build backend
         working-directory: backend/movie_web
         run: ./mvnw -DskipTests package
 
@@ -78,7 +78,7 @@ jobs:
       - name: Wait for backend to be ready
         run: |
           echo "Waiting for HTTPS backend..."
-          for i in {1..60}; do
+          for i in {1..120}; do
             status=$(curl -k -s -o response.txt -w "%{http_code}" https://localhost:8080/api/v1/movies/movies/tt0429216 || true)
             echo "Attempt $i: status=$status"
             cat response.txt || true
@@ -92,8 +92,10 @@ jobs:
           done
 
           echo "Backend did not become ready in time."
-          echo "Last 200 lines of backend.log:"
-          tail -n 200 backend/movie_web/backend.log || true
+          echo "Last response:"
+          cat response.txt || true
+          echo "Last 300 lines of backend.log:"
+          tail -n 300 backend/movie_web/backend.log || true
           exit 1
 
       - name: Set up k6

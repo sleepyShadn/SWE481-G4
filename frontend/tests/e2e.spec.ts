@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const FRONTEND = 'https://localhost:4200';
+const FRONTEND = process.env.FRONTEND_URL || 'https://localhost:4200';
 
 test.setTimeout(120000);
 
@@ -99,6 +99,7 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
   await expiration.fill('2007-09-20').catch(async () => {
     await expiration.fill('09/20/2007');
   });
+
   // 9) Pay
   const payButton = page
     .locator('button:has-text("Pay Now"), button:has-text("Pay"), button[type="submit"]')

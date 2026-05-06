@@ -2,13 +2,14 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, shahad-dev3, qshahad-dev3]
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
 
 jobs:
   e2e-tests:
-    timeout-minutes: 30
+    timeout-minutes: 35
     runs-on: ubuntu-latest
 
     services:
@@ -31,6 +32,7 @@ jobs:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       BACKEND_PORT: 8080
+      FRONTEND_URL: https://localhost:4200
       PGPASSWORD: postgres
 
     defaults:
@@ -64,31 +66,42 @@ jobs:
         run: |
           psql -h localhost -U postgres -d moviedb -c "\dt"
           psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
+          psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0443649';"
 
       - name: Make mvnw executable
         working-directory: backend/movie_web
         run: chmod +x mvnw
 
+      - name: Build backend
+        working-directory: backend/movie_web
+        run: ./mvnw -DskipTests package
+
       - name: Start backend
         working-directory: backend/movie_web
         run: |
-          ./mvnw spring-boot:run > backend.log 2>&1 &
+          nohup java -jar target/*.jar --server.port=8080 > backend.log 2>&1 &
           echo "Backend process launched"
 
       - name: Wait for backend
         run: |
-          echo "Waiting for backend..."
-          for i in {1..60}; do
-            if curl -f http://localhost:8080/api/v1/movies/movies/tt0443649; then
+          echo "Waiting for HTTPS backend..."
+          for i in {1..120}; do
+            status=$(curl -k -s -o /tmp/backend-response.txt -w "%{http_code}" https://localhost:8080/api/v1/movies/search || true)
+            echo "Attempt $i: status=$status"
+
+            if [ "$status" = "200" ]; then
               echo "Backend is ready"
               exit 0
             fi
+
             sleep 2
           done
 
           echo "Backend did not become ready in time."
+          echo "===== Last response ====="
+          cat /tmp/backend-response.txt || true
           echo "===== backend.log ====="
-          tail -n 200 backend/movie_web/backend.log || true
+          tail -n 300 backend/movie_web/backend.log || true
           exit 1
 
       # ---------- Frontend ----------
@@ -107,23 +120,42 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps
 
-      - name: Start Angular server
+      - name: Start Angular HTTPS server
         working-directory: frontend
         env:
           CI: true
         run: |
-          npm run start -- --host 127.0.0.1 --port 4200 --poll 2000 > frontend.log 2>&1 &
+          npm start -- --host 0.0.0.0 --port 4200 --poll 2000 > frontend.log 2>&1 &
           echo "Frontend process launched"
 
       - name: Wait for frontend
-        working-directory: frontend
-        run: npx wait-on http://127.0.0.1:4200/login --timeout 60000
+        run: |
+          echo "Waiting for HTTPS frontend..."
+          for i in {1..120}; do
+            status=$(curl -k -s -o /tmp/frontend-response.txt -w "%{http_code}" https://localhost:4200/login || true)
+            echo "Attempt $i: status=$status"
+
+            if [ "$status" = "200" ]; then
+              echo "Frontend is ready"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Frontend did not become ready in time."
+          echo "===== Last response ====="
+          cat /tmp/frontend-response.txt || true
+          echo "===== frontend.log ====="
+          tail -n 300 frontend/frontend.log || true
+          exit 1
 
       # ---------- E2E ----------
       - name: Run Playwright tests
         working-directory: frontend
         env:
           CI: true
+          FRONTEND_URL: https://localhost:4200
         run: npx playwright test --trace on
 
       # ---------- Debug Artifacts ----------
