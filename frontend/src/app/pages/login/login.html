@@ -30,7 +30,7 @@
             </div>
 
             @if (error()) {
-            <div class="alert alert-danger" role="alert">{{ error() }}</div>
+              <div class="alert alert-danger" role="alert">{{ error() }}</div>
             }
 
             <form (ngSubmit)="submit()" #f="ngForm" novalidate>

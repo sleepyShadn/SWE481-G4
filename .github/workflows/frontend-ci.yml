@@ -31,7 +31,7 @@ jobs:
         run: npm ci --include=dev
 
       - name: Run format check
-        run: npx --yes prettier@3.8.1 --check "src/**/*.{ts,html,scss,css,json,md}"
+        run: npm run format:check
 
       - name: Run lint
-        run: npx --yes -p @angular/cli@21.1.3 ng lint
+        run: npm run lint
