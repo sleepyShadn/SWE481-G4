@@ -31,7 +31,7 @@ jobs:
       DB_URL: jdbc:postgresql://localhost:5432/moviedb
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
-      BACKEND_PORT: 8080
+      BACKEND_PORT: 8443
       FRONTEND_URL: https://localhost:4200
       PGPASSWORD: postgres
 
@@ -62,11 +62,13 @@ jobs:
         run: |
           psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
 
-      - name: Verify database
+      - name: Verify database and E2E user
         run: |
           psql -h localhost -U postgres -d moviedb -c "\dt"
           psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
-          psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0443649';"
+          psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0429216';"
+          psql -h localhost -U postgres -d moviedb -c "SELECT email FROM customers WHERE email = 'jbrown@ics185.edu';" || true
+          psql -h localhost -U postgres -d moviedb -c "SELECT email FROM customers WHERE email = 'test@demo.com';" || true
 
       - name: Make mvnw executable
         working-directory: backend/movie_web
@@ -76,17 +78,17 @@ jobs:
         working-directory: backend/movie_web
         run: ./mvnw -DskipTests package
 
-      - name: Start backend
+      - name: Start backend on HTTPS 8443
         working-directory: backend/movie_web
         run: |
-          nohup java -jar target/*.jar --server.port=8080 > backend.log 2>&1 &
+          nohup java -jar target/*.jar --server.port=8443 > backend.log 2>&1 &
           echo "Backend process launched"
 
       - name: Wait for backend
         run: |
           echo "Waiting for HTTPS backend..."
           for i in {1..120}; do
-            status=$(curl -k -s -o /tmp/backend-response.txt -w "%{http_code}" https://localhost:8080/api/v1/movies/search || true)
+            status=$(curl -k -s -o /tmp/backend-response.txt -w "%{http_code}" https://localhost:8443/api/v1/movies/search || true)
             echo "Attempt $i: status=$status"
 
             if [ "$status" = "200" ]; then
@@ -103,6 +105,14 @@ jobs:
           echo "===== backend.log ====="
           tail -n 300 backend/movie_web/backend.log || true
           exit 1
+
+      - name: Test login endpoint directly
+        run: |
+          echo "Testing login endpoint directly..."
+          curl -k -i \
+            -X POST https://localhost:8443/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"jbrown@ics185.edu","password":"keyboard"}' || true
 
       # ---------- Frontend ----------
       - name: Set up Node
