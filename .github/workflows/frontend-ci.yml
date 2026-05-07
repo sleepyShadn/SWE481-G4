@@ -34,4 +34,4 @@ jobs:
         run: npx --yes prettier@3.8.1 --check "src/**/*.{ts,html,scss,css,json,md}"
 
       - name: Run lint
-        run: npx --yes @angular/cli@21.1.3 ng lint
+        run: npx --yes -p @angular/cli@21.1.3 ng lint
