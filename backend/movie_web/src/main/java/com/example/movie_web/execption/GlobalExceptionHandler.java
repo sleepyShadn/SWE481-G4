@@ -1,5 +1,4 @@
 package com.example.movie_web.exception;
-
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;

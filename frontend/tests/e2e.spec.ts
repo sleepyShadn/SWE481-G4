@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const FRONTEND = 'http://localhost:4200';
+const FRONTEND = process.env.FRONTEND_URL || 'https://localhost:4200';
 
 test.setTimeout(120000);
 
@@ -9,15 +9,36 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     await dialog.accept().catch(() => {});
   });
 
+  page.on('console', (msg) => {
+    console.log(`[browser:${msg.type()}] ${msg.text()}`);
+  });
+
+  page.on('pageerror', (err) => {
+    console.log(`[pageerror] ${err.message}`);
+  });
+
   // 1) Login
   await page.goto(`${FRONTEND}/login`);
-
   await expect(page.locator('h2')).toContainText('Login');
 
   await page.fill('#email', 'jbrown@ics185.edu');
   await page.fill('#password', 'keyboard');
 
+  const loginResponsePromise = page.waitForResponse(
+    (response) => response.url().includes('/api/v1/auth/login'),
+    { timeout: 30000 },
+  );
+
   await page.click('button[type="submit"]');
+
+  const loginResponse = await loginResponsePromise;
+  const loginStatus = loginResponse.status();
+  const loginBody = await loginResponse.text().catch(() => '');
+
+  console.log(`Login status: ${loginStatus}`);
+  console.log(`Login body: ${loginBody}`);
+
+  expect(loginStatus, `Login failed. Body: ${loginBody}`).toBe(200);
 
   await page.waitForURL(/\/movies/i, { timeout: 30000 });
 
@@ -37,7 +58,7 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     .locator('[data-testid="btn-search"], [data-testid="search-button"], button:has-text("Search")')
     .first();
 
-  if (await searchButton.count()) {
+  if ((await searchButton.count()) > 0) {
     await searchButton.click();
   }
 
@@ -99,6 +120,7 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
   await expiration.fill('2007-09-20').catch(async () => {
     await expiration.fill('09/20/2007');
   });
+
   // 9) Pay
   const payButton = page
     .locator('button:has-text("Pay Now"), button:has-text("Pay"), button[type="submit"]')
@@ -121,7 +143,7 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
   // 11) Logout
   const logoutButton = page.locator('button:has-text("Logout"), a:has-text("Logout")').first();
 
-  if (await logoutButton.count()) {
+  if ((await logoutButton.count()) > 0) {
     await logoutButton.click();
   }
 });

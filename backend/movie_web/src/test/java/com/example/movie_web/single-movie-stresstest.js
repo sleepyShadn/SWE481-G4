@@ -1,37 +1,60 @@
-import http from "k6/http";
-import { check, sleep } from "k6";
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+import { Rate } from 'k6/metrics';
+
+const BASE_URL = __ENV.BASE_URL || 'https://localhost:8080';
+const VALID_ID = 'tt0429216';
+const INVALID_ID = 'tt0000000';
+
+const unexpectedFailRate = new Rate('unexpected_fail_rate');
 
 export const options = {
+  insecureSkipTLSVerify: true,
+
   vus: 200,
-  duration: "2m",
+  duration: '2m',
+
   thresholds: {
-    http_req_failed: ["rate<0.01"],
-    http_req_duration: ["p(95)<2500"],
+    unexpected_fail_rate: ['rate<0.01'],
+    http_req_duration: ['p(95)<2500'],
   },
 };
 
-const BASE_URL = "http://localhost:8080";
-const MOVIE_ID = "tt0429216";
-
 export default function () {
-  const url = `${BASE_URL}/api/v1/movies/movies/${MOVIE_ID}`;
+  const useInvalid = Math.random() < 0.1;
+  const movieId = useInvalid ? INVALID_ID : VALID_ID;
 
-  const res = http.get(url, {
-    headers: { Accept: "application/json" },
-    tags: { name: "GET_single_movie" },
+  const res = http.get(`${BASE_URL}/api/v1/movies/movies/${movieId}`, {
+    headers: { Accept: 'application/json' },
   });
 
-  check(res, {
-    "status is 200": (r) => r.status === 200,
-    "is JSON": (r) => (r.headers["Content-Type"] || "").includes("application/json"),
-    "id matches": (r) => {
-      try {
-        return r.json().id === MOVIE_ID;
-      } catch {
-        return false;
-      }
-    },
-  });
+  let ok;
+
+  if (useInvalid) {
+    ok = check(res, {
+      'invalid -> status 404': (r) => r.status === 404,
+      'invalid -> JSON message': (r) => {
+        try {
+          return r.json().message === 'Movie not found';
+        } catch {
+          return false;
+        }
+      },
+    });
+  } else {
+    ok = check(res, {
+      'valid -> status 200': (r) => r.status === 200,
+      'valid -> id matches': (r) => {
+        try {
+          return r.json().id === VALID_ID;
+        } catch {
+          return false;
+        }
+      },
+    });
+  }
+
+  unexpectedFailRate.add(!ok);
 
   sleep(0.2);
 }

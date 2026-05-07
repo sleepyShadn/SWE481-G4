@@ -10,11 +10,9 @@
   @if (error()) {
     <div class="alert alert-danger">{{ error() }}</div>
   }
-
   @if (loading()) {
     <div class="alert alert-info">Loading...</div>
   }
-
   @if (!loading() && cart().length === 0) {
     <div class="card shadow-sm">
       <div class="card-body text-center py-5">
@@ -24,7 +22,6 @@
       </div>
     </div>
   }
-
   @if (!loading() && cart().length > 0) {
     <div class="card shadow-sm">
       <div class="card-body">

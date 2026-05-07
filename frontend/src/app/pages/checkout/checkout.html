@@ -10,11 +10,9 @@
   @if (error()) {
     <div class="alert alert-danger">{{ error() }}</div>
   }
-
   @if (loading()) {
     <div class="alert alert-info">Loading...</div>
   }
-
   @if (done(); as r) {
     <div class="card shadow-sm">
       <div class="card-body text-center py-5">

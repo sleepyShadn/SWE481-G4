@@ -11,6 +11,7 @@ import {
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
 import { finalize } from 'rxjs';
+
 @Component({
   selector: 'app-movie-list',
   standalone: true,
@@ -39,12 +40,15 @@ export class MovieListComponent implements OnInit {
   error = '';
   addingToCart = false;
   hasRequestedResults = false;
+
   genres: GenreResponse[] = [];
   titleCharacters: string[] = [];
+
   showBrowseGenres = false;
   showBrowseTitles = false;
 
   currentMode: 'search' | 'genre' | 'title' = 'search';
+
   selectedGenreId: number | null = null;
   selectedTitleChar: string | null = null;
   selectedGenreName: string | null = null;
@@ -61,6 +65,47 @@ export class MovieListComponent implements OnInit {
   ngOnInit(): void {
     this.buildTitleCharacters();
     this.loadGenres();
+    this.loadAllMovies();
+  }
+
+  loadAllMovies(resetPage = true): void {
+    if (this.loading) return;
+
+    this.currentMode = 'search';
+    this.selectedGenreId = null;
+    this.selectedGenreName = null;
+    this.selectedTitleChar = null;
+    this.hasRequestedResults = true;
+    this.loading = true;
+    this.error = '';
+
+    if (resetPage) {
+      this.currentPage = 0;
+    }
+
+    this.movieService
+      .getAllMovies(this.sortBy, this.sortDirection, this.currentPage, this.pageSize)
+      .subscribe({
+        next: (response: PagedResponse<MovieResponse>) => {
+          this.zone.run(() => {
+            this.movies = response?.content ?? [];
+            this.totalElements = response?.totalElements ?? 0;
+            this.totalPages = response?.totalPages ?? 0;
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        },
+        error: () => {
+          this.zone.run(() => {
+            this.error = 'Failed to load movies';
+            this.movies = [];
+            this.totalElements = 0;
+            this.totalPages = 0;
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        },
+      });
   }
 
   search(resetPage = true): void {
@@ -73,11 +118,7 @@ export class MovieListComponent implements OnInit {
       this.searchStar.trim();
 
     if (!hasSearchInput) {
-      this.movies = [];
-      this.totalElements = 0;
-      this.totalPages = 0;
-      this.error = '';
-      this.hasRequestedResults = false;
+      this.loadAllMovies(resetPage);
       return;
     }
 
@@ -88,7 +129,10 @@ export class MovieListComponent implements OnInit {
     this.hasRequestedResults = true;
     this.loading = true;
     this.error = '';
-    if (resetPage) this.currentPage = 0;
+
+    if (resetPage) {
+      this.currentPage = 0;
+    }
 
     this.movieService
       .searchMovies(
@@ -140,14 +184,9 @@ export class MovieListComponent implements OnInit {
     this.showBrowseGenres = false;
     this.showBrowseTitles = false;
 
-    this.movies = [];
-    this.totalElements = 0;
-    this.totalPages = 0;
-    this.hasRequestedResults = false;
     this.error = '';
-    this.loading = false;
 
-    this.cdr.detectChanges();
+    this.loadAllMovies();
   }
 
   loadGenres(): void {
@@ -170,18 +209,18 @@ export class MovieListComponent implements OnInit {
 
   toggleBrowseGenres(): void {
     this.showBrowseGenres = !this.showBrowseGenres;
-    if (this.showBrowseGenres) this.showBrowseTitles = false;
+
+    if (this.showBrowseGenres) {
+      this.showBrowseTitles = false;
+    }
   }
 
   toggleBrowseTitles(): void {
     this.showBrowseTitles = !this.showBrowseTitles;
-    if (this.showBrowseTitles) this.showBrowseGenres = false;
-  }
 
-  private buildTitleCharacters(): void {
-    const digits = Array.from({ length: 10 }, (_, i) => String(i));
-    const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
-    this.titleCharacters = [...digits, ...letters];
+    if (this.showBrowseTitles) {
+      this.showBrowseGenres = false;
+    }
   }
 
   browseByGenre(genreId: number, resetPage = true): void {
@@ -191,12 +230,16 @@ export class MovieListComponent implements OnInit {
     this.selectedGenreId = genreId;
     this.selectedTitleChar = null;
 
-    const matchedGenre = this.genres.find((g) => Number(g.id) === Number(genreId));
+    const matchedGenre = this.genres.find((genre) => Number(genre.id) === Number(genreId));
     this.selectedGenreName = matchedGenre?.name ?? null;
+
     this.hasRequestedResults = true;
     this.loading = true;
     this.error = '';
-    if (resetPage) this.currentPage = 0;
+
+    if (resetPage) {
+      this.currentPage = 0;
+    }
 
     this.movieService
       .getMoviesByGenre(genreId, this.sortBy, this.sortDirection, this.currentPage, this.pageSize)
@@ -230,10 +273,14 @@ export class MovieListComponent implements OnInit {
     this.currentMode = 'title';
     this.selectedTitleChar = char;
     this.selectedGenreId = null;
+
     this.hasRequestedResults = true;
     this.loading = true;
     this.error = '';
-    if (resetPage) this.currentPage = 0;
+
+    if (resetPage) {
+      this.currentPage = 0;
+    }
 
     this.movieService
       .getMoviesByTitleChar(char, this.sortBy, this.sortDirection, this.currentPage, this.pageSize)
@@ -292,13 +339,15 @@ export class MovieListComponent implements OnInit {
   isPrevDisabled(): boolean {
     return this.loading || this.currentPage <= 0;
   }
+
   getGenreNames(genres: { id: number | string; name: string }[]): string {
-    return (genres ?? []).map((g) => g.name).join(', ');
+    return (genres ?? []).map((genre) => genre.name).join(', ');
   }
 
   getStarNames(stars: { id: string; name: string }[]): string {
-    return (stars ?? []).map((s) => s.name).join(', ');
+    return (stars ?? []).map((star) => star.name).join(', ');
   }
+
   addToCart(movie: MovieResponse): void {
     if (this.addingToCart) return;
 
@@ -317,9 +366,9 @@ export class MovieListComponent implements OnInit {
         next: () => {
           alert('Added to cart');
         },
-        error: (e) => {
-          console.error(e);
-          this.error = e?.message ?? 'Failed to add to cart';
+        error: (error) => {
+          console.error(error);
+          this.error = error?.message ?? 'Failed to add to cart';
           alert(this.error);
         },
       });
@@ -345,7 +394,30 @@ export class MovieListComponent implements OnInit {
 
     const startItem = this.currentPage * this.pageSize + 1;
     const endItem = Math.min((this.currentPage + 1) * this.pageSize, this.totalElements);
+
     return `Showing ${startItem}-${endItem} of ${this.totalElements}`;
+  }
+
+  getResultsHeading(): string {
+    if (this.currentMode === 'genre') {
+      return this.selectedGenreName
+        ? `Browse Results for Genre: ${this.selectedGenreName}`
+        : 'Browse Results by Genre';
+    }
+
+    if (this.currentMode === 'title') {
+      return this.selectedTitleChar
+        ? `Browse Results for Titles Starting With "${this.selectedTitleChar}"`
+        : 'Browse Results by Title Character';
+    }
+
+    const hasSearchInput =
+      this.searchTitle.trim() ||
+      this.searchYear !== null ||
+      this.searchDirector.trim() ||
+      this.searchStar.trim();
+
+    return hasSearchInput ? 'Search Results' : 'All Movies';
   }
 
   private reloadCurrentMode(): void {
@@ -364,19 +436,10 @@ export class MovieListComponent implements OnInit {
     this.search(false);
   }
 
-  getResultsHeading(): string {
-    if (this.currentMode === 'genre') {
-      return this.selectedGenreName
-        ? `Browse Results for Genre: ${this.selectedGenreName}`
-        : 'Browse Results by Genre';
-    }
+  private buildTitleCharacters(): void {
+    const digits = Array.from({ length: 10 }, (_, index) => String(index));
+    const letters = Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index));
 
-    if (this.currentMode === 'title') {
-      return this.selectedTitleChar
-        ? `Browse Results for Titles Starting With "${this.selectedTitleChar}"`
-        : 'Browse Results by Title Character';
-    }
-
-    return 'Search Results';
+    this.titleCharacters = [...digits, ...letters];
   }
 }

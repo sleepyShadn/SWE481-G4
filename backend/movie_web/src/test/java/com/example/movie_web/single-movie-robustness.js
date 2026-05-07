@@ -2,20 +2,23 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate } from 'k6/metrics';
 
+const BASE_URL = __ENV.BASE_URL || 'https://localhost:8080';
+const VALID_ID = 'tt0429216';
+const INVALID_ID = 'tt0000000';
+
+const unexpectedFailRate = new Rate('unexpected_fail_rate');
+
 export const options = {
+  insecureSkipTLSVerify: true,
+
   vus: 200,
   duration: '2m',
+
   thresholds: {
     unexpected_fail_rate: ['rate<0.01'],
     http_req_duration: ['p(95)<2500'],
   },
 };
-
-const BASE_URL = 'http://localhost:8080';
-const VALID_ID = 'tt0429216';
-const INVALID_ID = 'tt0000000';
-
-const unexpectedFailRate = new Rate('unexpected_fail_rate');
 
 export default function () {
   const useInvalid = Math.random() < 0.1;

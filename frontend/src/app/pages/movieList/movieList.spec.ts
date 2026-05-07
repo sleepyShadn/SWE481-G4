@@ -18,6 +18,7 @@ describe('MovieListComponent', () => {
   let fixture: ComponentFixture<MovieListComponent>;
 
   let movieServiceMock: {
+    getAllMovies: ReturnType<typeof vi.fn>;
     searchMovies: ReturnType<typeof vi.fn>;
     getGenres: ReturnType<typeof vi.fn>;
     getMoviesByGenre: ReturnType<typeof vi.fn>;
@@ -63,6 +64,7 @@ describe('MovieListComponent', () => {
 
   beforeEach(async () => {
     movieServiceMock = {
+      getAllMovies: vi.fn(),
       searchMovies: vi.fn(),
       getGenres: vi.fn(),
       getMoviesByGenre: vi.fn(),
@@ -77,6 +79,7 @@ describe('MovieListComponent', () => {
       logout: vi.fn(),
     };
 
+    movieServiceMock.getAllMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
     movieServiceMock.getGenres.mockReturnValue(of(mockGenres));
 
     await TestBed.configureTestingModule({
@@ -96,8 +99,6 @@ describe('MovieListComponent', () => {
     vi.clearAllMocks();
   });
 
-  // ========================= INIT =========================
-
   it('should create the component', () => {
     expect(component).toBeTruthy();
   });
@@ -112,29 +113,31 @@ describe('MovieListComponent', () => {
     expect(component.titleCharacters[35]).toBe('Z');
   });
 
-  it('ngOnInit should load genres but should not auto-search movies', () => {
+  it('ngOnInit should load genres and all movies', () => {
     component.ngOnInit();
 
     expect(movieServiceMock.getGenres).toHaveBeenCalledTimes(1);
+    expect(movieServiceMock.getAllMovies).toHaveBeenCalledWith('title', 'asc', 0, 10);
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
   });
 
-  // ========================= SEARCH =========================
-
-  it('search() should not call backend when all search inputs are empty', () => {
+  it('search() should load all movies when all search inputs are empty', () => {
     component.searchTitle = '';
     component.searchYear = null;
     component.searchDirector = '';
     component.searchStar = '';
 
+    movieServiceMock.getAllMovies.mockReturnValue(
+      of(mockPagedResponse([{ id: 'tt001', title: 'Loaded Movie' }], 1, 1)),
+    );
+
     component.search();
 
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
-    expect(component.movies).toEqual([]);
-    expect(component.totalElements).toBe(0);
-    expect(component.totalPages).toBe(0);
-    expect(component.hasRequestedResults).toBe(false);
-    expect(component.error).toBe('');
+    expect(movieServiceMock.getAllMovies).toHaveBeenCalledWith('title', 'asc', 0, 10);
+    expect(component.hasRequestedResults).toBe(true);
+    expect(component.movies.length).toBe(1);
+    expect(component.movies[0].title).toBe('Loaded Movie');
   });
 
   it('search() should call MovieService.searchMovies when title is provided', () => {
@@ -230,6 +233,7 @@ describe('MovieListComponent', () => {
     component.search();
 
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getAllMovies).not.toHaveBeenCalled();
   });
 
   it('search() success should update movies, totals, and stop loading', () => {
@@ -266,9 +270,7 @@ describe('MovieListComponent', () => {
     expect(component.totalPages).toBe(0);
   });
 
-  // ========================= CLEAR SEARCH =========================
-
-  it('clearSearch() should reset fields, results, modes, and should not call backend', () => {
+  it('clearSearch() should reset fields, modes, and reload all movies', () => {
     component.searchTitle = 'batman';
     component.searchYear = 2020;
     component.searchDirector = 'Nolan';
@@ -287,7 +289,9 @@ describe('MovieListComponent', () => {
     component.totalPages = 1;
     component.hasRequestedResults = true;
     component.error = 'Old error';
-    component.loading = true;
+    component.loading = false;
+
+    movieServiceMock.getAllMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
 
     component.clearSearch();
 
@@ -304,19 +308,14 @@ describe('MovieListComponent', () => {
     expect(component.selectedTitleChar).toBe(null);
     expect(component.showBrowseGenres).toBe(false);
     expect(component.showBrowseTitles).toBe(false);
-    expect(component.movies).toEqual([]);
-    expect(component.totalElements).toBe(0);
-    expect(component.totalPages).toBe(0);
-    expect(component.hasRequestedResults).toBe(false);
     expect(component.error).toBe('');
     expect(component.loading).toBe(false);
 
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
+    expect(movieServiceMock.getAllMovies).toHaveBeenCalledWith('title', 'asc', 0, 10);
   });
-
-  // ========================= GENRES =========================
 
   it('loadGenres() success should store genres and clear error', () => {
     movieServiceMock.getGenres.mockReturnValue(of(mockGenres));
@@ -334,8 +333,6 @@ describe('MovieListComponent', () => {
 
     expect(component.error).toBe('Failed to load genres');
   });
-
-  // ========================= TOGGLES =========================
 
   it('toggleBrowseGenres() should open genres and close title browse', () => {
     component.showBrowseTitles = true;
@@ -356,8 +353,6 @@ describe('MovieListComponent', () => {
     expect(component.showBrowseTitles).toBe(true);
     expect(component.showBrowseGenres).toBe(false);
   });
-
-  // ========================= BROWSE BY GENRE =========================
 
   it('browseByGenre() should call backend using genre, sort, direction, page, and size', () => {
     component.genres = mockGenres;
@@ -423,8 +418,6 @@ describe('MovieListComponent', () => {
     expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
   });
 
-  // ========================= BROWSE BY TITLE CHARACTER =========================
-
   it('browseByTitleChar() should call backend using char, sort, direction, page, and size', () => {
     component.sortBy = 'title';
     component.sortDirection = 'asc';
@@ -489,8 +482,6 @@ describe('MovieListComponent', () => {
     expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
 
-  // ========================= SORT AND PAGE SIZE =========================
-
   it('onSortChange() should not reload when no result request has started yet', () => {
     component.hasRequestedResults = false;
     component.currentPage = 4;
@@ -499,6 +490,7 @@ describe('MovieListComponent', () => {
 
     expect(component.currentPage).toBe(0);
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getAllMovies).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
@@ -526,6 +518,25 @@ describe('MovieListComponent', () => {
       0,
       10,
     );
+  });
+
+  it('onSortChange() should reload all movies when search mode has no filters', () => {
+    component.hasRequestedResults = true;
+    component.currentMode = 'search';
+    component.searchTitle = '';
+    component.searchYear = null;
+    component.searchDirector = '';
+    component.searchStar = '';
+    component.sortBy = 'rating';
+    component.sortDirection = 'desc';
+    component.currentPage = 2;
+
+    movieServiceMock.getAllMovies.mockReturnValue(of(mockPagedResponse([], 0, 0)));
+
+    component.onSortChange();
+
+    expect(component.currentPage).toBe(0);
+    expect(movieServiceMock.getAllMovies).toHaveBeenCalledWith('rating', 'desc', 0, 10);
   });
 
   it('onSortChange() should reload genre mode when genre browsing is active', () => {
@@ -590,8 +601,6 @@ describe('MovieListComponent', () => {
     );
   });
 
-  // ========================= PAGINATION =========================
-
   it('nextPage() should move to next page and reload current search mode', () => {
     component.hasRequestedResults = true;
     component.currentMode = 'search';
@@ -624,6 +633,7 @@ describe('MovieListComponent', () => {
     component.nextPage();
 
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getAllMovies).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
@@ -660,6 +670,7 @@ describe('MovieListComponent', () => {
     component.prevPage();
 
     expect(movieServiceMock.searchMovies).not.toHaveBeenCalled();
+    expect(movieServiceMock.getAllMovies).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByGenre).not.toHaveBeenCalled();
     expect(movieServiceMock.getMoviesByTitleChar).not.toHaveBeenCalled();
   });
@@ -694,8 +705,6 @@ describe('MovieListComponent', () => {
     expect(component.isPrevDisabled()).toBe(true);
   });
 
-  // ========================= HELPERS =========================
-
   it('getGenreNames() should return comma-separated genre names', () => {
     const result = component.getGenreNames([
       { id: 1, name: 'Action' },
@@ -729,8 +738,19 @@ describe('MovieListComponent', () => {
     expect(component.getPageInfo()).toBe('Showing 11-17 of 17');
   });
 
-  it('getResultsHeading() should return Search Results in search mode', () => {
+  it('getResultsHeading() should return All Movies in search mode with no filters', () => {
     component.currentMode = 'search';
+    component.searchTitle = '';
+    component.searchYear = null;
+    component.searchDirector = '';
+    component.searchStar = '';
+
+    expect(component.getResultsHeading()).toBe('All Movies');
+  });
+
+  it('getResultsHeading() should return Search Results in search mode with filters', () => {
+    component.currentMode = 'search';
+    component.searchTitle = 'batman';
 
     expect(component.getResultsHeading()).toBe('Search Results');
   });
@@ -749,8 +769,6 @@ describe('MovieListComponent', () => {
     expect(component.getResultsHeading()).toBe('Browse Results for Titles Starting With "A"');
   });
 
-  // ========================= CART =========================
-
   it('addToCart() success should call CartService and show alert', () => {
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
 
@@ -765,13 +783,17 @@ describe('MovieListComponent', () => {
   });
 
   it('addToCart() error should show error message', () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+
     cartServiceMock.addToCart.mockReturnValue(throwError(() => new Error('network error')));
 
     component.addToCart(mockMovie({ id: 'tt001', title: 'Batman' }));
 
     expect(component.error).toContain('network error');
+    expect(alertSpy).toHaveBeenCalledWith('network error');
+
+    alertSpy.mockRestore();
   });
-  // ========================= LOGOUT =========================
 
   it('logout() success should navigate to login page', () => {
     const router = TestBed.inject(Router);

@@ -22,9 +22,7 @@
   </div>
 
   @if (error) {
-    <div class="alert alert-danger" role="alert">
-      {{ error }}
-    </div>
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
   }
 
   <div class="card shadow-sm mb-4">
@@ -151,7 +149,6 @@
           }
         </div>
       }
-
       @if (showBrowseTitles) {
         <h3 class="h5">Title Characters</h3>
         <div class="d-flex flex-wrap gap-2">
@@ -247,7 +244,6 @@
       </div>
     </div>
   }
-
   @if (hasRequestedResults || loading) {
     <div class="card shadow-sm">
       <div class="card-body">
@@ -350,9 +346,7 @@
               <div class="card mb-3">
                 <div class="card-body">
                   <div class="d-flex justify-content-between gap-3">
-                    <a [routerLink]="['/movies', movie.id]" class="fw-bold">
-                      {{ movie.title }}
-                    </a>
+                    <a [routerLink]="['/movies', movie.id]" class="fw-bold"> {{ movie.title }} </a>
 
                     <span class="badge text-bg-secondary">
                       @if (movie.rating !== null && movie.rating !== undefined) {
@@ -388,9 +382,7 @@
                     <strong>Stars:</strong>
                     @if (movie.stars.length > 0) {
                       @for (star of movie.stars; track star.id) {
-                        <a [routerLink]="['/stars', star.id]" class="ms-1">
-                          {{ star.name }}
-                        </a>
+                        <a [routerLink]="['/stars', star.id]" class="ms-1"> {{ star.name }} </a>
                       }
                     } @else {
                       <span>-</span>

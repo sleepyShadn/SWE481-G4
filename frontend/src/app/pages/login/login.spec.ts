@@ -40,7 +40,7 @@ describe('LoginComponent (AAA)', () => {
   });
 
   it('submit(): should call auth.login and set loading=true while request is pending (AAA)', () => {
-    const pending$ = new Subject<{ token: string }>();
+    const pending$ = new Subject<{ email: string; role?: string }>();
     authSpy.login.mockReturnValue(pending$.asObservable());
 
     component.email = 'admin@demo.com';
@@ -61,7 +61,7 @@ describe('LoginComponent (AAA)', () => {
   });
 
   it('submit(): success -> navigate to /movies and stop loading (AAA)', async () => {
-    authSpy.login.mockReturnValue(of({ token: 'x' }));
+    authSpy.login.mockReturnValue(of({ email: 'admin@demo.com', role: 'USER' }));
 
     component.email = 'admin@demo.com';
     component.password = 'admin123';
