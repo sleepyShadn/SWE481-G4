@@ -2,14 +2,38 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, shahad-dev3, qshahad-dev3]
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
 
 jobs:
   e2e-tests:
-    timeout-minutes: 30
+    timeout-minutes: 35
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: moviedb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/moviedb
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      BACKEND_PORT: 8443
+      FRONTEND_URL: https://localhost:4200
+      PGPASSWORD: postgres
 
     defaults:
       run:
@@ -18,6 +42,77 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      # ---------- Java / Backend ----------
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "23"
+          cache: maven
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Initialize database schema
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Initialize database data
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+
+      - name: Verify database and E2E user
+        run: |
+          psql -h localhost -U postgres -d moviedb -c "\dt"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
+          psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0429216';"
+          psql -h localhost -U postgres -d moviedb -c "SELECT email FROM customers WHERE email = 'jbrown@ics185.edu';" || true
+          psql -h localhost -U postgres -d moviedb -c "SELECT email FROM customers WHERE email = 'test@demo.com';" || true
+
+      - name: Make mvnw executable
+        working-directory: backend/movie_web
+        run: chmod +x mvnw
+
+      - name: Build backend
+        working-directory: backend/movie_web
+        run: ./mvnw -DskipTests package
+
+      - name: Start backend on HTTPS 8443
+        working-directory: backend/movie_web
+        run: |
+          nohup java -jar target/*.jar --server.port=8443 > backend.log 2>&1 &
+          echo "Backend process launched"
+
+      - name: Wait for backend
+        run: |
+          echo "Waiting for HTTPS backend..."
+          for i in {1..120}; do
+            status=$(curl -k -s -o /tmp/backend-response.txt -w "%{http_code}" https://localhost:8443/api/v1/movies/search || true)
+            echo "Attempt $i: status=$status"
+
+            if [ "$status" = "200" ]; then
+              echo "Backend is ready"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Backend did not become ready in time."
+          echo "===== Last response ====="
+          cat /tmp/backend-response.txt || true
+          echo "===== backend.log ====="
+          tail -n 300 backend/movie_web/backend.log || true
+          exit 1
+
+      - name: Test login endpoint directly
+        run: |
+          echo "Testing login endpoint directly..."
+          curl -k -i \
+            -X POST https://localhost:8443/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"jbrown@ics185.edu","password":"keyboard"}' || true
 
       # ---------- Frontend ----------
       - name: Set up Node
@@ -35,35 +130,45 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps
 
-      # ---------- Start Angular ----------
-      # Use a CI-friendly server. This keeps it simple & consistent with local.
-      - name: Start Angular server
+      - name: Start Angular HTTPS server
         working-directory: frontend
         env:
           CI: true
         run: |
-          npm run start -- --host 127.0.0.1 --port 4200 --poll 2000 > frontend.log 2>&1 &
+          npm start -- --host 0.0.0.0 --port 4200 --poll 2000 > frontend.log 2>&1 &
           echo "Frontend process launched"
 
       - name: Wait for frontend
-        working-directory: frontend
-        run: npx wait-on http://127.0.0.1:4200/login --timeout 60000
-
-      - name: Print frontend log (debug)
-        if: failure()
-        working-directory: frontend
         run: |
-          echo "===== frontend.log (last 200 lines) ====="
-          tail -n 200 frontend.log || true
+          echo "Waiting for HTTPS frontend..."
+          for i in {1..120}; do
+            status=$(curl -k -s -o /tmp/frontend-response.txt -w "%{http_code}" https://localhost:4200/login || true)
+            echo "Attempt $i: status=$status"
+
+            if [ "$status" = "200" ]; then
+              echo "Frontend is ready"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Frontend did not become ready in time."
+          echo "===== Last response ====="
+          cat /tmp/frontend-response.txt || true
+          echo "===== frontend.log ====="
+          tail -n 300 frontend/frontend.log || true
+          exit 1
 
       # ---------- E2E ----------
       - name: Run Playwright tests
         working-directory: frontend
         env:
           CI: true
+          FRONTEND_URL: https://localhost:4200
         run: npx playwright test --trace on
 
-      # ---------- Artifacts ----------
+      # ---------- Debug Artifacts ----------
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
@@ -84,3 +189,10 @@ jobs:
         with:
           name: frontend-log
           path: frontend/frontend.log
+
+      - name: Upload backend log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-log
+          path: backend/movie_web/backend.log

@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
@@ -7,34 +7,44 @@ import { AuthService } from '../../services/auth.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './login.html',
-  styleUrls: ['./login.scss'],
 })
 export class LoginComponent {
   email = '';
   password = '';
-  error = '';
-  loading = false;
+
+  error = signal('');
+  loading = signal(false);
 
   constructor(
     private readonly auth: AuthService,
     private readonly router: Router,
   ) {}
 
-  submit() {
-    this.error = '';
-    this.loading = true;
+  submit(): void {
+    this.error.set('');
+    this.loading.set(true);
 
     this.auth.login({ email: this.email, password: this.password }).subscribe({
       next: () => {
-        this.loading = false;
+        this.loading.set(false);
+        this.error.set('');
         this.router.navigate(['/movies']);
       },
       error: (err) => {
-        this.loading = false;
-        this.error = err?.error?.message || 'Login failed';
+        console.log('LOGIN ERROR RESPONSE:', err);
+        console.log('LOGIN ERROR BODY:', err?.error);
+
+        this.loading.set(false);
+        this.error.set(err?.error?.message || 'Invalid email or password');
       },
     });
+  }
+
+  clearServerError(): void {
+    if (this.error()) {
+      this.error.set('');
+    }
   }
 }

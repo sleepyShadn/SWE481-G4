@@ -1,84 +1,131 @@
 package com.example.movie_web.service;
 
-import com.example.movie_web.model.auth.AuthResponse;
+import com.example.movie_web.model.Customer;
 import com.example.movie_web.model.auth.LoginRequest;
 import com.example.movie_web.model.auth.UserResponse;
-import com.example.movie_web.security.JwtService;
+import com.example.movie_web.repository.CreditCardRepository;
+import com.example.movie_web.repository.CustomerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import java.util.List;
+import org.springframework.mock.web.MockHttpSession;
+
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for AuthService.
+ *
+ * These tests match the Phase 6 server-side session authentication approach.
+ *
+ * Important:
+ * - AuthService no longer depends on JwtService
+ * - login returns UserResponse instead of AuthResponse
+ * - me reads authentication data from HttpSession
+ */
 class AuthServiceTest {
 
-    private JwtService jwtService;
+    private CustomerRepository customerRepository;
+    private CreditCardRepository creditCardRepository;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        jwtService = mock(JwtService.class);
-        authService = new AuthService(jwtService);
+        customerRepository = mock(CustomerRepository.class);
+        creditCardRepository = mock(CreditCardRepository.class);
+
+        authService = new AuthService(
+                customerRepository,
+                creditCardRepository
+        );
     }
 
     @Test
-    void login_validCredentials_returnsAuthResponse() {
-        LoginRequest req = mock(LoginRequest.class);
-        when(req.getEmail()).thenReturn("admin@demo.com");
-        when(req.getPassword()).thenReturn("admin123");
+    void login_validCredentials_returnsUserResponse() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("test@demo.com");
+        req.setPassword("1234");
 
-        when(jwtService.generateToken("admin@demo.com", "USER")).thenReturn("mock-jwt-token");
-        when(jwtService.expiresInSeconds()).thenReturn(3600);
+        Customer customer = new Customer();
+        customer.setEmail("test@demo.com");
+        customer.setPassword("1234");
 
-        AuthResponse response = authService.login(req);
+        when(customerRepository.findByEmailIgnoreCase("test@demo.com"))
+                .thenReturn(Optional.of(customer));
+
+        UserResponse response = authService.login(req);
 
         assertNotNull(response);
-        assertEquals("mock-jwt-token", response.getToken());
-        assertEquals("Bearer", response.getType());
-        assertEquals(3600L, response.getExpiresIn());
+        assertEquals("test@demo.com", response.getEmail());
+        assertEquals("USER", response.getRole());
 
-        UserResponse user = response.getUser();
-        assertNotNull(user);
-        assertEquals("admin@demo.com", user.getEmail());
-        assertEquals("USER", user.getRole());
-
-        verify(jwtService).generateToken("admin@demo.com", "USER");
-        verify(jwtService).expiresInSeconds();
+        verify(customerRepository).findByEmailIgnoreCase("test@demo.com");
     }
 
     @Test
-    void login_invalidCredentials_throwsRuntimeException() {
-        LoginRequest req = mock(LoginRequest.class);
-        when(req.getEmail()).thenReturn("wrong@demo.com");
-        when(req.getPassword()).thenReturn("wrongpass");
+    void login_userNotFound_throwsRuntimeException() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("missing@demo.com");
+        req.setPassword("1234");
+
+        when(customerRepository.findByEmailIgnoreCase("missing@demo.com"))
+                .thenReturn(Optional.empty());
 
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(req));
-        assertEquals("Invalid credentials", ex.getMessage());
 
-        verify(jwtService, never()).generateToken(anyString(), anyString());
+        assertEquals("Invalid email or password", ex.getMessage());
     }
 
     @Test
-    void me_authenticatedUser_returnsUserResponse() {
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(
-                        "admin@demo.com",
-                        null,
-                        List.of(new SimpleGrantedAuthority("USER"))
-                );
+    void login_wrongPassword_throwsRuntimeException() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("test@demo.com");
+        req.setPassword("wrongpass");
 
-        UserResponse response = authService.me(auth);
+        Customer customer = new Customer();
+        customer.setEmail("test@demo.com");
+        customer.setPassword("1234");
+
+        when(customerRepository.findByEmailIgnoreCase("test@demo.com"))
+                .thenReturn(Optional.of(customer));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(req));
+
+        assertEquals("Invalid email or password", ex.getMessage());
+    }
+
+    @Test
+    void me_authenticatedSession_returnsUserResponse() {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("AUTH_USER", "test@demo.com");
+        session.setAttribute("AUTH_ROLE", "USER");
+
+        UserResponse response = authService.me(session);
 
         assertNotNull(response);
-        assertEquals("admin@demo.com", response.getEmail());
+        assertEquals("test@demo.com", response.getEmail());
         assertEquals("USER", response.getRole());
     }
 
     @Test
-    void me_nullAuthentication_throwsRuntimeException() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.me(null));
+    void me_authenticatedSessionWithoutRole_returnsUserResponseWithDefaultRole() {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("AUTH_USER", "test@demo.com");
+
+        UserResponse response = authService.me(session);
+
+        assertNotNull(response);
+        assertEquals("test@demo.com", response.getEmail());
+        assertEquals("USER", response.getRole());
+    }
+
+    @Test
+    void me_missingAuthenticatedUser_throwsRuntimeException() {
+        MockHttpSession session = new MockHttpSession();
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.me(session));
+
         assertEquals("Not authenticated", ex.getMessage());
     }
 }

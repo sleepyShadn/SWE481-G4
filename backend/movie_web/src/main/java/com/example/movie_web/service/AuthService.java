@@ -1,134 +1,176 @@
 package com.example.movie_web.service;
 
-import com.example.movie_web.model.auth.AuthResponse;
+import com.example.movie_web.model.CreditCard;
+import com.example.movie_web.model.Customer;
 import com.example.movie_web.model.auth.LoginRequest;
+import com.example.movie_web.model.auth.RegisterRequest;
 import com.example.movie_web.model.auth.UserResponse;
-import com.example.movie_web.security.JwtService;
-import org.springframework.security.core.Authentication;
+import com.example.movie_web.repository.CreditCardRepository;
+import com.example.movie_web.repository.CustomerRepository;
+import jakarta.servlet.http.HttpSession;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-
 /**
- * AuthService.
+ * Service responsible for authentication-related business logic.
  *
- * Purpose:
- * - Handle authentication logic for the application (login + current user info).
- * - Generate JWT tokens for valid users (stateless auth).
- * - Provide predictable responses aligned with frontend + tests.
+ * Main responsibilities:
+ * - Register new customers with their credit card information
+ * - Validate login credentials against the customers table
+ * - Return authenticated user information based on the server-side session
  *
- * Auth Style:
- * - Stateless JWT authentication.
- * - The client stores the token and sends it on every request:
- *   Authorization: Bearer <token>
- *
- * API Mapping (via AuthController):
- * - POST   /api/v1/auth/login   -> login(req)
- * - POST   /api/v1/auth/logout  -> (stateless) controller returns 204, no server token invalidation
- * - GET    /api/v1/auth/me      -> me(authentication)
- *
- * Response Style:
- * - login: returns AuthResponse { token, type, expiresIn, user { email, role } }
- * - me: returns UserResponse { email, role }
+ * Phase 6 authentication approach:
+ * - This service does not generate JWT tokens
+ * - Authentication state is stored in the backend session
+ * - The frontend must not store tokens or login state in localStorage
  *
  * Notes:
- * - This is a MOCK implementation (hardcoded credentials).
- * - In later phases you should:
- *   (1) validate users from DB (customers table)
- *   (2) hash passwords (BCrypt)
- *   (3) throw proper exceptions mapped to 401/403 via ControllerAdvice
- *   (4) optionally support server-side logout (token blacklist / refresh tokens)
+ * - Registration creates both a CreditCard record and a Customer record
+ * - Password comparison is currently plain-text because the database stores
+ *   passwords as plain text in the current project setup
+ * - In a production-ready system, passwords should be hashed using BCrypt
  */
 @Service
 public class AuthService {
 
-    private final JwtService jwt;
+    /**
+     * Session key used to read the authenticated user's email.
+     */
+    private static final String AUTH_USER = "AUTH_USER";
 
-    public AuthService(JwtService jwt) {
-        this.jwt = jwt;
+    /**
+     * Session key used to read the authenticated user's role.
+     */
+    private static final String AUTH_ROLE = "AUTH_ROLE";
+
+    /**
+     * Repository used to load and save customer records in the database.
+     */
+    private final CustomerRepository customerRepository;
+
+    /**
+     * Repository used to load and save credit card records in the database.
+     */
+    private final CreditCardRepository creditCardRepository;
+
+    /**
+     * Constructor injection for required dependencies.
+     *
+     * @param customerRepository repository used to manage customer data
+     * @param creditCardRepository repository used to manage credit card data
+     */
+    public AuthService(
+            CustomerRepository customerRepository,
+            CreditCardRepository creditCardRepository
+    ) {
+        this.customerRepository = customerRepository;
+        this.creditCardRepository = creditCardRepository;
     }
 
     /**
-     * Login user using email/password and generate JWT token.
+     * Registers a new customer in the system.
      *
-     * Controller API:
-     *  POST /api/v1/auth/login
+     * Flow:
+     * 1. Check if the submitted email already exists
+     * 2. Check if the submitted credit card ID already exists
+     * 3. Create and save a new CreditCard entity
+     * 4. Create and save a new Customer entity
+     * 5. Return the registered user's basic information
      *
-     * Request Body (JSON):
-     *  { "email": "admin@demo.com", "password": "admin123" }
+     * The method is transactional to ensure that both the credit card and
+     * customer records are saved together. If one operation fails, the whole
+     * registration process is rolled back.
      *
-     * Behavior (Mock):
-     * - Validates against hardcoded credentials.
-     * - If valid: generates JWT token with subject=email and claim role.
-     * - If invalid: throws RuntimeException ("Invalid credentials").
-     *
-     * Success Response (200):
-     * {
-     *   "token": "jwt...",
-     *   "type": "Bearer",
-     *   "expiresIn": 3600,
-     *   "user": { "email": "admin@demo.com", "role": "USER" }
-     * }
-     *
-     * Error Behavior (Current):
-     * - Throws RuntimeException -> results in 5xx unless you map it.
-     *
-     * TODO:
-     * - Return 401 Unauthorized on invalid credentials.
-     * - Use DB-based authentication instead of hardcoded.
+     * @param req registration request containing customer and credit card data
+     * @return basic user information after successful registration
+     * @throws RuntimeException if the email already exists
+     * @throws RuntimeException if the credit card ID already exists
      */
-    public AuthResponse login(LoginRequest req) {
-        if (!"admin@demo.com".equalsIgnoreCase(req.getEmail()) || !"admin123".equals(req.getPassword())) {
-            throw new RuntimeException("Invalid credentials");
+    @Transactional
+    public UserResponse register(RegisterRequest req) {
+        if (customerRepository.existsByEmailIgnoreCase(req.getEmail())) {
+            throw new RuntimeException("Email already exists");
         }
 
-        String role = "USER";
-        String token = jwt.generateToken(req.getEmail(), role);
+        if (creditCardRepository.existsById(req.getCreditCardId())) {
+            throw new RuntimeException("Credit card already exists");
+        }
 
-        return new AuthResponse(
-                token,
-                "Bearer",
-                jwt.expiresInSeconds(),
-                new UserResponse(req.getEmail(), role)
-        );
+        CreditCard creditCard = new CreditCard();
+        creditCard.setId(req.getCreditCardId());
+        creditCard.setFirstName(req.getCreditCardFirstName());
+        creditCard.setLastName(req.getCreditCardLastName());
+        creditCard.setExpiration(req.getCreditCardExpiration());
+
+        creditCardRepository.save(creditCard);
+
+        Customer customer = new Customer();
+        customer.setFirstName(req.getFirstName());
+        customer.setLastName(req.getLastName());
+        customer.setCcId(req.getCreditCardId());
+        customer.setAddress(req.getAddress());
+        customer.setEmail(req.getEmail());
+        customer.setPassword(req.getPassword());
+
+        customerRepository.save(customer);
+
+        return new UserResponse(customer.getEmail(), "USER");
     }
 
     /**
-     * Return current authenticated user info.
+     * Authenticates a user using email and password.
      *
-     * Controller API:
-     *  GET /api/v1/auth/me
+     * Flow:
+     * 1. Find the customer by email
+     * 2. If email is not found, throw login error
+     * 3. Compare submitted password with stored password
+     * 4. If password is wrong, throw login error
+     * 5. Return basic authenticated user information
      *
-     * Request Headers:
-     *  Authorization: Bearer <token>
+     * Important:
+     * - This method does not create a JWT token
+     * - The controller stores the returned user identity in the server-side session
      *
-     * Behavior:
-     * - Uses Spring Security Authentication object (populated by JwtAuthFilter).
-     * - If authentication missing or not authenticated -> throws RuntimeException.
-     * - Extracts:
-     *   email = authentication.getName()
-     *   role  = first authority or "USER"
-     *
-     * Success Response (200):
-     *  { "email": "admin@demo.com", "role": "USER" }
-     *
-     * Error Behavior (Current):
-     * - Throws RuntimeException -> results in 5xx unless mapped.
-     *
-     * TODO:
-     * - Return 401 Unauthorized instead of throwing RuntimeException.
+     * @param req login request containing email and password
+     * @return authenticated user's basic information
+     * @throws RuntimeException when email does not exist or password is wrong
      */
-    public UserResponse me(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated()) {
+    public UserResponse login(LoginRequest req) {
+        Customer customer = customerRepository.findByEmailIgnoreCase(req.getEmail())
+                .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+
+        if (!req.getPassword().equals(customer.getPassword())) {
+            throw new RuntimeException("Invalid email or password");
+        }
+
+        return new UserResponse(customer.getEmail(), "USER");
+    }
+
+    /**
+     * Returns information about the currently authenticated user.
+     *
+     * Flow:
+     * 1. Read the authenticated user's email from the server-side session
+     * 2. Read the authenticated user's role from the server-side session
+     * 3. If no authenticated user exists, reject the request
+     * 4. Return basic user information
+     *
+     * This method is used by /api/v1/auth/me.
+     * The Angular route guard calls that endpoint to verify whether the user
+     * has a valid backend session before allowing protected page access.
+     *
+     * @param session current server-side HTTP session
+     * @return basic authenticated user information
+     * @throws RuntimeException if the request is not authenticated
+     */
+    public UserResponse me(HttpSession session) {
+        Object email = session.getAttribute(AUTH_USER);
+        Object role = session.getAttribute(AUTH_ROLE);
+
+        if (email == null) {
             throw new RuntimeException("Not authenticated");
         }
 
-        String email = auth.getName();
-        String role = auth.getAuthorities().stream()
-                .findFirst()
-                .map(a -> a.getAuthority())
-                .orElse("USER");
-
-        return new UserResponse(email, role);
+        return new UserResponse(email.toString(), role == null ? "USER" : role.toString());
     }
 }

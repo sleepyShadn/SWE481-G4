@@ -1,19 +1,13 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { CartService } from '../../services/cart.service';
-
-export interface CartItem {
-  movieId: string;
-  quantity: number;
-}
+import { CartItem, CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './cart.html',
-  styleUrls: ['./cart.scss'],
 })
 export class CartPage implements OnInit {
   loading = signal(false);
@@ -26,7 +20,7 @@ export class CartPage implements OnInit {
     this.loadCart();
   }
 
-  loadCart() {
+  loadCart(): void {
     this.loading.set(true);
     this.error.set(null);
 
@@ -37,55 +31,45 @@ export class CartPage implements OnInit {
     });
   }
 
-  inc(item: CartItem) {
-    this.setQty(item.movieId, item.quantity + 1);
-  }
-
-  dec(item: CartItem) {
-    const next = item.quantity - 1;
-    if (next < 1) return;
-    this.setQty(item.movieId, next);
-  }
-
-  setQty(movieId: string, quantity: number) {
+  setQty(movieId: string, quantity: number): void {
     this.loading.set(true);
     this.error.set(null);
 
     this.cartService.updateQuantity(movieId, quantity).subscribe({
       next: (items) => this.cart.set(items),
-      error: (e) => this.error.set(e?.message ?? 'Failed to update'),
+      error: (e) => this.error.set(e?.message ?? 'Failed to update quantity'),
       complete: () => this.loading.set(false),
     });
   }
 
-  setQtyFromInput(movieId: string, rawValue: unknown) {
+  setQtyFromInput(movieId: string, rawValue: unknown): void {
     const quantity = Math.max(1, parseInt(String(rawValue), 10) || 1);
     this.setQty(movieId, quantity);
   }
 
-  remove(movieId: string) {
+  remove(movieId: string): void {
     this.loading.set(true);
     this.error.set(null);
 
     this.cartService.removeFromCart(movieId).subscribe({
       next: (items) => this.cart.set(items),
-      error: (e) => this.error.set(e?.message ?? 'Failed to remove'),
+      error: (e) => this.error.set(e?.message ?? 'Failed to remove item'),
       complete: () => this.loading.set(false),
     });
   }
 
-  clear() {
+  clear(): void {
     this.loading.set(true);
     this.error.set(null);
 
     this.cartService.clearCart().subscribe({
       next: () => this.cart.set([]),
-      error: (e) => this.error.set(e?.message ?? 'Failed to clear'),
+      error: (e) => this.error.set(e?.message ?? 'Failed to clear cart'),
       complete: () => this.loading.set(false),
     });
   }
 
   get totalItems(): number {
-    return this.cart().reduce((sum, it) => sum + (it.quantity ?? 0), 0);
+    return this.cart().reduce((sum, item) => sum + item.quantity, 0);
   }
 }

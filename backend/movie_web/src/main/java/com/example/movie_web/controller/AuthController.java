@@ -1,98 +1,149 @@
 package com.example.movie_web.controller;
 
-import com.example.movie_web.model.auth.AuthResponse;
 import com.example.movie_web.model.auth.LoginRequest;
+import com.example.movie_web.model.auth.RegisterRequest;
 import com.example.movie_web.model.auth.UserResponse;
 import com.example.movie_web.service.AuthService;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-
 /**
- * Authentication endpoints for the frontend.
+ * Controller responsible for handling authentication-related HTTP requests.
  *
- * Base path: /api/auth
- * Endpoints:
+ * Main responsibilities:
+ * - Receive registration requests from the client
+ * - Receive login requests and create a server-side session
+ * - Handle logout requests by invalidating the server-side session
+ * - Return the currently authenticated user's information from the session
  *
- * - POST /login: accepts email and password, returns JWT token and user info.
- * - POST /logout: (stateless) returns 204. Frontend should delete token.
- * - GET /me: returns current authenticated user's info (email, role) derived from JWT.
+ *
+ * - This controller uses HttpSession instead of JWT/localStorage authentication
+ * - The backend stores authenticated user information inside the server-side session
+ * - The frontend does not store authentication tokens in localStorage
  *
  * Notes:
- * - This project currently uses JWT (stateless auth).
- * - /Login returns a JWT token.
- * - /Logout is mainly client-side (delete token). Server returns 204 for consistency.
- * - /me returns the authenticated user's identity derived from the token.
+ * - This controller only handles request and response mapping
+ * - The actual validation and lookup logic is handled inside AuthService
+ * - Request validation is applied using @Valid before passing data to the service
+ * - All endpoints are grouped under /api/v1/auth
  */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
+    /**
+     * Service used to perform authentication-related business logic.
+     */
     private final AuthService auth;
 
+    /**
+     * Session key used to store the authenticated user's email.
+     */
+    private static final String AUTH_USER = "AUTH_USER";
+
+    /**
+     * Session key used to store the authenticated user's role.
+     */
+    private static final String AUTH_ROLE = "AUTH_ROLE";
+
+    /**
+     * Constructor injection for the authentication service.
+     *
+     * @param auth service responsible for registration, login, logout, and current user logic
+     */
     public AuthController(AuthService auth) {
         this.auth = auth;
     }
 
     /**
-     * Login endpoint.
+     * Registers a new user.
      *
-     * Request:
-     *  POST /api/auth/login
-     *  Body: { "email": "...", "password": "..." }
+     * Flow:
+     * 1. Receive registration data from the request body
+     * 2. Validate the request fields using @Valid
+     * 3. Pass the registration request to AuthService
+     * 4. Return the created user's basic information
      *
-     * Response (200 OK):
-     *  { token, type, expiresIn, user: { email, role } }
+     * @param req registration request containing user and credit card data
+     * @return response containing registered user information
+     */
+    @PostMapping("/register")
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest req) {
+        return ResponseEntity.ok(auth.register(req));
+    }
+
+    /**
+     * Authenticates a user using email and password.
      *
-     * TODO:
-     * - Replace hardcoded credentials with DB lookup.
-     * - Return proper HTTP status codes (401 for invalid credentials) instead of RuntimeException.
+     * Flow:
+     * 1. Receive login credentials from the request body
+     * 2. Validate the request fields using @Valid
+     * 3. Ask AuthService to verify the email and password
+     * 4. If credentials are valid, store the authenticated user in the server-side session
+     * 5. Return the authenticated user's basic information
+     *
+     * Important:
+     * - No JWT token is returned
+     * - No authentication token is stored in localStorage
+     * - The backend session is the source of truth for authentication
+     *
+     * @param req login request containing email and password
+     * @param session server-side HTTP session
+     * @return response containing authenticated user information
      */
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
-        return ResponseEntity.ok(auth.login(req));
+    public ResponseEntity<UserResponse> login(
+            @Valid @RequestBody LoginRequest req,
+            HttpSession session
+    ) {
+        UserResponse user = auth.login(req);
+
+        /*
+         * Store only basic authentication identity in the server-side session.
+         * The browser receives only the session cookie, not the user password or token.
+         */
+       session.setAttribute(AUTH_USER, user.getEmail());
+       session.setAttribute(AUTH_ROLE, user.getRole());
+        return ResponseEntity.ok(user);
     }
 
     /**
-     * Logout endpoint.
+     * Returns the currently authenticated user's information.
      *
-     * Request:
-     *  POST /api/auth/logout
+     * Flow:
+     * 1. Read the server-side session
+     * 2. Check whether AUTH_USER exists in the session
+     * 3. If it exists, return the authenticated user's information
+     * 4. If it does not exist, AuthService throws a not-authenticated error
      *
-     * Response:
-     *  204 No Content
+     * This endpoint is used by the Angular auth guard to protect routes.
      *
-     * IMPORTANT:
-     * - With JWT, logout is stateless. The server does not invalidate tokens by default.
-     * - The frontend should delete the token from localStorage/sessionStorage.
-     *
-     * TODO :
-     * - Implement token blacklist (Redis/DB) if you want real server-side logout.
-     */
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        return ResponseEntity.noContent().build();
-    }
-
-    /**
-     * Returns the current authenticated user's data (derived from SecurityContext).
-     *
-     * Request:
-     *  GET /api/auth/me
-     *  Header: Authorization: Bearer <token>
-     *
-     * Response (200 OK):
-     *  { email, role }
-     *
-     * TODO:
-     * - If we need more user fields, include them after we have a real costumer store (DB).
+     * @param session server-side HTTP session
+     * @return response containing authenticated user information
      */
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> me(Authentication authentication) {
-        return ResponseEntity.ok(auth.me(authentication));
+    public ResponseEntity<UserResponse> me(HttpSession session) {
+        return ResponseEntity.ok(auth.me(session));
     }
 
-
+    /**
+     * Logs out the current user.
+     *
+     * Flow:
+     * 1. Receive the current server-side session
+     * 2. Invalidate the session
+     * 3. Return 204 No Content
+     *
+     * This removes the user's authenticated state from the backend.
+     *
+     * @param session server-side HTTP session
+     * @return empty response with 204 No Content status
+     */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpSession session) {
+        session.invalidate();
+        return ResponseEntity.noContent().build();
+    }
 }

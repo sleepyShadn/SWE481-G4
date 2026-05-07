@@ -1,7 +1,7 @@
 package com.example.movie_web.model;
-import com.example.movie_web.model.MovieDetails;
-
 import java.util.List;
+
+import com.example.movie_web.model.MovieDetails;
 
 public class StarDetails {
     private String id;

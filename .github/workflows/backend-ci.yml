@@ -4,11 +4,34 @@ on:
   pull_request:
     branches: [main, master, develop]
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, roaa-dev3]
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: moviedb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/moviedb
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      BACKEND_PORT: 8080
+      PGPASSWORD: postgres
+
     defaults:
       run:
         working-directory: backend/movie_web
@@ -19,10 +42,53 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 23
+          java-version: "23"
+          cache: maven
 
       - name: Make mvnw executable
         run: chmod +x mvnw
 
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Show repo files
+        working-directory: .
+        run: |
+          pwd
+          ls -la
+          ls -la db
+
+      - name: Initialize database schema
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Initialize database data
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+
+      - name: Fix PostgreSQL sales sequence
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
+
+      - name: Verify database tables and data
+        working-directory: .
+        run: |
+          psql -h localhost -U postgres -d moviedb -c "\dt"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM genres;"
+          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM stars;"
+
       - name: Run backend tests
         run: ./mvnw clean test
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/movie_web/target/surefire-reports
+            backend/movie_web/target/failsafe-reports

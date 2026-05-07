@@ -1,4 +1,3 @@
-// cart.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
@@ -6,6 +5,10 @@ import { map, Observable } from 'rxjs';
 
 export interface CartItem {
   movieId: string;
+  title: string;
+  year: number;
+  director: string;
+  rating: number | null;
   quantity: number;
 }
 
@@ -17,7 +20,7 @@ export interface CheckoutPayload {
   firstName: string;
   lastName: string;
   cardNumber: string;
-  expirationDate: string; // YYYY-MM-DD
+  expirationDate: string;
 }
 
 export interface CheckoutResult {
@@ -41,11 +44,11 @@ export type ApiRes<TData = unknown> = ApiOk<TData> | ApiFail;
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
-  private readonly base = environment.apiBaseUrl;
-  private readonly url = `${this.base}/cart`;
+  private readonly url = `${environment.apiBaseUrl}/cart`;
 
-  // ✅ مهم: يرسل الكوكيز مع الطلبات (JSESSIONID)
-  private readonly opts = { withCredentials: true };
+  private readonly opts = {
+    withCredentials: true,
+  };
 
   constructor(private readonly http: HttpClient) {}
 
@@ -58,7 +61,7 @@ export class CartService {
     );
   }
 
-  addToCart(movieId: string, quantity: number): Observable<CartItem[]> {
+  addToCart(movieId: string, quantity = 1): Observable<CartItem[]> {
     return this.http.post<ApiRes<CartData>>(this.url, { movieId, quantity }, this.opts).pipe(
       map((res) => {
         if (!res.success) throw new Error(res.message);
@@ -93,12 +96,10 @@ export class CartService {
     return this.http.delete<ApiRes<unknown>>(this.url, this.opts).pipe(
       map((res) => {
         if (!res.success) throw new Error(res.message);
-        return;
       }),
     );
   }
 
-  // ✅ أضفناها عشان صفحة checkout ما تفشل build
   checkout(payload: CheckoutPayload): Observable<CheckoutResult> {
     return this.http.post<ApiRes<CheckoutResult>>(`${this.url}/checkout`, payload, this.opts).pipe(
       map((res) => {

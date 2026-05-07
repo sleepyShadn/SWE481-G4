@@ -187282,3 +187282,9 @@ INSERT INTO ratings VALUES('tt0499455',6.2,1966);
 INSERT INTO ratings VALUES('tt0499456',4,1328);
 INSERT INTO ratings VALUES('tt0499467',6.6,248);
 INSERT INTO ratings VALUES('tt0499469',7.1,179);
+INSERT INTO creditcards (id, firstName, lastName, expiration)
+VALUES ('1111222233334444', 'Test', 'User', '2030-12-31')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO customers (firstName, lastName, ccId, address, email, password)
+VALUES ('Test', 'User', '1111222233334444', 'Riyadh', 'test@demo.com', '1234');

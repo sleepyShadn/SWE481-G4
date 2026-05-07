@@ -18,18 +18,33 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+    show-sql: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
 
 server:
-  port: ${BACKEND_PORT:8080}
+  port: ${BACKEND_PORT:8443}
+
+  ssl:
+    enabled: true
+    key-store: classpath:keystore.p12
+    key-store-password: password123
+    key-store-type: PKCS12
+    key-alias: movieweb
+
   servlet:
     session:
       cookie:
         same-site: lax
-        secure: false
+        secure: true
         http-only: true
+
+error:
+  include-message: always
+  include-binding-errors: always
+  include-stacktrace: always
+  include-exception: true
 
 logging:
   level:
@@ -39,10 +54,14 @@ logging:
         http:
           converter:
             json: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.springframework.orm.jpa: DEBUG
 
 app:
   jwt:
     secret: ${JWT_SECRET:dev-secret-please-change}
     expSeconds: ${JWT_EXP_SECONDS:3600}
   cors:
-    allowed-origin: ${FRONTEND_URL:http://localhost:4200}
+    allowed-origin: ${FRONTEND_URL:https://localhost:4200}

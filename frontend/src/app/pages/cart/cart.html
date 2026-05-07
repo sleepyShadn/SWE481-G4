@@ -1,62 +1,132 @@
-<div class="cart-page">
-  <h1>Shopping Cart</h1>
+<div class="container py-4">
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <span class="badge text-bg-primary mb-2">Shopping Cart</span>
+      <h1 class="h3 mb-2">Your Movie Rentals</h1>
+      <p class="text-muted mb-0">Review your selected movies before checkout.</p>
+    </div>
+  </div>
 
   @if (error()) {
-    <div class="alert alert-error">{{ error() }}</div>
+    <div class="alert alert-danger">{{ error() }}</div>
   }
-
   @if (loading()) {
-    <div class="alert">Loading...</div>
+    <div class="alert alert-info">Loading...</div>
   }
-
   @if (!loading() && cart().length === 0) {
-    <p class="empty">Your cart is empty.</p>
-    <a class="link" routerLink="/movies">Continue Shopping</a>
+    <div class="card shadow-sm">
+      <div class="card-body text-center py-5">
+        <h2 class="h4">Your cart is empty</h2>
+        <p class="text-muted">Go back to movies and add rentals to continue.</p>
+        <a class="btn btn-primary" routerLink="/movies">Continue Shopping</a>
+      </div>
+    </div>
   }
-
   @if (!loading() && cart().length > 0) {
-    <div class="card">
-      <table class="cart-table">
-        <thead>
-          <tr>
-            <th class="col-movie">Movie</th>
-            <th class="col-qty">Quantity</th>
-            <th class="col-actions">Actions</th>
-          </tr>
-        </thead>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+          <div>
+            <h2 class="h4 mb-1">Cart Items</h2>
+            <p class="text-muted mb-0">Total items: {{ totalItems }}</p>
+          </div>
+        </div>
 
-        <tbody>
+        <div class="table-responsive d-none d-md-block">
+          <table class="table table-striped table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Movie</th>
+                <th>Year</th>
+                <th>Director</th>
+                <th>Rating</th>
+                <th>Quantity</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (item of cart(); track item.movieId) {
+                <tr>
+                  <td>
+                    <strong>{{ item.title }}</strong>
+                  </td>
+                  <td>{{ item.year }}</td>
+                  <td>{{ item.director }}</td>
+                  <td>
+                    @if (item.rating !== null && item.rating !== undefined) {
+                      {{ item.rating | number: '1.1-1' }}
+                    } @else {
+                      Not Rated
+                    }
+                  </td>
+                  <td style="max-width: 120px">
+                    <input
+                      class="form-control"
+                      aria-label="Quantity"
+                      type="number"
+                      min="1"
+                      [value]="item.quantity"
+                      (change)="setQtyFromInput(item.movieId, $any($event.target).value)"
+                    />
+                  </td>
+                  <td class="text-end">
+                    <button
+                      class="btn btn-danger btn-sm"
+                      type="button"
+                      (click)="remove(item.movieId)"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-md-none">
           @for (item of cart(); track item.movieId) {
-            <tr>
-              <td class="movie">
-                {{ item.movieId }}
-              </td>
+            <div class="card mb-3">
+              <div class="card-body">
+                <div class="d-flex justify-content-between gap-3">
+                  <h3 class="h5">{{ item.title }}</h3>
+                  <span class="badge text-bg-secondary align-self-start">
+                    @if (item.rating !== null && item.rating !== undefined) {
+                      {{ item.rating | number: '1.1-1' }}
+                    } @else {
+                      Not Rated
+                    }
+                  </span>
+                </div>
 
-              <td class="qty">
-                <input
-                  type="number"
-                  min="1"
-                  [value]="item.quantity"
-                  (change)="setQtyFromInput(item.movieId, $any($event.target).value)"
-                />
-              </td>
+                <p class="mb-1"><strong>Year:</strong> {{ item.year }}</p>
+                <p class="mb-3"><strong>Director:</strong> {{ item.director }}</p>
 
-              <td class="actions">
-                <button class="btn btn-danger" type="button" (click)="remove(item.movieId)">
-                  Remove
-                </button>
-              </td>
-            </tr>
+                <div class="d-flex gap-2">
+                  <input
+                    class="form-control"
+                    aria-label="Quantity"
+                    type="number"
+                    min="1"
+                    [value]="item.quantity"
+                    (change)="setQtyFromInput(item.movieId, $any($event.target).value)"
+                  />
+
+                  <button class="btn btn-danger" type="button" (click)="remove(item.movieId)">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
           }
-        </tbody>
-      </table>
+        </div>
 
-      <div class="footer">
-        <button class="btn btn-secondary" type="button" (click)="clear()">Clear Cart</button>
-
-        <a class="btn btn-link" routerLink="/movies"> Continue Shopping </a>
-
-        <a class="btn btn-success" routerLink="/checkout"> Proceed to Checkout </a>
+        <div class="d-flex flex-column flex-md-row gap-2 justify-content-end mt-4">
+          <button class="btn btn-outline-danger" type="button" (click)="clear()">Clear Cart</button>
+          <a class="btn btn-outline-secondary" routerLink="/movies">Continue Shopping</a>
+          <a class="btn btn-primary" routerLink="/checkout">Proceed to Checkout</a>
+        </div>
       </div>
     </div>
   }
