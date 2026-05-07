@@ -8,143 +8,139 @@
   </div>
 
   @if (error()) {
-    <div class="alert alert-danger">{{ error() }}</div>
-  }
+  <div class="alert alert-danger">{{ error() }}</div>
+  } @if (loading()) {
+  <div class="alert alert-info">Loading...</div>
+  } @if (done(); as r) {
+  <div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+      <span class="badge text-bg-success mb-3">Success</span>
+      <h2 class="h4">Payment Completed</h2>
+      <p class="text-muted">Your movie rental checkout was completed successfully.</p>
 
-  @if (loading()) {
-    <div class="alert alert-info">Loading...</div>
-  }
-
-  @if (done(); as r) {
-    <div class="card shadow-sm">
-      <div class="card-body text-center py-5">
-        <span class="badge text-bg-success mb-3">Success</span>
-        <h2 class="h4">Payment Completed</h2>
-        <p class="text-muted">Your movie rental checkout was completed successfully.</p>
-
-        <div class="row g-3 my-3">
-          <div class="col-12 col-md-4">
-            <div class="border rounded p-3">
-              <small class="text-muted d-block">Sale date</small>
-              <strong>{{ r.saleDate }}</strong>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-4">
-            <div class="border rounded p-3">
-              <small class="text-muted d-block">Customer ID</small>
-              <strong>{{ r.customerId }}</strong>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-4">
-            <div class="border rounded p-3">
-              <small class="text-muted d-block">Sale IDs</small>
-              <strong>{{ r.saleIds.join(', ') }}</strong>
-            </div>
+      <div class="row g-3 my-3">
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3">
+            <small class="text-muted d-block">Sale date</small>
+            <strong>{{ r.saleDate }}</strong>
           </div>
         </div>
 
-        <a class="btn btn-primary" routerLink="/movies">Back to Movies</a>
-      </div>
-    </div>
-  } @else {
-    <div class="row g-4">
-      <div class="col-12 col-lg-5">
-        <div class="card shadow-sm h-100">
-          <div class="card-body">
-            <h2 class="h4">Your Cart</h2>
-            <p class="text-muted">Review items before paying.</p>
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3">
+            <small class="text-muted d-block">Customer ID</small>
+            <strong>{{ r.customerId }}</strong>
+          </div>
+        </div>
 
-            @if (cart().length > 0) {
-              <div class="list-group">
-                @for (it of cart(); track it.movieId) {
-                  <div class="list-group-item d-flex justify-content-between align-items-center">
-                    <strong>{{ it.title }}</strong>
-                    <span class="badge text-bg-secondary">x {{ it.quantity }}</span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="alert alert-warning">
-                Your cart is empty.
-                <a routerLink="/movies" class="alert-link">Continue Shopping</a>
-              </div>
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3">
+            <small class="text-muted d-block">Sale IDs</small>
+            <strong>{{ r.saleIds.join(', ') }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <a class="btn btn-primary" routerLink="/movies">Back to Movies</a>
+    </div>
+  </div>
+  } @else {
+  <div class="row g-4">
+    <div class="col-12 col-lg-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h4">Your Cart</h2>
+          <p class="text-muted">Review items before paying.</p>
+
+          @if (cart().length > 0) {
+          <div class="list-group">
+            @for (it of cart(); track it.movieId) {
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <strong>{{ it.title }}</strong>
+              <span class="badge text-bg-secondary">x {{ it.quantity }}</span>
+            </div>
             }
           </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-lg-7">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h2 class="h4">Credit Card Information</h2>
-            <p class="text-muted">The values must match a row in the creditcards table.</p>
-
-            <form (ngSubmit)="submit()">
-              <div class="row g-3">
-                <div class="col-12 col-md-6">
-                  <label for="firstName" class="form-label">First name</label>
-                  <input
-                    id="firstName"
-                    class="form-control"
-                    [(ngModel)]="form.firstName"
-                    name="firstName"
-                    autocomplete="given-name"
-                  />
-                </div>
-
-                <div class="col-12 col-md-6">
-                  <label for="lastName" class="form-label">Last name</label>
-                  <input
-                    id="lastName"
-                    class="form-control"
-                    [(ngModel)]="form.lastName"
-                    name="lastName"
-                    autocomplete="family-name"
-                  />
-                </div>
-
-                <div class="col-12">
-                  <label for="cardNumber" class="form-label">Credit card ID</label>
-                  <input
-                    id="cardNumber"
-                    class="form-control"
-                    [(ngModel)]="form.cardNumber"
-                    name="cardNumber"
-                    placeholder="Example: 490001"
-                    autocomplete="cc-number"
-                  />
-                </div>
-
-                <div class="col-12">
-                  <label for="expirationDate" class="form-label">Expiration date</label>
-                  <input
-                    id="expirationDate"
-                    class="form-control"
-                    [(ngModel)]="form.expirationDate"
-                    name="expirationDate"
-                    type="date"
-                    autocomplete="cc-exp"
-                  />
-                  <small class="form-text text-muted">
-                    The date is matched with the database only. Old dates are allowed if they exist
-                    in creditcards.
-                  </small>
-                </div>
-
-                <div class="col-12 d-flex flex-column flex-md-row gap-2 justify-content-end">
-                  <button class="btn btn-primary" type="submit" [disabled]="loading()">
-                    {{ loading() ? 'Processing...' : 'Pay Now' }}
-                  </button>
-
-                  <a class="btn btn-outline-secondary" routerLink="/cart">Back to Cart</a>
-                </div>
-              </div>
-            </form>
+          } @else {
+          <div class="alert alert-warning">
+            Your cart is empty.
+            <a routerLink="/movies" class="alert-link">Continue Shopping</a>
           </div>
+          }
         </div>
       </div>
     </div>
+
+    <div class="col-12 col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h4">Credit Card Information</h2>
+          <p class="text-muted">The values must match a row in the creditcards table.</p>
+
+          <form (ngSubmit)="submit()">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="firstName" class="form-label">First name</label>
+                <input
+                  id="firstName"
+                  class="form-control"
+                  [(ngModel)]="form.firstName"
+                  name="firstName"
+                  autocomplete="given-name"
+                />
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="lastName" class="form-label">Last name</label>
+                <input
+                  id="lastName"
+                  class="form-control"
+                  [(ngModel)]="form.lastName"
+                  name="lastName"
+                  autocomplete="family-name"
+                />
+              </div>
+
+              <div class="col-12">
+                <label for="cardNumber" class="form-label">Credit card ID</label>
+                <input
+                  id="cardNumber"
+                  class="form-control"
+                  [(ngModel)]="form.cardNumber"
+                  name="cardNumber"
+                  placeholder="Example: 490001"
+                  autocomplete="cc-number"
+                />
+              </div>
+
+              <div class="col-12">
+                <label for="expirationDate" class="form-label">Expiration date</label>
+                <input
+                  id="expirationDate"
+                  class="form-control"
+                  [(ngModel)]="form.expirationDate"
+                  name="expirationDate"
+                  type="date"
+                  autocomplete="cc-exp"
+                />
+                <small class="form-text text-muted">
+                  The date is matched with the database only. Old dates are allowed if they exist in
+                  creditcards.
+                </small>
+              </div>
+
+              <div class="col-12 d-flex flex-column flex-md-row gap-2 justify-content-end">
+                <button class="btn btn-primary" type="submit" [disabled]="loading()">
+                  {{ loading() ? 'Processing...' : 'Pay Now' }}
+                </button>
+
+                <a class="btn btn-outline-secondary" routerLink="/cart">Back to Cart</a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
   }
 </div>
