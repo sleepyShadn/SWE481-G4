@@ -102,7 +102,7 @@ Page<Movie> searchOrderByTitleDesc(
 
 @Query(
     value = """
-        SELECT DISTINCT m
+        SELECT m
         FROM Movie m
         LEFT JOIN m.rating r
         WHERE (:title IS NULL OR :title = '' OR LOWER(m.title) LIKE LOWER(CONCAT('%', :title, '%')))
@@ -123,7 +123,7 @@ Page<Movie> searchOrderByTitleDesc(
           m.id ASC
     """,
     countQuery = """
-        SELECT COUNT(DISTINCT m)
+        SELECT COUNT(m)
         FROM Movie m
         WHERE (:title IS NULL OR :title = '' OR LOWER(m.title) LIKE LOWER(CONCAT('%', :title, '%')))
           AND (:year IS NULL OR m.year = :year)
@@ -148,7 +148,7 @@ Page<Movie> searchOrderByRatingAsc(
 
 @Query(
     value = """
-        SELECT DISTINCT m
+        SELECT m
         FROM Movie m
         LEFT JOIN m.rating r
         WHERE (:title IS NULL OR :title = '' OR LOWER(m.title) LIKE LOWER(CONCAT('%', :title, '%')))
@@ -169,7 +169,7 @@ Page<Movie> searchOrderByRatingAsc(
           m.id ASC
     """,
     countQuery = """
-        SELECT COUNT(DISTINCT m)
+        SELECT COUNT(m)
         FROM Movie m
         WHERE (:title IS NULL OR :title = '' OR LOWER(m.title) LIKE LOWER(CONCAT('%', :title, '%')))
           AND (:year IS NULL OR m.year = :year)

@@ -316,6 +316,40 @@ SELECT COUNT(*) FROM ratings;
 ```
 
 ---
+## Phase 6 Performance Improvements
+
+To address the Phase 6 performance requirements, we improved data retrieval from both the database side and the application caching side.
+
+### Database Query Optimization
+
+We added a database optimization script at:
+`db/performance-indexes.sql`
+
+This file contains **PostgreSQL indexes** for the main movie retrieval operations, including movie search, browsing by title character, browsing by genre, sorting by rating, and loading related genres/stars. The indexes target frequently searched, sorted, and joined columns such as movie title, director, star name, rating, and movie IDs in join tables.
+
+To apply these optimizations, the SQL statements in `db/performance-indexes.sql` can be copied and executed in **pgAdmin** using the Query Tool, or the file can be opened and executed directly from pgAdmin. After running the script, PostgreSQL creates the required indexes to reduce full table scans and make repeated retrieval operations faster.
+
+We also configured **Hibernate batch fetching** to reduce repeated lazy-loading queries when mapping movie results with their related genres, stars, and ratings.
+
+### Backend Caching
+
+Backend caching was added for the main movie retrieval operations where repeated requests are expected. This includes movie search, browsing by genre, browsing by title character.
+
+For movie search and browsing, the cache key includes the full request conditions such as filters, sorting, page number, and page size. This allows the backend to cache different result sets separately. For example, a request for page 0 with page size 10 is cached separately from page 1 or page size 50. This reduces repeated PostgreSQL calls when the same movie list or search result is requested again.
+
+### Frontend In-Memory Caching
+
+Frontend caching was also added using **Angular in-memory storage**.
+
+* **Genres List:** The genres list is cached in the Angular movie service because genres rarely change. The frontend fetches the genres from the backend only once during the current app session, then reuses the cached list instead of repeatedly calling the `/genres` API.
+* **Page State:** The movie list page state is stored in memory. When a user searches for movies, opens a movie details page, and then goes back, the previous search fields, sorting, pagination, and movie results are restored without repeating the same request again. This improves the user experience and avoids unnecessary API calls.
+
+### Performance Measurement
+
+Performance was tested using **Chrome DevTools Network Timing**. The main values checked were the total request time and the time spent waiting for the server response (TTFB). The focus was on important retrieval operations such as default movie loading, movie search, browsing by genre, browsing by title character, and movie details.
+
+The goal was to keep important retrieval operations around **500 ms** where reasonably possible. Larger requests, such as page sizes 50 or 100, naturally require more data to be loaded, so database indexes and caching were used to improve these heavier cases and reduce repeated database work.
+
 
 ## Testing Documentation
 

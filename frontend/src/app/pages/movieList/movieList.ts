@@ -11,6 +11,7 @@ import {
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
 import { finalize } from 'rxjs';
+import { MovieSearchStateService } from '../../services/movie-search-state.service';
 
 @Component({
   selector: 'app-movie-list',
@@ -60,11 +61,43 @@ export class MovieListComponent implements OnInit {
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
     private readonly zone: NgZone,
+    private readonly movieSearchStateService: MovieSearchStateService,
   ) {}
 
   ngOnInit(): void {
     this.buildTitleCharacters();
     this.loadGenres();
+
+    const savedState = this.movieSearchStateService.getState();
+
+    if (savedState) {
+      this.searchTitle = savedState.title;
+      this.searchYear = savedState.year;
+      this.searchDirector = savedState.director;
+      this.searchStar = savedState.star;
+
+      this.sortBy = savedState.sortBy;
+      this.sortDirection = savedState.sortDirection;
+      this.currentPage = savedState.page;
+      this.pageSize = savedState.pageSize;
+
+      this.movies = savedState.movies;
+      this.totalElements = savedState.totalElements;
+      this.totalPages = savedState.totalPages;
+      this.hasRequestedResults = savedState.hasRequestedResults;
+
+      this.currentMode = savedState.mode;
+      this.selectedGenreId = savedState.selectedGenreId;
+      this.selectedGenreName = savedState.selectedGenreName;
+      this.selectedTitleChar = savedState.selectedTitleChar;
+
+      this.loading = false;
+      this.error = '';
+
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.loadAllMovies();
   }
 
@@ -92,6 +125,7 @@ export class MovieListComponent implements OnInit {
             this.totalElements = response?.totalElements ?? 0;
             this.totalPages = response?.totalPages ?? 0;
             this.loading = false;
+            this.saveCurrentSearchState();
             this.cdr.detectChanges();
           });
         },
@@ -152,6 +186,7 @@ export class MovieListComponent implements OnInit {
             this.totalElements = response?.totalElements ?? 0;
             this.totalPages = response?.totalPages ?? 0;
             this.loading = false;
+            this.saveCurrentSearchState();
             this.cdr.detectChanges();
           });
         },
@@ -185,7 +220,7 @@ export class MovieListComponent implements OnInit {
     this.showBrowseTitles = false;
 
     this.error = '';
-
+    this.saveCurrentSearchState();
     this.loadAllMovies();
   }
 
@@ -250,6 +285,7 @@ export class MovieListComponent implements OnInit {
             this.totalElements = response?.totalElements ?? 0;
             this.totalPages = response?.totalPages ?? 0;
             this.loading = false;
+            this.saveCurrentSearchState();
             this.showBrowseGenres = false;
             this.cdr.detectChanges();
           });
@@ -291,6 +327,7 @@ export class MovieListComponent implements OnInit {
             this.totalElements = response?.totalElements ?? 0;
             this.totalPages = response?.totalPages ?? 0;
             this.loading = false;
+            this.saveCurrentSearchState();
             this.showBrowseTitles = false;
             this.cdr.detectChanges();
           });
@@ -441,5 +478,28 @@ export class MovieListComponent implements OnInit {
     const letters = Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index));
 
     this.titleCharacters = [...digits, ...letters];
+  }
+  private saveCurrentSearchState(): void {
+    this.movieSearchStateService.saveState({
+      title: this.searchTitle,
+      year: this.searchYear,
+      director: this.searchDirector,
+      star: this.searchStar,
+
+      sortBy: this.sortBy,
+      sortDirection: this.sortDirection,
+      page: this.currentPage,
+      pageSize: this.pageSize,
+
+      movies: this.movies,
+      totalElements: this.totalElements,
+      totalPages: this.totalPages,
+      hasRequestedResults: this.hasRequestedResults,
+
+      mode: this.currentMode,
+      selectedGenreId: this.selectedGenreId,
+      selectedGenreName: this.selectedGenreName,
+      selectedTitleChar: this.selectedTitleChar,
+    });
   }
 }
