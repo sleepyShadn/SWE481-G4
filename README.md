@@ -170,7 +170,127 @@ https://localhost:8443/api/v1
 
 ---
 
-## Phase 6: HTTPS and Session-Based Authentication
+## Database Setup PostgreSQL
+
+### 1. Install PostgreSQL
+
+Install PostgreSQL and either pgAdmin or the `psql` command-line tool.
+
+### 2. Create the database and user
+
+Open `psql` and run the following commands:
+
+```sql
+CREATE USER dbUser WITH PASSWORD 'your_password';
+CREATE DATABASE moviedb OWNER dbUser;
+GRANT ALL PRIVILEGES ON DATABASE moviedb TO dbUser;
+```
+
+Make sure you are connected to the correct database before loading the schema.
+
+Interactive `psql` command:
+
+```text
+\c moviedb
+```
+
+or:
+
+```text
+\c moviedb dbUser
+```
+
+If you changed `DB_NAME` or `DB_USER` in `.env`, replace `moviedb` and `dbUser` with your own values.
+
+### 3. Create the schema
+
+From the project root:
+
+```bash
+psql -d moviedb -U dbUser -f db/createtable.sql
+```
+
+### 4. Load the IMDb dataset
+
+From the project root:
+
+```bash
+psql -d moviedb -U dbUser -f db/movie-data.sql
+```
+
+### 5. Verify the dataset
+
+Run the following queries to ensure data populated correctly:
+
+```sql
+SELECT COUNT(*) FROM movies;
+SELECT COUNT(*) FROM stars;
+SELECT COUNT(*) FROM genres;
+SELECT COUNT(*) FROM stars_in_movies;
+SELECT COUNT(*) FROM genres_in_movies;
+SELECT COUNT(*) FROM ratings;
+```
+
+---
+# Phase 6 Performance Improvements and HTTPS and Session-Based Authentication
+
+## Performance Improvement
+To address the Phase 6 performance requirements, we improved data retrieval from both the database side and the application caching side.
+
+### Database Query Optimization
+
+We added a database optimization script at:
+`db/performance-indexes.sql`
+
+This file contains **PostgreSQL indexes** for the main movie retrieval operations, including movie search, browsing by title character, browsing by genre, sorting by rating, and loading related genres/stars. The indexes target frequently searched, sorted, and joined columns such as movie title, director, star name, rating, and movie IDs in join tables.
+
+To apply these optimizations, the SQL statements in `db/performance-indexes.sql` can be copied and executed in **pgAdmin** using the Query Tool, or the file can be opened and executed directly from pgAdmin. After running the script, PostgreSQL creates the required indexes to reduce full table scans and make repeated retrieval operations faster.
+
+We also configured **Hibernate batch fetching** to reduce repeated lazy-loading queries when mapping movie results with their related genres, stars, and ratings.
+
+### Backend Caching
+
+Backend caching was added for the main movie retrieval operations where repeated requests are expected. This includes movie search, browsing by genre, browsing by title character.
+
+For movie search and browsing, the cache key includes the full request conditions such as filters, sorting, page number, and page size. This allows the backend to cache different result sets separately. For example, a request for page 0 with page size 10 is cached separately from page 1 or page size 50. This reduces repeated PostgreSQL calls when the same movie list or search result is requested again.
+
+### Frontend In-Memory Caching
+
+Frontend caching was also added using **Angular in-memory storage**.
+
+* **Genres List:** The genres list is cached in the Angular movie service because genres rarely change. The frontend fetches the genres from the backend only once during the current app session, then reuses the cached list instead of repeatedly calling the `/genres` API.
+* **Page State:** The movie list page state is stored in memory. When a user searches for movies, opens a movie details page, and then goes back, the previous search fields, sorting, pagination, and movie results are restored without repeating the same request again. This improves the user experience and avoids unnecessary API calls.
+
+### Performance Measurement
+
+Performance was tested using **Chrome DevTools Network Timing**. The main values checked were the total request time and the time spent waiting for the server response (TTFB). The focus was on important retrieval operations such as default movie loading, movie search, browsing by genre, browsing by title character, and movie details.
+
+The goal was to keep important retrieval operations around **500 ms** where reasonably possible. Larger requests, such as page sizes 50 or 100, naturally require more data to be loaded, so database indexes and caching were used to improve these heavier cases and reduce repeated database work.
+
+
+## Testing Documentation
+
+### Types of Tests Implemented
+
+**Backend:**
+
+* Unit tests
+* Controller tests
+* Service tests
+* Integration tests
+* API endpoint tests using Spring Boot and MockMvc
+* Stress / Robustness tests using k6 for the Single Movie API endpoint
+
+**Frontend:**
+
+* Unit / Component tests
+* Angular page/component tests
+* Frontend service tests
+* End-to-end tests
+
+---
+
+##  HTTPS and Session-Based Authentication
 
 For Phase 6, the project was updated to support HTTPS and server-side session authentication.
 
@@ -251,125 +371,6 @@ Authorization: Bearer ...
 ```
 
 Authentication is controlled by the backend session instead.
-
----
-
-## Database Setup PostgreSQL
-
-### 1. Install PostgreSQL
-
-Install PostgreSQL and either pgAdmin or the `psql` command-line tool.
-
-### 2. Create the database and user
-
-Open `psql` and run the following commands:
-
-```sql
-CREATE USER dbUser WITH PASSWORD 'your_password';
-CREATE DATABASE moviedb OWNER dbUser;
-GRANT ALL PRIVILEGES ON DATABASE moviedb TO dbUser;
-```
-
-Make sure you are connected to the correct database before loading the schema.
-
-Interactive `psql` command:
-
-```text
-\c moviedb
-```
-
-or:
-
-```text
-\c moviedb dbUser
-```
-
-If you changed `DB_NAME` or `DB_USER` in `.env`, replace `moviedb` and `dbUser` with your own values.
-
-### 3. Create the schema
-
-From the project root:
-
-```bash
-psql -d moviedb -U dbUser -f db/createtable.sql
-```
-
-### 4. Load the IMDb dataset
-
-From the project root:
-
-```bash
-psql -d moviedb -U dbUser -f db/movie-data.sql
-```
-
-### 5. Verify the dataset
-
-Run the following queries to ensure data populated correctly:
-
-```sql
-SELECT COUNT(*) FROM movies;
-SELECT COUNT(*) FROM stars;
-SELECT COUNT(*) FROM genres;
-SELECT COUNT(*) FROM stars_in_movies;
-SELECT COUNT(*) FROM genres_in_movies;
-SELECT COUNT(*) FROM ratings;
-```
-
----
-## Phase 6 Performance Improvements
-
-To address the Phase 6 performance requirements, we improved data retrieval from both the database side and the application caching side.
-
-### Database Query Optimization
-
-We added a database optimization script at:
-`db/performance-indexes.sql`
-
-This file contains **PostgreSQL indexes** for the main movie retrieval operations, including movie search, browsing by title character, browsing by genre, sorting by rating, and loading related genres/stars. The indexes target frequently searched, sorted, and joined columns such as movie title, director, star name, rating, and movie IDs in join tables.
-
-To apply these optimizations, the SQL statements in `db/performance-indexes.sql` can be copied and executed in **pgAdmin** using the Query Tool, or the file can be opened and executed directly from pgAdmin. After running the script, PostgreSQL creates the required indexes to reduce full table scans and make repeated retrieval operations faster.
-
-We also configured **Hibernate batch fetching** to reduce repeated lazy-loading queries when mapping movie results with their related genres, stars, and ratings.
-
-### Backend Caching
-
-Backend caching was added for the main movie retrieval operations where repeated requests are expected. This includes movie search, browsing by genre, browsing by title character.
-
-For movie search and browsing, the cache key includes the full request conditions such as filters, sorting, page number, and page size. This allows the backend to cache different result sets separately. For example, a request for page 0 with page size 10 is cached separately from page 1 or page size 50. This reduces repeated PostgreSQL calls when the same movie list or search result is requested again.
-
-### Frontend In-Memory Caching
-
-Frontend caching was also added using **Angular in-memory storage**.
-
-* **Genres List:** The genres list is cached in the Angular movie service because genres rarely change. The frontend fetches the genres from the backend only once during the current app session, then reuses the cached list instead of repeatedly calling the `/genres` API.
-* **Page State:** The movie list page state is stored in memory. When a user searches for movies, opens a movie details page, and then goes back, the previous search fields, sorting, pagination, and movie results are restored without repeating the same request again. This improves the user experience and avoids unnecessary API calls.
-
-### Performance Measurement
-
-Performance was tested using **Chrome DevTools Network Timing**. The main values checked were the total request time and the time spent waiting for the server response (TTFB). The focus was on important retrieval operations such as default movie loading, movie search, browsing by genre, browsing by title character, and movie details.
-
-The goal was to keep important retrieval operations around **500 ms** where reasonably possible. Larger requests, such as page sizes 50 or 100, naturally require more data to be loaded, so database indexes and caching were used to improve these heavier cases and reduce repeated database work.
-
-
-## Testing Documentation
-
-### Types of Tests Implemented
-
-**Backend:**
-
-* Unit tests
-* Controller tests
-* Service tests
-* Integration tests
-* API endpoint tests using Spring Boot and MockMvc
-* Stress / Robustness tests using k6 for the Single Movie API endpoint
-
-**Frontend:**
-
-* Unit / Component tests
-* Angular page/component tests
-* Frontend service tests
-* End-to-end tests
 
 ---
 

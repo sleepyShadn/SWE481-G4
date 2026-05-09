@@ -55,7 +55,16 @@ describe('CheckoutPage', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  function fillValidForm(): void {
+    component.form = {
+      firstName: 'James',
+      lastName: 'Brown',
+      cardNumber: '4111111111111111',
+      expirationDate: '2030-12-31',
+    };
+  }
+
+  it('should create checkout page', () => {
     expect(component).toBeTruthy();
   });
 
@@ -64,28 +73,55 @@ describe('CheckoutPage', () => {
     expect(component.cart()).toEqual(mockCart);
   });
 
-  it('should show error when cart is empty', () => {
+  it('should show general error when cart is empty', () => {
     component.cart.set([]);
 
     component.submit();
 
-    expect(component.error()).toBe('Cart is empty');
+    expect(component.error()).toBe('Your cart is empty. Add a movie before checkout.');
     expect(cartServiceMock.checkout).not.toHaveBeenCalled();
   });
 
-  it('should show error when required fields are missing', () => {
+  it('should show field errors when required fields are missing', () => {
     component.cart.set(mockCart);
 
     component.form = {
       firstName: '',
-      lastName: 'Brown',
-      cardNumber: '490001',
-      expirationDate: '2007-09-20',
+      lastName: '',
+      cardNumber: '',
+      expirationDate: '',
     };
 
     component.submit();
 
-    expect(component.error()).toBe('Fill all fields');
+    expect(component.firstNameError).toBe('First name is required.');
+    expect(component.lastNameError).toBe('Last name is required.');
+    expect(component.cardNumberError).toBe('Credit card number is required.');
+    expect(component.expirationDateError).toBe('Expiration date is required.');
+
+    expect(component.error()).toBeNull();
+    expect(cartServiceMock.checkout).not.toHaveBeenCalled();
+  });
+
+  it('should show card error when card contains letters', () => {
+    component.cart.set(mockCart);
+    fillValidForm();
+    component.form.cardNumber = 'CC123456789';
+
+    component.submit();
+
+    expect(component.cardNumberError).toBe('Credit card number must contain digits only.');
+    expect(cartServiceMock.checkout).not.toHaveBeenCalled();
+  });
+
+  it('should show card error when card number is too short', () => {
+    component.cart.set(mockCart);
+    fillValidForm();
+    component.form.cardNumber = '12345';
+
+    component.submit();
+
+    expect(component.cardNumberError).toBe('Credit card number must be between 13 and 19 digits.');
     expect(cartServiceMock.checkout).not.toHaveBeenCalled();
   });
 
@@ -99,43 +135,52 @@ describe('CheckoutPage', () => {
     cartServiceMock.checkout.mockReturnValue(of(result));
 
     component.cart.set(mockCart);
-    component.form = {
-      firstName: 'James',
-      lastName: 'Brown',
-      cardNumber: '490001',
-      expirationDate: '2007-09-20',
-    };
+    fillValidForm();
 
     component.submit();
 
     expect(cartServiceMock.checkout).toHaveBeenCalledWith({
       firstName: 'James',
       lastName: 'Brown',
-      cardNumber: '490001',
-      expirationDate: '2007-09-20',
+      cardNumber: '4111111111111111',
+      expirationDate: '2030-12-31',
     });
 
     expect(component.done()).toEqual(result);
     expect(component.cart()).toEqual([]);
     expect(component.error()).toBeNull();
+    expect(component.loading()).toBe(false);
   });
 
-  it('should show error when checkout fails', () => {
+  it('should show backend error when checkout fails', () => {
     cartServiceMock.checkout.mockReturnValue(
-      throwError(() => new Error('Credit card information is invalid')),
+      throwError(() => ({
+        error: {
+          message: 'Credit card information is invalid',
+        },
+      })),
     );
 
     component.cart.set(mockCart);
-    component.form = {
-      firstName: 'James',
-      lastName: 'Brown',
-      cardNumber: '490001',
-      expirationDate: '2007-09-20',
-    };
+    fillValidForm();
 
     component.submit();
 
     expect(component.error()).toBe('Credit card information is invalid');
     expect(component.done()).toBeNull();
+    expect(component.loading()).toBe(false);
+  });
+
+  it('should show backend fallback error when checkout fails without message', () => {
+    cartServiceMock.checkout.mockReturnValue(throwError(() => ({})));
+
+    component.cart.set(mockCart);
+    fillValidForm();
+
+    component.submit();
+
+    expect(component.error()).toBe('Checkout failed. Please check your card information.');
+    expect(component.done()).toBeNull();
+    expect(component.loading()).toBe(false);
   });
 });

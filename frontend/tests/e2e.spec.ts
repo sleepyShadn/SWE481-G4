@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const FRONTEND = process.env.FRONTEND_URL || 'https://localhost:4200';
+const FRONTEND = process.env['FRONTEND_URL'] || 'https://localhost:4200';
 
 test.setTimeout(120000);
 
@@ -114,7 +114,7 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
   // 8) Fill checkout form
   await page.getByLabel(/First name/i).fill('James');
   await page.getByLabel(/Last name/i).fill('Brown');
-  await page.getByLabel(/Credit card ID/i).fill('490001');
+  await page.getByLabel(/Credit card/i).fill('490001');
 
   const expiration = page.getByLabel(/Expiration date/i);
   await expiration.fill('2007-09-20').catch(async () => {
@@ -129,7 +129,7 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
   await expect(payButton).toBeVisible({ timeout: 15000 });
   await payButton.click();
 
-  await expect(page.locator('body')).toContainText(/success|paid|order|thank|cart/i, {
+  await expect(page.locator('body')).toContainText(/success|paid|payment completed|checkout/i, {
     timeout: 20000,
   });
 

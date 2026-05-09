@@ -30,6 +30,7 @@ describe('RegisterComponent', () => {
 
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
 
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
@@ -40,31 +41,75 @@ describe('RegisterComponent', () => {
     vi.restoreAllMocks();
   });
 
+  function fillValidForm(): void {
+    component.firstName = 'John';
+    component.lastName = 'Doe';
+    component.address = '23 King Fahd Road';
+    component.email = 'john.doe@test.com';
+    component.password = 'pass123';
+    component.creditCardId = '4111111111111111';
+    component.creditCardFirstName = 'John';
+    component.creditCardLastName = 'Doe';
+    component.creditCardExpiration = '2028-12-31';
+  }
+
   it('should create register component', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should show error when required fields are empty', () => {
+  it('should show field errors when required fields are empty', () => {
     component.register();
 
-    expect(component.error).toBe('Please fill in all required fields.');
+    expect(component.firstNameError).toBe('First name is required.');
+    expect(component.lastNameError).toBe('Last name is required.');
+    expect(component.addressError).toBe('Address is required.');
+    expect(component.emailError).toBe('Email is required.');
+    expect(component.passwordError).toBe('Password is required.');
+    expect(component.creditCardIdError).toBe('Credit card number is required.');
+    expect(component.creditCardFirstNameError).toBe('Card first name is required.');
+    expect(component.creditCardLastNameError).toBe('Card last name is required.');
+    expect(component.creditCardExpirationError).toBe('Expiration date is required.');
+
+    expect(component.error).toBe('');
+    expect(authServiceSpy.register).not.toHaveBeenCalled();
+  });
+
+  it('should show email format error when email is invalid', () => {
+    fillValidForm();
+    component.email = 'wrong-email';
+
+    component.register();
+
+    expect(component.emailError).toBe('Enter a valid email address.');
+    expect(authServiceSpy.register).not.toHaveBeenCalled();
+  });
+
+  it('should show credit card number error when card contains letters', () => {
+    fillValidForm();
+    component.creditCardId = 'CC123456789';
+
+    component.register();
+
+    expect(component.creditCardIdError).toBe('Credit card number must contain digits only.');
+    expect(authServiceSpy.register).not.toHaveBeenCalled();
+  });
+
+  it('should show credit card number error when card is too short', () => {
+    fillValidForm();
+    component.creditCardId = '12345';
+
+    component.register();
+
+    expect(component.creditCardIdError).toBe(
+      'Credit card number must be between 13 and 19 digits.',
+    );
     expect(authServiceSpy.register).not.toHaveBeenCalled();
   });
 
   it('should call register service with valid form data', () => {
     authServiceSpy.register.mockReturnValue(of({ email: 'john.doe@test.com', role: 'USER' }));
 
-    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
-
-    component.firstName = 'John';
-    component.lastName = 'Doe';
-    component.address = '23 King Fahd Road';
-    component.email = 'john.doe@test.com';
-    component.password = 'pass123';
-    component.creditCardId = 'CC123456789';
-    component.creditCardFirstName = 'John';
-    component.creditCardLastName = 'Doe';
-    component.creditCardExpiration = '2028-12-31';
+    fillValidForm();
 
     component.register();
 
@@ -74,7 +119,7 @@ describe('RegisterComponent', () => {
       address: '23 King Fahd Road',
       email: 'john.doe@test.com',
       password: 'pass123',
-      creditCardId: 'CC123456789',
+      creditCardId: '4111111111111111',
       creditCardFirstName: 'John',
       creditCardLastName: 'Doe',
       creditCardExpiration: '2028-12-31',
@@ -88,14 +133,12 @@ describe('RegisterComponent', () => {
   it('should trim text fields before sending request', () => {
     authServiceSpy.register.mockReturnValue(of({ email: 'john.doe@test.com', role: 'USER' }));
 
-    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
-
     component.firstName = '  John  ';
     component.lastName = '  Doe  ';
     component.address = '  Riyadh  ';
     component.email = '  john.doe@test.com  ';
     component.password = 'pass123';
-    component.creditCardId = '  CC123456789  ';
+    component.creditCardId = '  4111111111111111  ';
     component.creditCardFirstName = '  John  ';
     component.creditCardLastName = '  Doe  ';
     component.creditCardExpiration = '2028-12-31';
@@ -108,14 +151,14 @@ describe('RegisterComponent', () => {
       address: 'Riyadh',
       email: 'john.doe@test.com',
       password: 'pass123',
-      creditCardId: 'CC123456789',
+      creditCardId: '4111111111111111',
       creditCardFirstName: 'John',
       creditCardLastName: 'Doe',
       creditCardExpiration: '2028-12-31',
     });
   });
 
-  it('should show backend error message when registration fails', () => {
+  it('should show backend email error under email field when registration fails', () => {
     authServiceSpy.register.mockReturnValue(
       throwError(() => ({
         error: {
@@ -124,37 +167,24 @@ describe('RegisterComponent', () => {
       })),
     );
 
-    component.firstName = 'John';
-    component.lastName = 'Doe';
-    component.address = '23 King Fahd Road';
-    component.email = 'john.doe@test.com';
-    component.password = 'pass123';
-    component.creditCardId = 'CC123456789';
-    component.creditCardFirstName = 'John';
-    component.creditCardLastName = 'Doe';
-    component.creditCardExpiration = '2028-12-31';
+    fillValidForm();
 
     component.register();
+    fixture.detectChanges();
 
-    expect(component.error).toBe('Email already exists');
+    expect(component.emailError).toBe('Email already exists');
+    expect(component.error).toBe('');
     expect(component.loading).toBe(false);
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('should show default error message when backend does not return message', () => {
+  it('should show default general error when backend does not return message', () => {
     authServiceSpy.register.mockReturnValue(throwError(() => ({})));
 
-    component.firstName = 'John';
-    component.lastName = 'Doe';
-    component.address = '23 King Fahd Road';
-    component.email = 'john.doe@test.com';
-    component.password = 'pass123';
-    component.creditCardId = 'CC123456789';
-    component.creditCardFirstName = 'John';
-    component.creditCardLastName = 'Doe';
-    component.creditCardExpiration = '2028-12-31';
+    fillValidForm();
 
     component.register();
+    fixture.detectChanges();
 
     expect(component.error).toBe('Registration failed.');
     expect(component.loading).toBe(false);
