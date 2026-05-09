@@ -35,11 +35,34 @@ describe('LoginComponent (AAA)', () => {
     return fixture.debugElement.query(By.css('button[type="submit"]')).nativeElement;
   }
 
-  it('should create (AAA)', () => {
+  it('should create login component', () => {
     expect(component).toBeTruthy();
   });
 
-  it('submit(): should call auth.login and set loading=true while request is pending (AAA)', () => {
+  it('submit(): should not call auth.login when email and password are empty', () => {
+    component.email = '';
+    component.password = '';
+
+    component.submit();
+    fixture.detectChanges();
+
+    expect(authSpy.login).not.toHaveBeenCalled();
+    expect(component.emailError).toBe('Email is required.');
+    expect(component.passwordError).toBe('Password is required.');
+  });
+
+  it('submit(): should not call auth.login when email format is invalid', () => {
+    component.email = 'wrong-email';
+    component.password = 'admin123';
+
+    component.submit();
+    fixture.detectChanges();
+
+    expect(authSpy.login).not.toHaveBeenCalled();
+    expect(component.emailError).toBe('Enter a valid email address.');
+  });
+
+  it('submit(): should call auth.login and set loading=true while request is pending', () => {
     const pending$ = new Subject<{ email: string; role?: string }>();
     authSpy.login.mockReturnValue(pending$.asObservable());
 
@@ -60,7 +83,7 @@ describe('LoginComponent (AAA)', () => {
     pending$.complete();
   });
 
-  it('submit(): success -> navigate to /movies and stop loading (AAA)', async () => {
+  it('submit(): success should navigate to /movies and stop loading', async () => {
     authSpy.login.mockReturnValue(of({ email: 'admin@demo.com', role: 'USER' }));
 
     component.email = 'admin@demo.com';
@@ -75,13 +98,17 @@ describe('LoginComponent (AAA)', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/movies']);
   });
 
-  it('submit(): error -> show backend message and stop loading (AAA)', async () => {
+  it('submit(): backend error should show general error and stop loading', async () => {
     authSpy.login.mockReturnValue(
-      throwError(() => ({ error: { message: 'Invalid email or password' } })),
+      throwError(() => ({
+        error: {
+          message: 'Invalid email or password',
+        },
+      })),
     );
 
     component.email = 'wrong@demo.com';
-    component.password = 'wrong';
+    component.password = 'wrong123';
 
     component.submit();
     fixture.detectChanges();
@@ -92,35 +119,43 @@ describe('LoginComponent (AAA)', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('submit(): error -> fallback to "Invalid email or password" if backend message missing (AAA)', async () => {
+  it('submit(): backend error fallback should show invalid login message', async () => {
     authSpy.login.mockReturnValue(throwError(() => ({})));
 
     component.email = 'wrong@demo.com';
-    component.password = 'wrong';
+    component.password = 'wrong123';
 
     component.submit();
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(component.loading()).toBe(false);
-    expect(component.error()).toBe('Invalid email or password');
+    expect(component.error()).toBe('Invalid email or password.');
   });
 
-  it('clearServerError(): should clear error signal (AAA)', () => {
-    component.error.set('Invalid email or password');
+  it('markTouched(): should clear general error when user types again', () => {
+    component.error.set('Invalid email or password.');
 
-    component.clearServerError();
+    component.markTouched('email');
 
     expect(component.error()).toBe('');
   });
 
-  it('template: should disable submit button when form invalid (empty inputs) (AAA)', () => {
+  it('template: submit button should exist and be enabled when not loading', () => {
+    fixture.detectChanges();
+
+    expect(getSubmitBtn()).toBeTruthy();
+    expect(getSubmitBtn().disabled).toBe(false);
+  });
+
+  it('template: submit button should be disabled while loading', () => {
+    component.loading.set(true);
     fixture.detectChanges();
 
     expect(getSubmitBtn().disabled).toBe(true);
   });
 
-  it('template: should enable submit button when form becomes valid (AAA)', async () => {
+  it('template: should enable submit button when form becomes valid', async () => {
     const emailInput = fixture.debugElement.query(By.css('#email'))
       .nativeElement as HTMLInputElement;
     const passInput = fixture.debugElement.query(By.css('#password'))
@@ -139,12 +174,12 @@ describe('LoginComponent (AAA)', () => {
     expect(getSubmitBtn().disabled).toBe(false);
   });
 
-  it('template: should render error alert when error signal has value (AAA)', () => {
-    component.error.set('Invalid email or password');
+  it('template: should render error alert when error signal has value', () => {
+    component.error.set('Invalid email or password.');
     fixture.detectChanges();
 
     const alert = fixture.debugElement.query(By.css('.alert'));
     expect(alert).toBeTruthy();
-    expect(alert.nativeElement.textContent).toContain('Invalid email or password');
+    expect(alert.nativeElement.textContent).toContain('Invalid email or password.');
   });
 });

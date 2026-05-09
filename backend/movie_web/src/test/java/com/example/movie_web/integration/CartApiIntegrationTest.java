@@ -6,6 +6,7 @@ import com.example.movie_web.model.CreditCard;
 import com.example.movie_web.model.Customer;
 import com.example.movie_web.repository.CreditCardRepository;
 import com.example.movie_web.repository.CustomerRepository;
+import com.example.movie_web.repository.SaleRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 class CartApiIntegrationTest {
 
+    private static final String AUTH_USER = "AUTH_USER";
+    private static final String AUTH_ROLE = "AUTH_ROLE";
+
+    private static final String TEST_EMAIL = "jbrown.integration@test.com";
+    private static final String TEST_PASSWORD = "keyboard";
+
+    /*
+     * Use a unique test-only card number.
+     * Do not reuse seeded project IDs like 490001 because they may already be
+     * referenced by old sales/customers in the real development database.
+     */
+    private static final String TEST_CARD_ID = "9999000011112222";
+
+    private static final String TEST_FIRST_NAME = "James";
+    private static final String TEST_LAST_NAME = "Brown";
+    private static final LocalDate TEST_EXPIRATION = LocalDate.of(2030, 12, 31);
+
+    private static final String TEST_ADDRESS = "530 White Ave., Los Angeles, CA 91701";
+
+    private static final String EXISTING_MOVIE_ID = "tt0421974";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -38,38 +60,70 @@ class CartApiIntegrationTest {
     @Autowired
     private CreditCardRepository creditCardRepository;
 
+    @Autowired
+    private SaleRepository saleRepository;
+
     private final ObjectMapper objectMapper =
             new ObjectMapper().registerModule(new JavaTimeModule());
 
-    private static final String EXISTING_MOVIE_ID = "tt0421974";
+    private Integer savedCustomerId;
 
     @BeforeEach
     void seedCheckoutData() {
-        if (!creditCardRepository.existsById("490001")) {
-            CreditCard card = new CreditCard();
-            card.setId("490001");
-            card.setFirstName("James");
-            card.setLastName("Brown");
-            card.setExpiration(LocalDate.of(2007, 9, 20));
-            creditCardRepository.save(card);
-        }
+        /*
+         * Clean old test customer by email, not by hardcoded ID.
+         * This avoids optimistic locking problems and avoids touching real seeded users.
+         */
+        customerRepository.findByEmailIgnoreCase(TEST_EMAIL).ifPresent(existingCustomer -> {
+            saleRepository.deleteAll(
+                    saleRepository.findAll()
+                            .stream()
+                            .filter(sale -> sale.getCustomerId().equals(existingCustomer.getId()))
+                            .toList()
+            );
 
-        if (!customerRepository.existsById(490001)) {
-            Customer customer = new Customer();
-            customer.setId(490001);
-            customer.setFirstName("James");
-            customer.setLastName("Brown");
-            customer.setCcId("490001");
-            customer.setAddress("530 White Ave., Los Angeles, CA 91701");
-            customer.setEmail("jbrown.integration@test.com");
-            customer.setPassword("keyboard");
-            customerRepository.save(customer);
-        }
+            customerRepository.delete(existingCustomer);
+        });
+
+        /*
+         * After the customer is deleted, the test card can be safely deleted.
+         */
+        creditCardRepository.deleteById(TEST_CARD_ID);
+
+        CreditCard card = new CreditCard();
+        card.setId(TEST_CARD_ID);
+        card.setFirstName(TEST_FIRST_NAME);
+        card.setLastName(TEST_LAST_NAME);
+        card.setExpiration(TEST_EXPIRATION);
+        creditCardRepository.save(card);
+
+        Customer customer = new Customer();
+
+        /*
+         * Do NOT set customer ID manually.
+         * Let the database generate the ID to avoid ObjectOptimisticLockingFailure.
+         */
+        customer.setFirstName(TEST_FIRST_NAME);
+        customer.setLastName(TEST_LAST_NAME);
+        customer.setCcId(TEST_CARD_ID);
+        customer.setAddress(TEST_ADDRESS);
+        customer.setEmail(TEST_EMAIL);
+        customer.setPassword(TEST_PASSWORD);
+
+        Customer savedCustomer = customerRepository.save(customer);
+        savedCustomerId = savedCustomer.getId();
+    }
+
+    private MockHttpSession authenticatedSession() {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(AUTH_USER, TEST_EMAIL);
+        session.setAttribute(AUTH_ROLE, "USER");
+        return session;
     }
 
     @Test
     void cart_fullFlow_works() throws Exception {
-        MockHttpSession session = new MockHttpSession();
+        MockHttpSession session = authenticatedSession();
 
         CartItem item = new CartItem();
         item.setMovieId(EXISTING_MOVIE_ID);
@@ -101,10 +155,10 @@ class CartApiIntegrationTest {
                 .andExpect(jsonPath("$.data.cart[0].quantity").value(3));
 
         CheckoutRequest req = new CheckoutRequest();
-        req.setFirstName("James");
-        req.setLastName("Brown");
-        req.setCardNumber("490001");
-        req.setExpirationDate(LocalDate.of(2007, 9, 20));
+        req.setFirstName(TEST_FIRST_NAME);
+        req.setLastName(TEST_LAST_NAME);
+        req.setCardNumber(TEST_CARD_ID);
+        req.setExpirationDate(TEST_EXPIRATION);
 
         mockMvc.perform(post("/api/v1/cart/checkout")
                         .session(session)
@@ -113,13 +167,13 @@ class CartApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Checkout successful"))
-                .andExpect(jsonPath("$.data.customerId").value(490001))
+                .andExpect(jsonPath("$.data.customerId").value(savedCustomerId))
                 .andExpect(jsonPath("$.data.saleIds").isArray());
     }
 
     @Test
     void add_invalidPayload_returns400() throws Exception {
-        MockHttpSession session = new MockHttpSession();
+        MockHttpSession session = authenticatedSession();
 
         CartItem item = new CartItem();
         item.setMovieId("");
@@ -134,7 +188,7 @@ class CartApiIntegrationTest {
 
     @Test
     void clearCart_returns200() throws Exception {
-        MockHttpSession session = new MockHttpSession();
+        MockHttpSession session = authenticatedSession();
 
         mockMvc.perform(delete("/api/v1/cart")
                         .session(session))
