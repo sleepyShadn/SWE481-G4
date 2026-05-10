@@ -3,16 +3,12 @@
     <div class="card-body">
       <span class="badge text-bg-primary mb-2">Checkout</span>
       <h1 class="h3 mb-2">Complete Your Rental</h1>
-      <p class="text-muted mb-0">Enter the same credit card information stored in the database.</p>
+      <p class="text-muted mb-0">
+        Enter the same credit card information used during registration.
+      </p>
     </div>
   </div>
 
-  @if (error()) {
-    <div class="alert alert-danger">{{ error() }}</div>
-  }
-  @if (loading()) {
-    <div class="alert alert-info">Loading...</div>
-  }
   @if (done(); as r) {
     <div class="card shadow-sm">
       <div class="card-body text-center py-5">
@@ -77,19 +73,32 @@
         <div class="card shadow-sm">
           <div class="card-body">
             <h2 class="h4">Credit Card Information</h2>
-            <p class="text-muted">The values must match a row in the creditcards table.</p>
+            <p class="text-muted mb-3">Enter the same card details you registered with.</p>
 
-            <form (ngSubmit)="submit()">
+            @if (error()) {
+              <div class="alert alert-danger mb-4" role="alert">
+                {{ error() }}
+              </div>
+            }
+
+            <form (ngSubmit)="submit()" novalidate>
               <div class="row g-3">
                 <div class="col-12 col-md-6">
                   <label for="firstName" class="form-label">First name</label>
                   <input
                     id="firstName"
                     class="form-control"
+                    [class.is-invalid]="firstNameError"
                     [(ngModel)]="form.firstName"
+                    (ngModelChange)="markTouched('firstName')"
                     name="firstName"
+                    maxlength="50"
                     autocomplete="given-name"
                   />
+
+                  <div class="invalid-feedback d-block" *ngIf="firstNameError">
+                    {{ firstNameError }}
+                  </div>
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -97,22 +106,39 @@
                   <input
                     id="lastName"
                     class="form-control"
+                    [class.is-invalid]="lastNameError"
                     [(ngModel)]="form.lastName"
+                    (ngModelChange)="markTouched('lastName')"
                     name="lastName"
+                    maxlength="50"
                     autocomplete="family-name"
                   />
+
+                  <div class="invalid-feedback d-block" *ngIf="lastNameError">
+                    {{ lastNameError }}
+                  </div>
                 </div>
 
                 <div class="col-12">
-                  <label for="cardNumber" class="form-label">Credit card ID</label>
+                  <label for="cardNumber" class="form-label">Credit card number</label>
                   <input
                     id="cardNumber"
                     class="form-control"
+                    [class.is-invalid]="cardNumberError"
                     [(ngModel)]="form.cardNumber"
+                    (ngModelChange)="markTouched('cardNumber')"
                     name="cardNumber"
-                    placeholder="Example: 490001"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    minlength="13"
+                    maxlength="19"
+                    placeholder="1234567890123456"
                     autocomplete="cc-number"
                   />
+
+                  <div class="invalid-feedback d-block" *ngIf="cardNumberError">
+                    {{ cardNumberError }}
+                  </div>
                 </div>
 
                 <div class="col-12">
@@ -120,15 +146,17 @@
                   <input
                     id="expirationDate"
                     class="form-control"
+                    [class.is-invalid]="expirationDateError"
                     [(ngModel)]="form.expirationDate"
+                    (ngModelChange)="markTouched('expirationDate')"
                     name="expirationDate"
                     type="date"
                     autocomplete="cc-exp"
                   />
-                  <small class="form-text text-muted">
-                    The date is matched with the database only. Old dates are allowed if they exist
-                    in creditcards.
-                  </small>
+
+                  <div class="invalid-feedback d-block" *ngIf="expirationDateError">
+                    {{ expirationDateError }}
+                  </div>
                 </div>
 
                 <div class="col-12 d-flex flex-column flex-md-row gap-2 justify-content-end">

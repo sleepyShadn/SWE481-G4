@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
+import { Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
@@ -74,6 +75,7 @@ interface MovieApiShape {
 @Injectable({ providedIn: 'root' })
 export class MovieService {
   private readonly apiUrl = environment.apiBaseUrl;
+  private genresCache: GenreResponse[] | null = null;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -133,7 +135,19 @@ export class MovieService {
   }
 
   getGenres(): Observable<GenreResponse[]> {
-    return this.http.get<GenreResponse[]>(`${this.apiUrl}/movies/genres`);
+    if (this.genresCache) {
+      return of(this.genresCache);
+    }
+
+    return this.http
+      .get<GenreResponse[]>(`${this.apiUrl}/movies/genres`, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap((genres) => {
+          this.genresCache = genres;
+        }),
+      );
   }
 
   getMoviesByGenre(

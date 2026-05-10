@@ -18,10 +18,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
+        default_batch_fetch_size: 50
 
 server:
   port: ${BACKEND_PORT:8443}
@@ -55,8 +56,8 @@ logging:
           converter:
             json: DEBUG
     org.springframework.web: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.SQL: INFO
+    org.hibernate.orm.jdbc.bind: OFF
     org.springframework.orm.jpa: DEBUG
 
 app:

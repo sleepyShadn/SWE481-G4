@@ -12,11 +12,15 @@ import {
 } from '../../services/movies.service';
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
+import { MovieSearchStateService } from '../../services/movie-search-state.service';
 
 describe('MovieListComponent', () => {
   let component: MovieListComponent;
   let fixture: ComponentFixture<MovieListComponent>;
-
+  let movieSearchStateServiceMock: Pick<
+    MovieSearchStateService,
+    'getState' | 'saveState' | 'clearState'
+  >;
   let movieServiceMock: {
     getAllMovies: ReturnType<typeof vi.fn>;
     searchMovies: ReturnType<typeof vi.fn>;
@@ -70,7 +74,11 @@ describe('MovieListComponent', () => {
       getMoviesByGenre: vi.fn(),
       getMoviesByTitleChar: vi.fn(),
     };
-
+    movieSearchStateServiceMock = {
+      getState: vi.fn().mockReturnValue(null),
+      saveState: vi.fn(),
+      clearState: vi.fn(),
+    };
     cartServiceMock = {
       addToCart: vi.fn(),
     };
@@ -89,6 +97,7 @@ describe('MovieListComponent', () => {
         { provide: MovieService, useValue: movieServiceMock },
         { provide: CartService, useValue: cartServiceMock },
         { provide: AuthService, useValue: authServiceMock },
+        { provide: MovieSearchStateService, useValue: movieSearchStateServiceMock },
       ],
     }).compileComponents();
 
@@ -114,6 +123,8 @@ describe('MovieListComponent', () => {
   });
 
   it('ngOnInit should load genres and all movies', () => {
+    vi.mocked(movieSearchStateServiceMock.getState).mockReturnValue(null);
+
     component.ngOnInit();
 
     expect(movieServiceMock.getGenres).toHaveBeenCalledTimes(1);
