@@ -56,7 +56,7 @@ class SecurityIntegrationTest {
 
     @Test
     void byGenre_withoutSession_returns401() throws Exception {
-        mockMvc.perform(get("/api/v1/movies/by-genre/Drama"))
+        mockMvc.perform(get("/api/v1/movies/by-genre/1"))
                 .andExpect(status().isUnauthorized()); 
     }
 
@@ -89,7 +89,7 @@ class SecurityIntegrationTest {
 
     @Test
     void byGenre_withValidSession_returns200() throws Exception {
-        mockMvc.perform(get("/api/v1/movies/by-genre/Drama")
+        mockMvc.perform(get("/api/v1/movies/by-genre/1")
                         .session(createUserSession()))
                 .andExpect(status().isOk());
     }

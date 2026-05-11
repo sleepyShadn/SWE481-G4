@@ -1,7 +1,7 @@
 package com.example.movie_web.config;
 
-import com.example.movie_web.security.SessionAuthFilter;
 import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +13,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import com.example.movie_web.security.SessionAuthFilter;
 
 /**
  * Spring Security configuration for the Movie Web application.
@@ -89,9 +91,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
 
-                        // Public movie browsing endpoints.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/stars/**").permitAll()
+                        // Protect movie browsing endpoints via server-side session authentication.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/stars/**").authenticated()
 
                         // These endpoints manually check the server-side session.
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").permitAll()
