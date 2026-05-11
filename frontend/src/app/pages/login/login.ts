@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
@@ -42,6 +42,7 @@ export class LoginComponent {
   constructor(
     private readonly auth: AuthService,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
   ) {}
 
   markTouched(field: LoginField): void {
@@ -51,6 +52,32 @@ export class LoginComponent {
     };
 
     this.error.set('');
+  }
+
+  /**
+   * Only in-app relative URLs are allowed (prevents open redirects).
+   */
+  private safeReturnUrl(raw: string | null): string | null {
+    if (raw == null) return null;
+
+    const url = raw.trim();
+
+    if (!url.startsWith('/') || url.startsWith('//')) {
+      return null;
+    }
+
+    return url;
+  }
+
+  private navigateAfterLogin(): void {
+    const target = this.safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+
+    if (target) {
+      void this.router.navigateByUrl(target);
+      return;
+    }
+
+    void this.router.navigate(['/movies']);
   }
 
   private shouldShow(field: LoginField): boolean {
@@ -105,7 +132,7 @@ export class LoginComponent {
         next: () => {
           this.loading.set(false);
           this.error.set('');
-          this.router.navigate(['/movies']);
+          this.navigateAfterLogin();
         },
         error: (error: unknown) => {
           this.loading.set(false);
