@@ -9,6 +9,8 @@ import { CartPage } from './pages/cart/cart';
 import { CheckoutPage } from './pages/checkout/checkout';
 import { authGuard } from './services/auth.guard';
 
+// IGNORE SINCE CONFIG IS DIFF---PHASE 6: make all pages require authentication except for login and register pages.
+
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },

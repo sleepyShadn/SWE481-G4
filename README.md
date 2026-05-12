@@ -6,21 +6,21 @@ This project is a full-stack web application that allows users to browse, search
 
 ## Group Members
 
-* **Shadn Alsaif** — ID: 443201150
-* **Shahad Almuhaisin** — ID: 444200988
-* **Roaa Alshahri** — ID: 444200999
-* **Mashael Albugami** — ID: 442202218
-* **Ghadi Alayed** — ID: 442202651
+- **Shadn Alsaif** — ID: 443201150
+- **Shahad Almuhaisin** — ID: 444200988
+- **Roaa Alshahri** — ID: 444200999
+- **Mashael Albugami** — ID: 442202218
+- **Ghadi Alayed** — ID: 442202651
 
 ---
 
 ## Technical Stack
 
-* **Database:** PostgreSQL
-* **Frontend:** Angular & Bootstrap
-* **Backend:** Spring Boot
-* **Testing:** JUnit 5, MockMvc, Vitest, Playwright, k6
-* **Quality Checks:** ESLint, Prettier, GitHub Actions
+- **Database:** PostgreSQL
+- **Frontend:** Angular & Bootstrap
+- **Backend:** Spring Boot
+- **Testing:** JUnit 5, MockMvc, Vitest, Playwright, k6
+- **Quality Checks:** ESLint, Prettier, GitHub Actions
 
 ---
 
@@ -56,8 +56,8 @@ Edit `config/.env` and set your local values. This file must not be committed an
 
 ### 2. Where these variables are used
 
-* **Backend:** Values are read from environment variables through `backend/movie_web/src/main/resources/application.yml`
-* **Frontend:** API requests use `apiBaseUrl` from `frontend/src/environments/environment.ts`
+- **Backend:** Values are read from environment variables through `backend/movie_web/src/main/resources/application.yml`
+- **Frontend:** API requests use `apiBaseUrl` from `frontend/src/environments/environment.ts`
 
 ### HTTPS and CORS Configuration
 
@@ -93,7 +93,7 @@ server:
 The Angular frontend API base URL should point to the HTTPS backend:
 
 ```ts
-apiBaseUrl: 'https://localhost:8443/api/v1'
+apiBaseUrl: "https://localhost:8443/api/v1";
 ```
 
 ---
@@ -232,9 +232,11 @@ SELECT COUNT(*) FROM ratings;
 ```
 
 ---
+
 # Phase 6 Performance Improvements and HTTPS and Session-Based Authentication
 
 ## Performance Improvement
+
 To address the Phase 6 performance requirements, we improved data retrieval from both the database side and the application caching side.
 
 ### Database Query Optimization
@@ -258,8 +260,8 @@ For movie search and browsing, the cache key includes the full request condition
 
 Frontend caching was also added using **Angular in-memory storage**.
 
-* **Genres List:** The genres list is cached in the Angular movie service because genres rarely change. The frontend fetches the genres from the backend only once during the current app session, then reuses the cached list instead of repeatedly calling the `/genres` API.
-* **Page State:** The movie list page state is stored in memory. When a user searches for movies, opens a movie details page, and then goes back, the previous search fields, sorting, pagination, and movie results are restored without repeating the same request again. This improves the user experience and avoids unnecessary API calls.
+- **Genres List:** The genres list is cached in the Angular movie service because genres rarely change. The frontend fetches the genres from the backend only once during the current app session, then reuses the cached list instead of repeatedly calling the `/genres` API.
+- **Page State:** The movie list page state is stored in memory. When a user searches for movies, opens a movie details page, and then goes back, the previous search fields, sorting, pagination, and movie results are restored without repeating the same request again. This improves the user experience and avoids unnecessary API calls.
 
 ### Performance Measurement
 
@@ -267,30 +269,29 @@ Performance was tested using **Chrome DevTools Network Timing**. The main values
 
 The goal was to keep important retrieval operations around **500 ms** where reasonably possible. Larger requests, such as page sizes 50 or 100, naturally require more data to be loaded, so database indexes and caching were used to improve these heavier cases and reduce repeated database work.
 
-
 ## Testing Documentation
 
 ### Types of Tests Implemented
 
 **Backend:**
 
-* Unit tests
-* Controller tests
-* Service tests
-* Integration tests
-* API endpoint tests using Spring Boot and MockMvc
-* Stress / Robustness tests using k6 for the Single Movie API endpoint
+- Unit tests
+- Controller tests
+- Service tests
+- Integration tests
+- API endpoint tests using Spring Boot and MockMvc
+- Stress / Robustness tests using k6 for the Single Movie API endpoint
 
 **Frontend:**
 
-* Unit / Component tests
-* Angular page/component tests
-* Frontend service tests
-* End-to-end tests
+- Unit / Component tests
+- Angular page/component tests
+- Frontend service tests
+- End-to-end tests
 
 ---
 
-##  HTTPS and Session-Based Authentication
+## HTTPS and Session-Based Authentication
 
 For Phase 6, the project was updated to support HTTPS and server-side session authentication.
 
@@ -340,9 +341,9 @@ server:
 
 This means:
 
-* `HttpOnly`: JavaScript cannot read the session cookie.
-* `Secure`: the cookie is only sent over HTTPS.
-* `SameSite=Lax`: helps reduce cross-site request risks.
+- `HttpOnly`: JavaScript cannot read the session cookie.
+- `Secure`: the cookie is only sent over HTTPS.
+- `SameSite=Lax`: helps reduce cross-site request risks.
 
 ### Backend Session Verification
 
@@ -378,81 +379,81 @@ Authentication is controlled by the backend session instead.
 
 ### Backend: Authentication
 
-* Login with valid credentials creates a server-side session and returns user data.
-* Login with invalid credentials returns an authentication error.
-* `/api/v1/auth/me` returns the authenticated user when a valid session exists.
-* `/api/v1/auth/me` rejects requests when no valid session exists.
-* Logout invalidates the current server-side session.
-* Authentication does not return JWT tokens.
-* Authentication does not use `Authorization: Bearer` headers.
-* Authentication does not store session data or tokens in `localStorage`.
+- Login with valid credentials creates a server-side session and returns user data.
+- Login with invalid credentials returns an authentication error.
+- `/api/v1/auth/me` returns the authenticated user when a valid session exists.
+- `/api/v1/auth/me` rejects requests when no valid session exists.
+- Logout invalidates the current server-side session.
+- Authentication does not return JWT tokens.
+- Authentication does not use `Authorization: Bearer` headers.
+- Authentication does not store session data or tokens in `localStorage`.
 
 ### Backend: Cart
 
-* Viewing the cart in a new session returns an empty cart.
-* Adding a valid movie to the cart stores it in the session cart.
-* Adding the same movie more than once increments quantity.
-* Invalid cart payload returns 400 Bad Request.
-* Updating quantity for an existing item works correctly.
-* Updating quantity for a missing item returns 404 Not Found.
-* Removing an item from the cart works correctly.
-* Clearing the cart removes all session cart data.
-* Checkout succeeds for valid request data.
-* Checkout with an empty cart returns 400 Bad Request.
-* Cart endpoints require a valid authenticated server-side session.
+- Viewing the cart in a new session returns an empty cart.
+- Adding a valid movie to the cart stores it in the session cart.
+- Adding the same movie more than once increments quantity.
+- Invalid cart payload returns 400 Bad Request.
+- Updating quantity for an existing item works correctly.
+- Updating quantity for a missing item returns 404 Not Found.
+- Removing an item from the cart works correctly.
+- Clearing the cart removes all session cart data.
+- Checkout succeeds for valid request data.
+- Checkout with an empty cart returns 400 Bad Request.
+- Cart endpoints require a valid authenticated server-side session.
 
 ### Backend: Movies
 
-* Searching movies returns paged results.
-* Retrieving genres returns a valid list.
-* Retrieving movies by genre returns paged results.
-* Retrieving movies by title character returns paged results.
-* Retrieving a movie by valid ID returns full movie details.
-* Retrieving a missing movie returns 404.
-* Retrieving a star by valid ID returns star details.
-* Retrieving a missing star returns 404.
+- Searching movies returns paged results.
+- Retrieving genres returns a valid list.
+- Retrieving movies by genre returns paged results.
+- Retrieving movies by title character returns paged results.
+- Retrieving a movie by valid ID returns full movie details.
+- Retrieving a missing movie returns 404.
+- Retrieving a star by valid ID returns star details.
+- Retrieving a missing star returns 404.
 
 ### Frontend: Login Page
 
-* Login component renders correctly.
-* Valid credentials trigger the authentication service.
-* Loading state is shown while login is pending.
-* Successful login redirects to `/movies`.
-* Failed login displays backend error message.
-* Missing backend error falls back to `"Invalid email or password"`.
-* Submit button is disabled when the form is invalid.
-* Submit button is enabled when valid credentials are entered.
+- Login component renders correctly.
+- Valid credentials trigger the authentication service.
+- Loading state is shown while login is pending.
+- Successful login redirects to `/movies`.
+- Failed login displays backend error message.
+- Missing backend error falls back to `"Invalid email or password"`.
+- Submit button is disabled when the form is invalid.
+- Submit button is enabled when valid credentials are entered.
 
 ### Frontend: Movie List Page
 
-* Component initializes correctly.
-* Title browse characters are generated from 0–9 and A–Z.
-* Genres are loaded on initialization.
-* Search calls the movie service with the correct mapped parameters.
-* Empty search fields are converted to undefined before calling the service.
-* Search uses the selected sort field and direction.
-* Search uses the selected page size.
-* Search does not run while loading is already in progress.
-* Successful search updates movie list, total elements, and total pages.
-* Failed search resets results and shows an error.
-* Clearing search resets filters, pagination, and default sorting.
-* Browse-by-genre UI toggles correctly and loads results/handles failures.
-* Browse-by-title-character UI toggles correctly and loads results/handles failures.
-* Sorting changes reset pagination and trigger a new search.
-* Page size changes reset pagination and trigger a new search using selected items-per-page.
-* Next-page, previous-page, and disabled-state pagination behaviors are tested.
-* Add-to-cart success and failure are tested.
-* Logout success and failure from the movie list page are tested.
+- Component initializes correctly.
+- Title browse characters are generated from 0–9 and A–Z.
+- Genres are loaded on initialization.
+- Search calls the movie service with the correct mapped parameters.
+- Empty search fields are converted to undefined before calling the service.
+- Search uses the selected sort field and direction.
+- Search uses the selected page size.
+- Search does not run while loading is already in progress.
+- Successful search updates movie list, total elements, and total pages.
+- Failed search resets results and shows an error.
+- Clearing search resets filters, pagination, and default sorting.
+- Browse-by-genre UI toggles correctly and loads results/handles failures.
+- Browse-by-title-character UI toggles correctly and loads results/handles failures.
+- Sorting changes reset pagination and trigger a new search.
+- Page size changes reset pagination and trigger a new search using selected items-per-page.
+- Next-page, previous-page, and disabled-state pagination behaviors are tested.
+- Add-to-cart success and failure are tested.
+- Logout success and failure from the movie list page are tested.
 
 ### Frontend: Pages & Services
 
-* **Single Movie Page:** Initializes correctly, details are loaded via route parameters, data is stored correctly, and genre names are formatted.
-* **Single Star Page:** Initializes correctly, details are loaded via route parameters, and related movies are stored correctly.
-* **Cart Page:** Initializes correctly, loads cart, displays empty state, renders rows, calculates total quantity, removes items, clears cart, validates quantity parsing, and handles backend errors.
-* **Checkout Page:** Initializes correctly.
-* **AuthService:** Logs in through the backend session endpoint, calls `/auth/me` to verify the current session, logs out by invalidating the backend session, and confirms no authentication token is stored in `localStorage`.
-* **CartService:** Gets cart, adds to cart, updates quantity, removes items, clears cart, and handles backend errors.
-* **MovieService:** Gets movie by ID, searches with query parameters, gets genres, and gets movies by genre/title character.
+- **Single Movie Page:** Initializes correctly, details are loaded via route parameters, data is stored correctly, and genre names are formatted.
+- **Single Star Page:** Initializes correctly, details are loaded via route parameters, and related movies are stored correctly.
+- **Cart Page:** Initializes correctly, loads cart, displays empty state, renders rows, calculates total quantity, removes items, clears cart, validates quantity parsing, and handles backend errors.
+- **Checkout Page:** Initializes correctly.
+- **AuthService:** Logs in through the backend session endpoint, calls `/auth/me` to verify the current session, logs out by invalidating the backend session, and confirms no authentication token is stored in `localStorage`.
+- **CartService:** Gets cart, adds to cart, updates quantity, removes items, clears cart, and handles backend errors.
+- **MovieService:** Gets movie by ID, searches with query parameters, gets genres, and gets movies by genre/title character.
 
 ---
 
@@ -462,15 +463,15 @@ A Playwright E2E test validates the main user journey across the Angular fronten
 
 **User Flow Covered:**
 
-* **Login:** Visit `/login`, enter valid credentials, verify redirect to `/movies`.
-* **Search & Results:** Verify header, search using title field, wait for results, empty state, or error.
-* **Add to Cart:** Select row, click add to cart, auto-accept browser alert.
-* **Movie Details:** Verify navigation to `/movies/movies/:id` and correct title display.
-* **Bidirectional Navigation:** Click star link, verify navigation to `/movies/stars/:id`, click movie link to return.
-* **Cart Page:** Open cart via header, verify `/cart` navigation, verify cart table contains items.
-* **Checkout:** Proceed to checkout, verify `/checkout` navigation, fill form, submit, verify success UI.
-* **Back Navigation:** Test "Back to cart" and "Continue shopping" links.
-* **Logout:** Click logout in header, verify redirect to `/login` and form visibility.
+- **Login:** Visit `/login`, enter valid credentials, verify redirect to `/movies`.
+- **Search & Results:** Verify header, search using title field, wait for results, empty state, or error.
+- **Add to Cart:** Select row, click add to cart, auto-accept browser alert.
+- **Movie Details:** Verify navigation to `/movies/movies/:id` and correct title display.
+- **Bidirectional Navigation:** Click star link, verify navigation to `/movies/stars/:id`, click movie link to return.
+- **Cart Page:** Open cart via header, verify `/cart` navigation, verify cart table contains items.
+- **Checkout:** Proceed to checkout, verify `/checkout` navigation, fill form, submit, verify success UI.
+- **Back Navigation:** Test "Back to cart" and "Continue shopping" links.
+- **Logout:** Click logout in header, verify redirect to `/login` and form visibility.
 
 ---
 
@@ -484,15 +485,15 @@ GET /api/v1/movies/movies/{movieId}
 
 ### Stress Test
 
-* **Parameters:** 200 virtual users for 2 minutes duration.
-* **Validations:** Status is 200, content type is JSON, returned ID matches expected ID.
-* **Thresholds:** `http_req_failed < 1%` and `p95 http_req_duration < 400ms`.
+- **Parameters:** 200 virtual users for 2 minutes duration.
+- **Validations:** Status is 200, content type is JSON, returned ID matches expected ID.
+- **Thresholds:** `http_req_failed < 1%` and `p95 http_req_duration < 400ms`.
 
 ### Robustness Test
 
-* **Parameters:** Mixes valid and invalid movie IDs.
-* **Validations:** Valid IDs return 200, invalid IDs return 404 with expected `"Movie not found"` message.
-* **Thresholds:** `unexpected_fail_rate < 1%` and `p95 http_req_duration < 600ms`.
+- **Parameters:** Mixes valid and invalid movie IDs.
+- **Validations:** Valid IDs return 200, invalid IDs return 404 with expected `"Movie not found"` message.
+- **Thresholds:** `unexpected_fail_rate < 1%` and `p95 http_req_duration < 600ms`.
 
 ---
 
@@ -500,18 +501,18 @@ GET /api/v1/movies/movies/{movieId}
 
 **Backend:**
 
-* `backend/movie_web/src/test/java/com/example/movie_web/controller/`
-* `backend/movie_web/src/test/java/com/example/movie_web/service/`
-* `backend/movie_web/src/test/java/com/example/movie_web/integration/`
-* **k6 Stress Script:** `backend/movie_web/src/test/java/com/example/movie_web/single-movie-stresstest.js`
-* **k6 Robustness Script:** `backend/movie_web/src/test/java/com/example/movie_web/single-movie-robustness.js`
+- `backend/movie_web/src/test/java/com/example/movie_web/controller/`
+- `backend/movie_web/src/test/java/com/example/movie_web/service/`
+- `backend/movie_web/src/test/java/com/example/movie_web/integration/`
+- **k6 Stress Script:** `backend/movie_web/src/test/java/com/example/movie_web/single-movie-stresstest.js`
+- **k6 Robustness Script:** `backend/movie_web/src/test/java/com/example/movie_web/single-movie-robustness.js`
 
 **Frontend:**
 
-* `frontend/src/app/pages/**/**/*.spec.ts`
-* `frontend/src/app/services/*.spec.ts`
-* `frontend/tests/e2e.spec.ts`
-* `frontend/tests/mock-api.ts`
+- `frontend/src/app/pages/**/**/*.spec.ts`
+- `frontend/src/app/services/*.spec.ts`
+- `frontend/tests/e2e.spec.ts`
+- `frontend/tests/mock-api.ts`
 
 ---
 
@@ -574,19 +575,19 @@ npx prettier . --check
 
 GitHub Actions workflows under `.github/workflows/` run automatically on pull requests and include:
 
-* Backend tests using Maven
-* Frontend checks
-* E2E tests using Playwright
-* Stress and robustness tests using k6
-* Formatting and quality checks
+- Backend tests using Maven
+- Frontend checks
+- E2E tests using Playwright
+- Stress and robustness tests using k6
+- Formatting and quality checks
 
 ---
 
 ## Notes for Local Development
 
-* The backend and frontend use HTTPS locally .
-* The local certificates are self-signed, so browser warnings are expected.
-* Authentication uses server-side sessions and the `JSESSIONID` cookie.
-* `localStorage` must not be used to store authentication state or tokens.
-* Protected pages such as `/cart` and `/checkout` require a valid authenticated session.
-* If requests fail because of certificate warnings, open the backend URL manually first and choose **Advanced → Proceed to localhost**.
+- The backend and frontend use HTTPS locally .
+- The local certificates are self-signed, so browser warnings are expected.
+- Authentication uses server-side sessions and the `JSESSIONID` cookie.
+- `localStorage` must not be used to store authentication state or tokens.
+- Protected pages such as `/cart` and `/checkout` require a valid authenticated session.
+- If requests fail because of certificate warnings, open the backend URL manually first and choose **Advanced → Proceed to localhost**.
