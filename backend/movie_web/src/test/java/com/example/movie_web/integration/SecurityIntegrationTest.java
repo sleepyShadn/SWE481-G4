@@ -1,5 +1,7 @@
 package com.example.movie_web.integration;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,6 +13,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.movie_web.model.CheckoutRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
     /*
      * PHASE 6: Integration tests for security configuration of the application.
@@ -33,6 +39,8 @@ class SecurityIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    
     private MockHttpSession createUserSession() {
 
         MockHttpSession session = new MockHttpSession();
@@ -100,20 +108,19 @@ class SecurityIntegrationTest {
 
 @Test
 void checkout_withValidSession_returns200() throws Exception {
-
     MockHttpSession session = createUserSession();
+    objectMapper.registerModule(new JavaTimeModule()); 
+
+    CheckoutRequest req = new CheckoutRequest();
+    req.setFirstName("Shadn");
+    req.setLastName("Alsaif");
+    req.setCardNumber("9999000011112222");
+    req.setExpirationDate(LocalDate.of(2030, 12, 31)); 
 
     mockMvc.perform(post("/api/v1/cart/checkout")
                     .session(session)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""
-                            {
-                              "firstName": "Shadn",
-                              "lastName": "Alsaif",
-                              "cardNumber": "9999000011112222",
-                              "expirationDate": "2030-12-31"
-                            }
-                            """))
+                    .content(objectMapper.writeValueAsString(req))) 
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.message").value("Checkout successful"));
