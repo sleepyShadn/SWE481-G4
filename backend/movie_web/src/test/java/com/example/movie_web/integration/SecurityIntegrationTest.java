@@ -1,7 +1,5 @@
 package com.example.movie_web.integration;
 
-import java.time.LocalDate;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,9 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.example.movie_web.model.CheckoutRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
     /*
      * PHASE 6: Integration tests for security configuration of the application.
@@ -37,8 +32,6 @@ class SecurityIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private MockHttpSession createUserSession() {
 
@@ -107,18 +100,20 @@ class SecurityIntegrationTest {
 
 @Test
 void checkout_withValidSession_returns200() throws Exception {
-    MockHttpSession session = createUserSession();
 
-    CheckoutRequest req = new CheckoutRequest();
-    req.setFirstName("James");
-    req.setLastName("Brown");
-    req.setCardNumber("9999000011112222");
-    req.setExpirationDate(LocalDate.of(2030, 12, 31));
+    MockHttpSession session = createUserSession();
 
     mockMvc.perform(post("/api/v1/cart/checkout")
                     .session(session)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(req)))
+                    .content("""
+                            {
+                              "firstName": "Shadn",
+                              "lastName": "Alsaif",
+                              "cardNumber": "9999000011112222",
+                              "expirationDate": "2030-12-31"
+                            }
+                            """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.message").value("Checkout successful"));
