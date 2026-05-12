@@ -27,9 +27,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
      * - Verify that protected API endpoints return 200 OK when accessed with a valid authenticated session
      * - Ensure that the security configuration is correctly applied to all relevant API endpoints.
      */
-@SpringBootTest(properties = {
-    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration"
-})
+@SpringBootTest
 @AutoConfigureMockMvc
 class SecurityIntegrationTest {
 
