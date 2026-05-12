@@ -11,6 +11,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,7 +31,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
      * - Verify that protected API endpoints return 200 OK when accessed with a valid authenticated session
      * - Ensure that the security configuration is correctly applied to all relevant API endpoints.
      */
-@SpringBootTest
+@SpringBootTest(properties = {
+    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration"
+})
 @AutoConfigureMockMvc
 class SecurityIntegrationTest {
 
@@ -99,7 +102,6 @@ class SecurityIntegrationTest {
     }
 
 // ---PROTECTED WITH VALID SESSION---
-//com
     @Test
     void cart_withValidSession_returns200() throws Exception {
         mockMvc.perform(get("/api/v1/cart")
@@ -120,6 +122,7 @@ class SecurityIntegrationTest {
                         .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
+                .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Checkout successful"));
