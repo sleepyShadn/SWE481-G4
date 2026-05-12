@@ -39,10 +39,10 @@ class SecurityIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper =
+            new ObjectMapper().registerModule(new JavaTimeModule());
     
     private MockHttpSession createUserSession() {
-
         MockHttpSession session = new MockHttpSession();
 
         session.setAttribute("AUTH_USER", TEST_EMAIL);
@@ -107,22 +107,20 @@ class SecurityIntegrationTest {
     }
 
 @Test
-void checkout_withValidSession_returns200() throws Exception {
-    MockHttpSession session = createUserSession();
-    objectMapper.registerModule(new JavaTimeModule()); 
+    void checkout_withValidSession_returns200() throws Exception {
+        MockHttpSession session = createUserSession();
+        CheckoutRequest req = new CheckoutRequest();
+        req.setFirstName("Shadn");
+        req.setLastName("Alsaif");
+        req.setCardNumber("9999000011112222");
+        req.setExpirationDate(LocalDate.of(2030, 12, 31)); 
 
-    CheckoutRequest req = new CheckoutRequest();
-    req.setFirstName("Shadn");
-    req.setLastName("Alsaif");
-    req.setCardNumber("9999000011112222");
-    req.setExpirationDate(LocalDate.of(2030, 12, 31)); 
-
-    mockMvc.perform(post("/api/v1/cart/checkout")
-                    .session(session)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(req))) 
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.message").value("Checkout successful"));
-}
+        mockMvc.perform(post("/api/v1/cart/checkout")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Checkout successful"));
+    }
 }
