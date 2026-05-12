@@ -1,5 +1,7 @@
 package com.example.movie_web.integration;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,9 +14,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.movie_web.model.CheckoutRequest;
 import com.example.movie_web.repository.GenreRepository;
 import com.example.movie_web.repository.MovieRepository;
 import com.example.movie_web.repository.StarRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
     /*
      * PHASE 6: Integration tests for security configuration of the application.
@@ -36,6 +40,9 @@ class SecurityIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private MovieRepository movieRepository;
@@ -111,18 +118,25 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    @Test
-    void checkout_withValidSession_returns200() throws Exception {
-        mockMvc.perform(post("/api/v1/cart/checkout")
-                        .session(createUserSession())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "firstName": "Test",
-                                  "lastName": "User",
-                                  "creditCard": "1234567812345678"
-                                }
-                                """))
-                .andExpect(status().isOk());
-    }
+@Test
+void checkout_withValidSession_returns200() throws Exception {
+    // 1. Prepare the session for an authenticated user
+    MockHttpSession session = createUserSession();
+
+    // 2. Build the request object with valid data to satisfy @Valid constraints
+    CheckoutRequest req = new CheckoutRequest();
+    req.setFirstName("James");
+    req.setLastName("Brown");
+    req.setCardNumber("9999000011112222");
+    req.setExpirationDate(LocalDate.of(2030, 12, 31));
+
+    // 3. Perform the request to the correct path: /api/v1/cart/checkout
+    mockMvc.perform(post("/api/v1/cart/checkout")
+                    .session(session)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.message").value("Checkout successful"));
+}
 }

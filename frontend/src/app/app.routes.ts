@@ -15,9 +15,9 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
 
-  { path: 'movies', component: MovieListComponent},
-  { path: 'movies/:id', component: SingleMovie},
-  { path: 'stars/:id', component: SingleStar},
+  { path: 'movies', component: MovieListComponent },
+  { path: 'movies/:id', component: SingleMovie },
+  { path: 'stars/:id', component: SingleStar },
 
   { path: 'cart', component: CartPage, canActivate: [authGuard] },
   { path: 'checkout', component: CheckoutPage, canActivate: [authGuard] },
