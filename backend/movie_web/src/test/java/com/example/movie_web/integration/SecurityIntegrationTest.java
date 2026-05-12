@@ -4,24 +4,30 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.movie_web.repository.GenreRepository;
+import com.example.movie_web.repository.MovieRepository;
+import com.example.movie_web.repository.StarRepository;
 
     /*
      * PHASE 6: Integration tests for security configuration of the application.
      * 
      * the goal is to verify:
      * protected endpoint → accessible with valid authentication
+     * public endpoint → accessible without authentication
      * 
      * Purpose:
      * - Verify that protected API endpoints require authentication and return 401 Unauthorized when accessed without a valid session.
      * - Verify that protected API endpoints return 200 OK when accessed with a valid authenticated session
      * - Ensure that the security configuration is correctly applied to all relevant API endpoints.
      */
-
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityIntegrationTest {
@@ -30,6 +36,15 @@ class SecurityIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private MovieRepository movieRepository;
+
+    @Autowired
+    private GenreRepository genreRepository;
+
+    @Autowired
+    private StarRepository starRepository;
 
     private MockHttpSession createUserSession() {
 
@@ -41,59 +56,54 @@ class SecurityIntegrationTest {
         return session;
     }
 
-    //---ACCESS DENIED---
-   @Test
-    void moviesSearch_withoutSession_returns401() throws Exception {
-        mockMvc.perform(get("/api/v1/movies/search"))
-                .andExpect(status().isUnauthorized()); 
-    }
-
+// ---PROTECTED---
     @Test
-    void genres_withoutSession_returns401() throws Exception {
-        mockMvc.perform(get("/api/v1/movies/genres"))
-                .andExpect(status().isUnauthorized()); 
-    }
-
-    @Test
-    void byGenre_withoutSession_returns401() throws Exception {
-        mockMvc.perform(get("/api/v1/movies/by-genre/1"))
-                .andExpect(status().isUnauthorized()); 
-    }
-
-    @Test
-    void cart_withoutSession_returns401() throws Exception {
+    void cart_withoutSession_returns403() throws Exception {
         mockMvc.perform(get("/api/v1/cart"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void checkout_withoutSession_returns401() throws Exception {
-        mockMvc.perform(post("/api/v1/checkout"))
-                .andExpect(status().isUnauthorized());
+    void checkout_withoutSession_returns403() throws Exception {
+        mockMvc.perform(post("/api/v1/cart/checkout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Test",
+                                  "lastName": "User",
+                                  "creditCard": "1234567812345678"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
     }
 
-    //---ACCESS GRANTED---
+// ---PUBLIC---
     @Test
-    void moviesSearch_withValidSession_returns200() throws Exception {
+    void moviesSearch_publicEndpoint_returns200() throws Exception {
         mockMvc.perform(get("/api/v1/movies/search")
-                        .session(createUserSession()))
-                .andExpect(status().isOk());
+                        .param("title", "Shadn")
+                        .param("page", "0")
+                        .param("pageSize", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.pageNumber").value(0))
+                .andExpect(jsonPath("$.pageSize").value(10))
+                .andExpect(jsonPath("$.totalElements").exists())
+                .andExpect(jsonPath("$.totalPages").exists());
     }
 
     @Test
-    void genres_withValidSession_returns200() throws Exception {
-        mockMvc.perform(get("/api/v1/movies/genres")
-                        .session(createUserSession()))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void byGenre_withValidSession_returns200() throws Exception {
+    void byGenre_publicEndpoint_returns200() throws Exception {
         mockMvc.perform(get("/api/v1/movies/by-genre/1")
-                        .session(createUserSession()))
-                .andExpect(status().isOk());
+                        .param("page", "0")
+                        .param("pageSize", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.pageNumber").value(0))
+                .andExpect(jsonPath("$.pageSize").value(10));
     }
 
+// ---PROTECTED WITH VALID SESSION---
     @Test
     void cart_withValidSession_returns200() throws Exception {
         mockMvc.perform(get("/api/v1/cart")
@@ -103,7 +113,16 @@ class SecurityIntegrationTest {
 
     @Test
     void checkout_withValidSession_returns200() throws Exception {
-        mockMvc.perform(post("/api/v1/checkout")
-                        .session(createUserSession()))
+        mockMvc.perform(post("/api/v1/cart/checkout")
+                        .session(createUserSession())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Test",
+                                  "lastName": "User",
+                                  "creditCard": "1234567812345678"
+                                }
+                                """))
                 .andExpect(status().isOk());
-    }}
+    }
+}

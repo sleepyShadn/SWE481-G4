@@ -91,9 +91,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
 
-                        // Protect movie browsing endpoints via server-side session authentication.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/stars/**").authenticated()
+                        // Public movie browsing endpoints.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/stars/**").permitAll()
 
                         // These endpoints manually check the server-side session.
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").permitAll()
