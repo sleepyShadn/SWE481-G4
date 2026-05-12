@@ -15,9 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.movie_web.model.CheckoutRequest;
-import com.example.movie_web.repository.GenreRepository;
-import com.example.movie_web.repository.MovieRepository;
-import com.example.movie_web.repository.StarRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
     /*
@@ -41,17 +38,7 @@ class SecurityIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    @Autowired
-    private MovieRepository movieRepository;
-
-    @Autowired
-    private GenreRepository genreRepository;
-
-    @Autowired
-    private StarRepository starRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private MockHttpSession createUserSession() {
 
@@ -120,17 +107,14 @@ class SecurityIntegrationTest {
 
 @Test
 void checkout_withValidSession_returns200() throws Exception {
-    // 1. Prepare the session for an authenticated user
     MockHttpSession session = createUserSession();
 
-    // 2. Build the request object with valid data to satisfy @Valid constraints
     CheckoutRequest req = new CheckoutRequest();
     req.setFirstName("James");
     req.setLastName("Brown");
     req.setCardNumber("9999000011112222");
     req.setExpirationDate(LocalDate.of(2030, 12, 31));
 
-    // 3. Perform the request to the correct path: /api/v1/cart/checkout
     mockMvc.perform(post("/api/v1/cart/checkout")
                     .session(session)
                     .contentType(MediaType.APPLICATION_JSON)
