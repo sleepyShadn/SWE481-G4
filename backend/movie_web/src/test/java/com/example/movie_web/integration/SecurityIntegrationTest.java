@@ -99,6 +99,7 @@ class SecurityIntegrationTest {
     }
 
 // ---PROTECTED WITH VALID SESSION---
+//com
     @Test
     void cart_withValidSession_returns200() throws Exception {
         mockMvc.perform(get("/api/v1/cart")
