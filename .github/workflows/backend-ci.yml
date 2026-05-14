@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, master, develop]
   push:
-    branches: [main, master, develop, roaa-dev3]
+    branches: [main, master, develop]
 
 jobs:
   backend:
@@ -29,7 +29,7 @@ jobs:
       DB_URL: jdbc:postgresql://localhost:5432/moviedb
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
-      BACKEND_PORT: 8080
+      BACKEND_PORT: 8443
       PGPASSWORD: postgres
 
     defaults:
