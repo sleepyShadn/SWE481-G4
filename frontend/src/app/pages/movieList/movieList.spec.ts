@@ -123,8 +123,6 @@ describe('MovieListComponent', () => {
   });
 
   it('ngOnInit should load genres and all movies', () => {
-    vi.mocked(movieSearchStateServiceMock.getState).mockReturnValue(null);
-
     component.ngOnInit();
 
     expect(movieServiceMock.getGenres).toHaveBeenCalledTimes(1);

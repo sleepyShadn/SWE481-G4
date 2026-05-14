@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main, master, develop]
   push:
-    branches: [main, master, develop, roaa-dev3]
+    branches: [main, master, develop, shahad-dev3]
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -15,31 +16,41 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_DB: moviedb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: dbuser
+          POSTGRES_PASSWORD: web481
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-cmd="pg_isready -U dbuser -d moviedb"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
 
     env:
       DB_URL: jdbc:postgresql://localhost:5432/moviedb
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
-      BACKEND_PORT: 8080
-      PGPASSWORD: postgres
+      DB_USER: dbuser
+      DB_USERNAME: dbuser
+      DB_PASSWORD: web481
+
+      BACKEND_PORT: 8443
+      FRONTEND_URL: https://localhost:4200
+
+      SSL_KEY_STORE_PASSWORD: password123
+      JWT_SECRET: dev-secret-please-change
+      JWT_EXP_SECONDS: 3600
+
+      PGPASSWORD: web481
 
     defaults:
       run:
         working-directory: backend/movie_web
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "23"
@@ -49,7 +60,10 @@ jobs:
         run: chmod +x mvnw
 
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
 
       - name: Show repo files
         working-directory: .
@@ -61,25 +75,33 @@ jobs:
       - name: Initialize database schema
         working-directory: .
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Fix encrypted credit card column lengths
+        working-directory: .
+        run: |
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "ALTER TABLE creditcards ALTER COLUMN id TYPE character varying(500);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "ALTER TABLE customers ALTER COLUMN ccid TYPE character varying(500);"
 
       - name: Initialize database data
         working-directory: .
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
 
-      - name: Fix PostgreSQL sales sequence
+      - name: Fix PostgreSQL sequences
         working-directory: .
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('customers','id'), COALESCE((SELECT MAX(id) FROM customers), 0) + 1, false);"
 
       - name: Verify database tables and data
         working-directory: .
         run: |
-          psql -h localhost -U postgres -d moviedb -c "\dt"
-          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
-          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM genres;"
-          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM stars;"
+          psql -h localhost -U dbuser -d moviedb -c "\dt"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM movies;"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM genres;"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM stars;"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT column_name, character_maximum_length FROM information_schema.columns WHERE table_name IN ('creditcards', 'customers') AND column_name IN ('id', 'ccid') ORDER BY table_name, column_name;"
 
       - name: Run backend tests
         run: ./mvnw clean test

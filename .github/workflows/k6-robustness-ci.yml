@@ -17,26 +17,33 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_DB: moviedb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: dbuser
+          POSTGRES_PASSWORD: web481
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-cmd="pg_isready -U dbuser -d moviedb"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
 
     env:
       DB_URL: jdbc:postgresql://localhost:5432/moviedb
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
-      BACKEND_PORT: 8080
+      DB_USER: dbuser
+      DB_USERNAME: dbuser
+      DB_PASSWORD: web481
+
+      BACKEND_PORT: 8443
       FRONTEND_URL: https://localhost:4200
-      PGPASSWORD: postgres
+
+      SSL_KEY_STORE_PASSWORD: password123
+      JWT_SECRET: dev-secret-please-change
+      JWT_EXP_SECONDS: 3600
+
+      PGPASSWORD: web481
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -51,35 +58,53 @@ jobs:
         run: chmod +x mvnw
 
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
 
       - name: Initialize database schema
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Fix encrypted credit card column lengths
+        run: |
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "ALTER TABLE creditcards ALTER COLUMN id TYPE character varying(500);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "ALTER TABLE customers ALTER COLUMN ccid TYPE character varying(500);"
 
       - name: Initialize database data
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+
+      - name: Fix PostgreSQL sequences
+        run: |
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('customers','id'), COALESCE((SELECT MAX(id) FROM customers), 0) + 1, false);"
 
       - name: Verify selected movie exists
         run: |
-          psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0429216';"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0429216';"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT column_name, character_maximum_length FROM information_schema.columns WHERE table_name IN ('creditcards', 'customers') AND column_name IN ('id', 'ccid') ORDER BY table_name, column_name;"
 
       - name: Build backend
         working-directory: backend/movie_web
         run: ./mvnw -DskipTests package
 
-      - name: Start backend on HTTPS 8080
+      - name: Start backend on HTTPS 8443
         working-directory: backend/movie_web
         run: |
-          nohup java -jar target/*.jar --server.port=8080 > backend.log 2>&1 &
+          nohup java -jar target/*.jar \
+            --server.port=8443 \
+            --spring.datasource.url="${DB_URL}" \
+            --spring.datasource.username="${DB_USER}" \
+            --spring.datasource.password="${DB_PASSWORD}" \
+            > backend.log 2>&1 &
           echo "Backend started in background."
 
       - name: Wait for backend to be ready
         run: |
           echo "Waiting for HTTPS backend..."
           for i in {1..120}; do
-            status=$(curl -k -s -o response.txt -w "%{http_code}" https://localhost:8080/api/v1/movies/movies/tt0429216 || true)
+            status=$(curl -k -s -o response.txt -w "%{http_code}" https://localhost:8443/api/v1/movies/movies/tt0429216 || true)
             echo "Attempt $i: status=$status"
             cat response.txt || true
 
@@ -104,7 +129,7 @@ jobs:
       - name: Run k6 robustness/stress test
         working-directory: backend/movie_web
         env:
-          BASE_URL: https://localhost:8080
+          BASE_URL: https://localhost:8443
         run: |
           k6 run \
             --summary-export=k6-summary.json \

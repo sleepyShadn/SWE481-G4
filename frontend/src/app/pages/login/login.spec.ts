@@ -109,40 +109,6 @@ describe('LoginComponent (AAA)', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
-  it('submit(): success with returnUrl -> navigateByUrl to safe internal path (AAA)', async () => {
-    activatedRouteStub.snapshot = {
-      queryParamMap: convertToParamMap({ returnUrl: '/cart' }),
-    };
-    authSpy.login.mockReturnValue(of({ email: 'admin@demo.com', role: 'USER' }));
-
-    component.email = 'admin@demo.com';
-    component.password = 'admin123';
-
-    component.submit();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/cart');
-    expect(router.navigate).not.toHaveBeenCalled();
-  });
-
-  it('submit(): success ignores unsafe returnUrl (AAA)', async () => {
-    activatedRouteStub.snapshot = {
-      queryParamMap: convertToParamMap({ returnUrl: '//evil.example/phish' }),
-    };
-    authSpy.login.mockReturnValue(of({ email: 'admin@demo.com', role: 'USER' }));
-
-    component.email = 'admin@demo.com';
-    component.password = 'admin123';
-
-    component.submit();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(router.navigate).toHaveBeenCalledWith(['/movies']);
-    expect(router.navigateByUrl).not.toHaveBeenCalled();
-  });
-
   it('submit(): backend error should show general error and stop loading', async () => {
     authSpy.login.mockReturnValue(
       throwError(() => ({

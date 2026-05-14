@@ -157,8 +157,8 @@ export class RegisterComponent {
 
     if (!value) return 'Credit card number is required.';
     if (!/^\d+$/.test(value)) return 'Credit card number must contain digits only.';
-    if (value.length < 13 || value.length > 19) {
-      return 'Credit card number must be between 13 and 19 digits.';
+    if (value.length < 20) {
+      return 'Credit card number must be  20 digits.';
     }
 
     return this.serverFieldErrors.creditCardId ?? '';

@@ -54,32 +54,6 @@ export class LoginComponent {
     this.error.set('');
   }
 
-  /**
-   * Only in-app relative URLs are allowed (prevents open redirects).
-   */
-  private safeReturnUrl(raw: string | null): string | null {
-    if (raw == null) return null;
-
-    const url = raw.trim();
-
-    if (!url.startsWith('/') || url.startsWith('//')) {
-      return null;
-    }
-
-    return url;
-  }
-
-  private navigateAfterLogin(): void {
-    const target = this.safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-
-    if (target) {
-      void this.router.navigateByUrl(target);
-      return;
-    }
-
-    void this.router.navigate(['/movies']);
-  }
-
   private shouldShow(field: LoginField): boolean {
     return this.submitted() || this.touched[field];
   }
@@ -132,7 +106,7 @@ export class LoginComponent {
         next: () => {
           this.loading.set(false);
           this.error.set('');
-          this.navigateAfterLogin();
+          this.router.navigate(['/movies']);
         },
         error: (error: unknown) => {
           this.loading.set(false);

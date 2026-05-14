@@ -95,10 +95,37 @@ export class MovieListComponent implements OnInit {
       this.error = '';
 
       this.cdr.detectChanges();
+
+      // Automatically logout the user after session timeout
+      setTimeout(() => {
+        this.authService.logout().subscribe({
+          next: () => {
+            this.router.navigate(['/login']);
+          },
+          error: () => {
+            alert('Your session has expired. Please login again.');
+            this.router.navigate(['/login']);
+          },
+        });
+      }, 3600000);
+
       return;
     }
 
     this.loadAllMovies();
+
+    // Automatically logout the user after session timeout
+    setTimeout(() => {
+      this.authService.logout().subscribe({
+        next: () => {
+          this.router.navigate(['/login']);
+        },
+        error: () => {
+          alert('Your session has expired. Please login again.');
+          this.router.navigate(['/login']);
+        },
+      });
+    }, 3600000);
   }
 
   loadAllMovies(resetPage = true): void {

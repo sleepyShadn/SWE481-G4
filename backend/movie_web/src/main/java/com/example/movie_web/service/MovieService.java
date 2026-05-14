@@ -414,6 +414,7 @@ private StarDtoDetail toStarDetailDto(Star star) {
      * Return:
      * - Pageable object used directly by repository methods.
      */
+    @SuppressWarnings("unused")
     private Pageable buildPageable(String sortBy, String sortDirection, Integer page, Integer pageSize) {
         int pg = Math.max(0, page == null ? 0 : page);
         int sz = Math.max(1, pageSize == null ? 10 : pageSize);

@@ -2,7 +2,7 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main, master, develop, shahad-dev3, qshahad-dev3]
+    branches: [main, master, develop, shahad-dev3]
   pull_request:
     branches: [main, master, develop]
   workflow_dispatch:
@@ -17,30 +17,41 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_DB: moviedb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: dbuser
+          POSTGRES_PASSWORD: web481
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U postgres -d moviedb"
+          --health-cmd="pg_isready -U dbuser -d moviedb"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
 
     env:
       DB_URL: jdbc:postgresql://localhost:5432/moviedb
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_USER: dbuser
+      DB_USERNAME: dbuser
+      DB_PASSWORD: web481
+
       BACKEND_PORT: 8443
       FRONTEND_URL: https://localhost:4200
-      PGPASSWORD: postgres
+      BACKEND_URL: https://localhost:8443
+
+      SSL_KEY_STORE_PASSWORD: password123
+      JWT_SECRET: dev-secret-please-change
+      JWT_EXP_SECONDS: 3600
+
+      E2E_EMAIL: e2e.checkout@test.com
+      E2E_PASSWORD: 123456
+
+      PGPASSWORD: web481
 
     defaults:
       run:
         shell: bash
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       # ---------- Java / Backend ----------
@@ -52,23 +63,35 @@ jobs:
           cache: maven
 
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
 
       - name: Initialize database schema
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -f db/createtable.sql
+
+      - name: Fix encrypted credit card column lengths
+        run: |
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "ALTER TABLE creditcards ALTER COLUMN id TYPE character varying(500);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "ALTER TABLE customers ALTER COLUMN ccid TYPE character varying(500);"
 
       - name: Initialize database data
         run: |
-          psql -h localhost -U postgres -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -f db/movie-data.sql
 
-      - name: Verify database and E2E user
+      - name: Fix PostgreSQL sequences
         run: |
-          psql -h localhost -U postgres -d moviedb -c "\dt"
-          psql -h localhost -U postgres -d moviedb -c "SELECT COUNT(*) FROM movies;"
-          psql -h localhost -U postgres -d moviedb -c "SELECT id, title FROM movies WHERE id = 'tt0429216';"
-          psql -h localhost -U postgres -d moviedb -c "SELECT email FROM customers WHERE email = 'jbrown@ics185.edu';" || true
-          psql -h localhost -U postgres -d moviedb -c "SELECT email FROM customers WHERE email = 'test@demo.com';" || true
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
+          psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('customers','id'), COALESCE((SELECT MAX(id) FROM customers), 0) + 1, false);"
+
+      - name: Verify database
+        run: |
+          psql -h localhost -U dbuser -d moviedb -c "\dt"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM movies;"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM genres;"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM stars;"
+          psql -h localhost -U dbuser -d moviedb -c "SELECT column_name, character_maximum_length FROM information_schema.columns WHERE table_name IN ('creditcards', 'customers') AND column_name IN ('id', 'ccid') ORDER BY table_name, column_name;"
 
       - name: Make mvnw executable
         working-directory: backend/movie_web
@@ -81,7 +104,12 @@ jobs:
       - name: Start backend on HTTPS 8443
         working-directory: backend/movie_web
         run: |
-          nohup java -jar target/*.jar --server.port=8443 > backend.log 2>&1 &
+          nohup java -jar target/*.jar \
+            --server.port=8443 \
+            --spring.datasource.url="${DB_URL}" \
+            --spring.datasource.username="${DB_USER}" \
+            --spring.datasource.password="${DB_PASSWORD}" \
+            > backend.log 2>&1 &
           echo "Backend process launched"
 
       - name: Wait for backend
@@ -106,15 +134,21 @@ jobs:
           tail -n 300 backend/movie_web/backend.log || true
           exit 1
 
-      - name: Test login endpoint directly
+      - name: Test E2E user registration and login directly
         run: |
-          echo "Testing login endpoint directly..."
+          echo "Registering E2E user..."
+          curl -k -i \
+            -X POST https://localhost:8443/api/v1/auth/register \
+            -H "Content-Type: application/json" \
+            -d "{\"firstName\":\"E2E\",\"lastName\":\"User\",\"address\":\"E2E Test Address\",\"email\":\"${E2E_EMAIL}\",\"password\":\"${E2E_PASSWORD}\",\"creditCardId\":\"12345678901011121314\",\"creditCardFirstName\":\"E2E\",\"creditCardLastName\":\"User\",\"creditCardExpiration\":\"2030-12-15\"}" || true
+
+          echo "Testing E2E login endpoint directly..."
           curl -k -i \
             -X POST https://localhost:8443/api/v1/auth/login \
             -H "Content-Type: application/json" \
-            -d '{"email":"jbrown@ics185.edu","password":"keyboard"}' || true
+            -d "{\"email\":\"${E2E_EMAIL}\",\"password\":\"${E2E_PASSWORD}\"}"
 
-      # ---------- Frontend ----------
+      # ---------- Node / Frontend ----------
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -166,9 +200,12 @@ jobs:
         env:
           CI: true
           FRONTEND_URL: https://localhost:4200
+          BACKEND_URL: https://localhost:8443
+          E2E_EMAIL: e2e.checkout@test.com
+          E2E_PASSWORD: 123456
         run: npx playwright test --trace on
 
-      # ---------- Debug Artifacts ----------
+      # ---------- Debug artifacts ----------
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4

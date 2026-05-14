@@ -15,17 +15,16 @@ import { AuthService } from './auth.service';
  * 1. Call /api/v1/auth/me.
  * 2. Backend checks the server-side session.
  * 3. If session is valid, allow route access.
- * 4. If session is missing/invalid, redirect to login with returnUrl so the user
- *    can resume after signing in (login reads returnUrl safely).
+ * 4. If session is missing/invalid, redirect to login.
  */
-export const authGuard: CanActivateFn = (_route, state) => {
+export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   return auth.me().pipe(
     map(() => true),
     catchError(() => {
-      void router.navigate(['/login'], { queryParams: { returnUrl: state.url } });
+      router.navigate(['/login']);
       return of(false);
     }),
   );

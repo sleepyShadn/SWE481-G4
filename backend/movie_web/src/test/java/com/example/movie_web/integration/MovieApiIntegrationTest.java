@@ -11,10 +11,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.isEmptyString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
+import com.example.movie_web.TestEnvInitializer;
+import org.springframework.test.context.ContextConfiguration;
 /**
  * Integration tests for the movie API.
  *
@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
+@ContextConfiguration(initializers = TestEnvInitializer.class)
 class MovieApiIntegrationTest {
 
     @Autowired
@@ -83,6 +84,7 @@ class MovieApiIntegrationTest {
      * This is useful because the frontend may call the endpoint with only
      * pagination parameters.
      */
+    @SuppressWarnings("deprecation")
     @Test
     void searchMovies_withoutFilters_returns200AndPageResponse() throws Exception {
         mockMvc.perform(get("/api/v1/movies/search")
