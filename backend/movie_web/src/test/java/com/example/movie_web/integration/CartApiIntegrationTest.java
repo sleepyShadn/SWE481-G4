@@ -1,25 +1,33 @@
 package com.example.movie_web.integration;
 
+import com.example.movie_web.TestEnvInitializer;
 import com.example.movie_web.model.CartItem;
 import com.example.movie_web.model.CheckoutRequest;
 import com.example.movie_web.model.CreditCard;
 import com.example.movie_web.model.Customer;
+import com.example.movie_web.model.Movie;
 import com.example.movie_web.repository.CreditCardRepository;
 import com.example.movie_web.repository.CustomerRepository;
+import com.example.movie_web.repository.MovieRepository;
 import com.example.movie_web.repository.SaleRepository;
+import com.example.movie_web.service.EncryptionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,28 +36,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
+@ContextConfiguration(initializers = TestEnvInitializer.class)
 class CartApiIntegrationTest {
 
     private static final String AUTH_USER = "AUTH_USER";
     private static final String AUTH_ROLE = "AUTH_ROLE";
 
-    private static final String TEST_EMAIL = "jbrown.integration@test.com";
-    private static final String TEST_PASSWORD = "keyboard";
 
-    /*
-     * Use a unique test-only card number.
-     * Do not reuse seeded project IDs like 490001 because they may already be
-     * referenced by old sales/customers in the real development database.
-     */
-    private static final String TEST_CARD_ID = "9999000011112222";
+    private static final String TEST_EMAIL = "cart.integration@test.com";
+    private static final String TEST_PASSWORD = "123456";
 
-    private static final String TEST_FIRST_NAME = "James";
-    private static final String TEST_LAST_NAME = "Brown";
-    private static final LocalDate TEST_EXPIRATION = LocalDate.of(2030, 12, 31);
 
-    private static final String TEST_ADDRESS = "530 White Ave., Los Angeles, CA 91701";
+    private static final String TEST_RAW_CARD_NUMBER = "12345678910111213141";
 
-    private static final String EXISTING_MOVIE_ID = "tt0421974";
+    private static final String TEST_FIRST_NAME = "sho";
+    private static final String TEST_LAST_NAME = "roro";
+    private static final LocalDate TEST_EXPIRATION = LocalDate.of(2030, 12, 15);
+    private static final String TEST_ADDRESS = "arawdah-shariehAlhijazi-riyadh";
 
     @Autowired
     private MockMvc mockMvc;
@@ -63,16 +66,35 @@ class CartApiIntegrationTest {
     @Autowired
     private SaleRepository saleRepository;
 
-    private final ObjectMapper objectMapper =
-            new ObjectMapper().registerModule(new JavaTimeModule());
+    @Autowired
+    private MovieRepository movieRepository;
+
+    @Autowired
+    private EncryptionService encryptionService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     private Integer savedCustomerId;
+    private String existingMovieId;
 
     @BeforeEach
     void seedCheckoutData() {
         /*
-         * Clean old test customer by email, not by hardcoded ID.
-         * This avoids optimistic locking problems and avoids touching real seeded users.
+         * Use one real movie from the local database.
+         * This avoids hardcoding a movie ID that may not exist on another machine.
+         */
+        Movie movie = movieRepository.findAll(PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No movies found in test database"));
+
+        existingMovieId = movie.getId();
+        assertThat(existingMovieId).isNotBlank();
+
+        /*
+         * Clean old test customer and related sales.
          */
         customerRepository.findByEmailIgnoreCase(TEST_EMAIL).ifPresent(existingCustomer -> {
             saleRepository.deleteAll(
@@ -82,30 +104,39 @@ class CartApiIntegrationTest {
                             .toList()
             );
 
+            String oldEncryptedCardId = existingCustomer.getCcId();
+
             customerRepository.delete(existingCustomer);
+
+            if (oldEncryptedCardId != null && !oldEncryptedCardId.isBlank()) {
+                creditCardRepository.deleteById(oldEncryptedCardId);
+            }
         });
 
         /*
-         * After the customer is deleted, the test card can be safely deleted.
+         * Clean broken old plain-text card from previous failed test versions.
          */
-        creditCardRepository.deleteById(TEST_CARD_ID);
+        creditCardRepository.deleteById(TEST_RAW_CARD_NUMBER);
+
+        /*
+         * Real backend behavior:
+         * - User enters raw card number.
+         * - Backend stores encrypted card number in creditcards.id.
+         * - Customer.ccId also points to the encrypted card ID.
+         */
+        String encryptedCardNumber = encryptionService.encrypt(TEST_RAW_CARD_NUMBER);
 
         CreditCard card = new CreditCard();
-        card.setId(TEST_CARD_ID);
+        card.setId(encryptedCardNumber);
         card.setFirstName(TEST_FIRST_NAME);
         card.setLastName(TEST_LAST_NAME);
         card.setExpiration(TEST_EXPIRATION);
         creditCardRepository.save(card);
 
         Customer customer = new Customer();
-
-        /*
-         * Do NOT set customer ID manually.
-         * Let the database generate the ID to avoid ObjectOptimisticLockingFailure.
-         */
         customer.setFirstName(TEST_FIRST_NAME);
         customer.setLastName(TEST_LAST_NAME);
-        customer.setCcId(TEST_CARD_ID);
+        customer.setCcId(encryptedCardNumber);
         customer.setAddress(TEST_ADDRESS);
         customer.setEmail(TEST_EMAIL);
         customer.setPassword(TEST_PASSWORD);
@@ -126,7 +157,7 @@ class CartApiIntegrationTest {
         MockHttpSession session = authenticatedSession();
 
         CartItem item = new CartItem();
-        item.setMovieId(EXISTING_MOVIE_ID);
+        item.setMovieId(existingMovieId);
         item.setQuantity(2);
 
         mockMvc.perform(post("/api/v1/cart")
@@ -143,9 +174,9 @@ class CartApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.cart").isArray())
-                .andExpect(jsonPath("$.data.cart[0].movieId").value(EXISTING_MOVIE_ID));
+                .andExpect(jsonPath("$.data.cart[0].movieId").value(existingMovieId));
 
-        mockMvc.perform(put("/api/v1/cart/" + EXISTING_MOVIE_ID)
+        mockMvc.perform(put("/api/v1/cart/" + existingMovieId)
                         .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":3}"))
@@ -157,7 +188,12 @@ class CartApiIntegrationTest {
         CheckoutRequest req = new CheckoutRequest();
         req.setFirstName(TEST_FIRST_NAME);
         req.setLastName(TEST_LAST_NAME);
-        req.setCardNumber(TEST_CARD_ID);
+
+        /*
+         * Checkout receives the RAW card number from the user.
+         * The service decrypts the stored DB card and compares it with this value.
+         */
+        req.setCardNumber(TEST_RAW_CARD_NUMBER);
         req.setExpirationDate(TEST_EXPIRATION);
 
         mockMvc.perform(post("/api/v1/cart/checkout")

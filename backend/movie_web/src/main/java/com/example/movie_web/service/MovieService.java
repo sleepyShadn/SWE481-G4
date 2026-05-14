@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.movie_web.dto.MovieSummaryDto;
 import com.example.movie_web.dto.StarDtoDetail;
 import com.example.movie_web.repository.StarRepository;
+import org.springframework.cache.annotation.Cacheable;
 import java.util.*;
 /**
  * MovieService.
@@ -88,6 +89,11 @@ public class MovieService {
      * Return:
      * - Page<Movie> (controller converts it into JSON with paging fields)
      */
+
+    @Cacheable(
+        value = "movieSearch",
+        key = "{#title, #year, #director, #star, #sortBy, #sortDirection, #page, #pageSize}"
+)
    public Page<MovieBrowseDto> searchMovies(
         String title,
         Integer year,
@@ -208,6 +214,10 @@ public class MovieService {
  * - The repository now owns the actual ordering logic for:
  *   title asc / desc and rating asc / desc.
  */
+@Cacheable(
+        value = "moviesByGenre",
+        key = "{#genreId, #sortBy, #sortDirection, #page, #pageSize}"
+)
 public Page<MovieBrowseDto> getMoviesByGenre(
         Integer genreId,
         String sortBy,
@@ -272,6 +282,10 @@ public Page<MovieBrowseDto> getMoviesByGenre(
  * - 500 Internal Server Error:
  *   returned for unexpected repository / database / server-side failures.
  */
+@Cacheable(
+        value = "moviesByTitleChar",
+        key = "{#firstChar, #sortBy, #sortDirection, #page, #pageSize}"
+)
   public Page<MovieBrowseDto> getMoviesByTitleChar(
         String firstChar,
         String sortBy,
@@ -315,7 +329,7 @@ public Page<MovieBrowseDto> getMoviesByGenre(
      * Return format:
      * - { id, title, year, director, genres, rating, stars }
      */
-    public Optional<MovieBrowseDto> getMovieById(String movieId) {
+   public Optional<MovieBrowseDto> getMovieById(String movieId) {
     if (movieId == null || movieId.isBlank()) {
         return Optional.empty();
     }
@@ -400,6 +414,7 @@ private StarDtoDetail toStarDetailDto(Star star) {
      * Return:
      * - Pageable object used directly by repository methods.
      */
+    @SuppressWarnings("unused")
     private Pageable buildPageable(String sortBy, String sortDirection, Integer page, Integer pageSize) {
         int pg = Math.max(0, page == null ? 0 : page);
         int sz = Math.max(1, pageSize == null ? 10 : pageSize);

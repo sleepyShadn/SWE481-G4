@@ -16,7 +16,12 @@ public class Customer {
     @Column(name = "lastname", nullable = false, length = 50)
     private String lastName;
 
-    @Column(name = "ccid", nullable = false, length = 20)
+    /*
+     * Stores the encrypted credit card ID.
+     * Encrypted AES/GCM values are longer than the raw card number, so this
+     * must match creditcards.id length.
+     */
+    @Column(name = "ccid", nullable = false, length = 500)
     private String ccId;
 
     @Column(name = "address", nullable = false, length = 200)

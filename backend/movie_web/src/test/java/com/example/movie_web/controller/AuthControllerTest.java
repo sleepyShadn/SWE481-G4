@@ -10,11 +10,10 @@ import org.springframework.mock.web.MockHttpSession;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
 /**
  * Unit tests for AuthController.
  *
- * These tests match the Phase 6 server-side session authentication approach.
+ * These tests verify that the AuthController correctly interacts with the AuthService and manages the HttpSession.
  *
  * Important:
  * - No JWT token is returned from login

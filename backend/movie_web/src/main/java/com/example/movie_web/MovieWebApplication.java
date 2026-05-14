@@ -1,23 +1,35 @@
 package com.example.movie_web;
+
 import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cache.annotation.EnableCaching;
 
+@EnableCaching
 @SpringBootApplication
 public class MovieWebApplication {
 
-  public static void main(String[] args) {
+    static {
+        loadEnvironmentVariables();
+    }
 
-    Dotenv dotenv = Dotenv.configure()
-        .directory("../../config")   
-        .filename(".env")
-        .ignoreIfMissing()
-        .load();
-
-    dotenv.entries().forEach(e -> System.setProperty(e.getKey(), e.getValue()));
+    public static void main(String[] args) {
+        SpringApplication.run(MovieWebApplication.class, args);
+    }
 
 
+    
+    private static void loadEnvironmentVariables() {
+        Dotenv dotenv = Dotenv.configure()
+                .directory("../../config")
+                .filename(".env")
+                .ignoreIfMissing()
+                .load();
 
-    SpringApplication.run(MovieWebApplication.class, args);
-  }
+        dotenv.entries().forEach(entry -> {
+            if (System.getProperty(entry.getKey()) == null) {
+                System.setProperty(entry.getKey(), entry.getValue());
+            }
+        });
+    }
 }

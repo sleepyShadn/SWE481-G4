@@ -6,11 +6,11 @@ This project is a full-stack web application that allows users to browse, search
 
 ## Group Members
 
-* **Shadn Alsaif** — ID: 443201150
-* **Shahad Almuhaisin** — ID: 444200988
-* **Roaa Alshahri** — ID: 444200999
-* **Mashael Albugami** — ID: 442202218
-* **Ghadi Alayed** — ID: 442202651
+- **Shadn Alsaif** — ID: 443201150
+- **Shahad Almuhaisin** — ID: 444200988
+- **Roaa Alshahri** — ID: 444200999
+- **Mashael Albugami** — ID: 442202218
+- **Ghadi Alayed** — ID: 442202651
 
 ---
 
@@ -317,6 +317,42 @@ SELECT COUNT(*) FROM ratings;
 
 ---
 
+# Phase 6 Performance Improvements and HTTPS and Session-Based Authentication
+
+## Performance Improvement
+
+To address the Phase 6 performance requirements, we improved data retrieval from both the database side and the application caching side.
+
+### Database Query Optimization
+
+We added a database optimization script at:
+`db/performance-indexes.sql`
+
+This file contains **PostgreSQL indexes** for the main movie retrieval operations, including movie search, browsing by title character, browsing by genre, sorting by rating, and loading related genres/stars. The indexes target frequently searched, sorted, and joined columns such as movie title, director, star name, rating, and movie IDs in join tables.
+
+To apply these optimizations, the SQL statements in `db/performance-indexes.sql` can be copied and executed in **pgAdmin** using the Query Tool, or the file can be opened and executed directly from pgAdmin. After running the script, PostgreSQL creates the required indexes to reduce full table scans and make repeated retrieval operations faster.
+
+We also configured **Hibernate batch fetching** to reduce repeated lazy-loading queries when mapping movie results with their related genres, stars, and ratings.
+
+### Backend Caching
+
+Backend caching was added for the main movie retrieval operations where repeated requests are expected. This includes movie search, browsing by genre, browsing by title character.
+
+For movie search and browsing, the cache key includes the full request conditions such as filters, sorting, page number, and page size. This allows the backend to cache different result sets separately. For example, a request for page 0 with page size 10 is cached separately from page 1 or page size 50. This reduces repeated PostgreSQL calls when the same movie list or search result is requested again.
+
+### Frontend In-Memory Caching
+
+Frontend caching was also added using **Angular in-memory storage**.
+
+- **Genres List:** The genres list is cached in the Angular movie service because genres rarely change. The frontend fetches the genres from the backend only once during the current app session, then reuses the cached list instead of repeatedly calling the `/genres` API.
+- **Page State:** The movie list page state is stored in memory. When a user searches for movies, opens a movie details page, and then goes back, the previous search fields, sorting, pagination, and movie results are restored without repeating the same request again. This improves the user experience and avoids unnecessary API calls.
+
+### Performance Measurement
+
+Performance was tested using **Chrome DevTools Network Timing**. The main values checked were the total request time and the time spent waiting for the server response (TTFB). The focus was on important retrieval operations such as default movie loading, movie search, browsing by genre, browsing by title character, and movie details.
+
+The goal was to keep important retrieval operations around **500 ms** where reasonably possible. Larger requests, such as page sizes 50 or 100, naturally require more data to be loaded, so database indexes and caching were used to improve these heavier cases and reduce repeated database work.
+
 ## Testing Documentation
 
 ### Types of Tests Implemented
@@ -332,10 +368,94 @@ SELECT COUNT(*) FROM ratings;
 
 **Frontend:**
 
-* Unit / Component tests
-* Angular page/component tests
-* Frontend service tests
-* End-to-end tests
+- Unit / Component tests
+- Angular page/component tests
+- Frontend service tests
+- End-to-end tests
+
+---
+
+## HTTPS and Session-Based Authentication
+
+For Phase 6, the project was updated to support HTTPS and server-side session authentication.
+
+### HTTPS Support
+
+The Spring Boot backend runs over HTTPS using a self-signed PKCS12 certificate configured in `application.yml`.
+
+Backend HTTPS URL:
+
+```text
+https://localhost:8443
+```
+
+The Angular frontend also runs over HTTPS during development using Angular's SSL dev server.
+
+Frontend HTTPS URL:
+
+```text
+https://localhost:4200
+```
+
+Since the certificates are self-signed for local development, browsers may show a **"Not secure"** warning. This is expected and does not mean HTTPS is disabled.
+
+### Server-Side Session Authentication
+
+Authentication was changed from JWT/localStorage-based authentication to server-side session authentication.
+
+After a successful login:
+
+1. The backend validates the user's email and password.
+2. The backend creates an `HttpSession`.
+3. The authenticated user's email and role are stored in the server-side session.
+4. The browser receives a secure `JSESSIONID` cookie.
+5. The frontend does not store authentication tokens in `localStorage`.
+
+The session cookie is configured as:
+
+```yaml
+server:
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        secure: true
+        http-only: true
+```
+
+This means:
+
+- `HttpOnly`: JavaScript cannot read the session cookie.
+- `Secure`: the cookie is only sent over HTTPS.
+- `SameSite=Lax`: helps reduce cross-site request risks.
+
+### Backend Session Verification
+
+The frontend verifies authentication by calling:
+
+```text
+GET /api/v1/auth/me
+```
+
+The backend checks the current server-side session. If the session is valid, the backend returns the authenticated user. If no valid session exists, the request is rejected.
+
+Protected frontend routes such as `/cart` and `/checkout` depend on this backend verification. Users who are not logged in are redirected to the login page.
+
+### No localStorage Authentication
+
+The application does not store authentication tokens, JWTs, or login flags in `localStorage`.
+
+The following are not used for authentication:
+
+```text
+auth_token
+token
+jwt
+isLoggedIn
+Authorization: Bearer ...
+```
+
+Authentication is controlled by the backend session instead.
 
 ---
 
@@ -427,15 +547,15 @@ A Playwright E2E test validates the main user journey across the Angular fronten
 
 **User Flow Covered:**
 
-* **Login:** Visit `/login`, enter valid credentials, verify redirect to `/movies`.
-* **Search & Results:** Verify header, search using title field, wait for results, empty state, or error.
-* **Add to Cart:** Select row, click add to cart, auto-accept browser alert.
-* **Movie Details:** Verify navigation to `/movies/movies/:id` and correct title display.
-* **Bidirectional Navigation:** Click star link, verify navigation to `/movies/stars/:id`, click movie link to return.
-* **Cart Page:** Open cart via header, verify `/cart` navigation, verify cart table contains items.
-* **Checkout:** Proceed to checkout, verify `/checkout` navigation, fill form, submit, verify success UI.
-* **Back Navigation:** Test "Back to cart" and "Continue shopping" links.
-* **Logout:** Click logout in header, verify redirect to `/login` and form visibility.
+- **Login:** Visit `/login`, enter valid credentials, verify redirect to `/movies`.
+- **Search & Results:** Verify header, search using title field, wait for results, empty state, or error.
+- **Add to Cart:** Select row, click add to cart, auto-accept browser alert.
+- **Movie Details:** Verify navigation to `/movies/movies/:id` and correct title display.
+- **Bidirectional Navigation:** Click star link, verify navigation to `/movies/stars/:id`, click movie link to return.
+- **Cart Page:** Open cart via header, verify `/cart` navigation, verify cart table contains items.
+- **Checkout:** Proceed to checkout, verify `/checkout` navigation, fill form, submit, verify success UI.
+- **Back Navigation:** Test "Back to cart" and "Continue shopping" links.
+- **Logout:** Click logout in header, verify redirect to `/login` and form visibility.
 
 ---
 
@@ -449,9 +569,7 @@ GET /api/v1/movies/movies/{movieId}
 
 ### Stress Test
 
-* **Parameters:** 200 virtual users for 2 minutes duration.
-* **Validations:** Status is 200, content type is JSON, returned ID matches expected ID.
-* **Thresholds:** `http_req_failed < 1%` and `p95 http_req_duration < 400ms`.
+### Stress Test
 
 ### Robustness Test
 
@@ -473,10 +591,10 @@ GET /api/v1/movies/movies/{movieId}
 
 **Frontend:**
 
-* `frontend/src/app/pages/**/**/*.spec.ts`
-* `frontend/src/app/services/*.spec.ts`
-* `frontend/tests/e2e.spec.ts`
-* `frontend/tests/mock-api.ts`
+- `frontend/src/app/pages/**/**/*.spec.ts`
+- `frontend/src/app/services/*.spec.ts`
+- `frontend/tests/e2e.spec.ts`
+- `frontend/tests/mock-api.ts`
 
 ---
 

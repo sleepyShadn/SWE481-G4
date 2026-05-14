@@ -28,6 +28,10 @@ import org.springframework.web.bind.annotation.*;
  * - The actual validation and lookup logic is handled inside AuthService
  * - Request validation is applied using @Valid before passing data to the service
  * - All endpoints are grouped under /api/v1/auth
+ * - The /me endpoint is used by the Angular auth guard to protect frontend routes
+ * - The /logout endpoint invalidates the backend session, effectively logging out the user
+ * - The /register and /login endpoints are public and do not require authentication
+ * 
  */
 @RestController
 @RequestMapping("/api/v1/auth")

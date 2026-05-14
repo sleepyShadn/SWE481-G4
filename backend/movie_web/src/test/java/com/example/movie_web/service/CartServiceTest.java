@@ -17,6 +17,7 @@ class CartServiceTest {
     private CustomerRepository customerRepository;
     private SaleRepository saleRepository;
     private CreditCardRepository creditCardRepository;
+    private EncryptionService encryptionService;
 
     private MockHttpSession session;
 
@@ -26,12 +27,14 @@ class CartServiceTest {
         customerRepository = mock(CustomerRepository.class);
         saleRepository = mock(SaleRepository.class);
         creditCardRepository = mock(CreditCardRepository.class);
+        encryptionService = new EncryptionService();
 
         cartService = new CartService(
                 movieRepository,
                 customerRepository,
                 saleRepository,
-                creditCardRepository
+                creditCardRepository,
+                encryptionService
         );
 
         session = new MockHttpSession();

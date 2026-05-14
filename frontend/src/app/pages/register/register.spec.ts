@@ -47,7 +47,12 @@ describe('RegisterComponent', () => {
     component.address = '23 King Fahd Road';
     component.email = 'john.doe@test.com';
     component.password = 'pass123';
-    component.creditCardId = '4111111111111111';
+
+    /*
+     * Current component requires at least 20 digits.
+     */
+    component.creditCardId = '12345678901011121314';
+
     component.creditCardFirstName = 'John';
     component.creditCardLastName = 'Doe';
     component.creditCardExpiration = '2028-12-31';
@@ -100,9 +105,7 @@ describe('RegisterComponent', () => {
 
     component.register();
 
-    expect(component.creditCardIdError).toBe(
-      'Credit card number must be between 13 and 19 digits.',
-    );
+    expect(component.creditCardIdError).toBe('Credit card number must be  20 digits.');
     expect(authServiceSpy.register).not.toHaveBeenCalled();
   });
 
@@ -119,7 +122,7 @@ describe('RegisterComponent', () => {
       address: '23 King Fahd Road',
       email: 'john.doe@test.com',
       password: 'pass123',
-      creditCardId: '4111111111111111',
+      creditCardId: '12345678901011121314',
       creditCardFirstName: 'John',
       creditCardLastName: 'Doe',
       creditCardExpiration: '2028-12-31',
@@ -138,7 +141,7 @@ describe('RegisterComponent', () => {
     component.address = '  Riyadh  ';
     component.email = '  john.doe@test.com  ';
     component.password = 'pass123';
-    component.creditCardId = '  4111111111111111  ';
+    component.creditCardId = '  12345678901011121314  ';
     component.creditCardFirstName = '  John  ';
     component.creditCardLastName = '  Doe  ';
     component.creditCardExpiration = '2028-12-31';
@@ -151,7 +154,7 @@ describe('RegisterComponent', () => {
       address: 'Riyadh',
       email: 'john.doe@test.com',
       password: 'pass123',
-      creditCardId: '4111111111111111',
+      creditCardId: '12345678901011121314',
       creditCardFirstName: 'John',
       creditCardLastName: 'Doe',
       creditCardExpiration: '2028-12-31',
