@@ -35,10 +35,14 @@ jobs:
 
       BACKEND_PORT: 8443
       FRONTEND_URL: https://localhost:4200
+      BACKEND_URL: https://localhost:8443
 
       SSL_KEY_STORE_PASSWORD: password123
       JWT_SECRET: dev-secret-please-change
       JWT_EXP_SECONDS: 3600
+
+      E2E_EMAIL: e2e.checkout@test.com
+      E2E_PASSWORD: 123456
 
       PGPASSWORD: web481
 
@@ -50,7 +54,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # ---------- Java / Backend ----------
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -81,15 +84,13 @@ jobs:
           psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('sales','id'), COALESCE((SELECT MAX(id) FROM sales), 0) + 1, false);"
           psql -h localhost -U dbuser -d moviedb -v ON_ERROR_STOP=1 -c "SELECT setval(pg_get_serial_sequence('customers','id'), COALESCE((SELECT MAX(id) FROM customers), 0) + 1, false);"
 
-      - name: Verify database and E2E user
+      - name: Verify database
         run: |
           psql -h localhost -U dbuser -d moviedb -c "\dt"
           psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM movies;"
           psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM genres;"
           psql -h localhost -U dbuser -d moviedb -c "SELECT COUNT(*) FROM stars;"
           psql -h localhost -U dbuser -d moviedb -c "SELECT column_name, character_maximum_length FROM information_schema.columns WHERE table_name IN ('creditcards', 'customers') AND column_name IN ('id', 'ccid') ORDER BY table_name, column_name;"
-          psql -h localhost -U dbuser -d moviedb -c "SELECT email FROM customers WHERE email = 'jbrown@ics185.edu';" || true
-          psql -h localhost -U dbuser -d moviedb -c "SELECT email FROM customers WHERE email = 'test@demo.com';" || true
 
       - name: Make mvnw executable
         working-directory: backend/movie_web
@@ -132,15 +133,20 @@ jobs:
           tail -n 300 backend/movie_web/backend.log || true
           exit 1
 
-      - name: Test login endpoint directly
+      - name: Test E2E user registration and login directly
         run: |
-          echo "Testing login endpoint directly..."
+          echo "Registering E2E user..."
+          curl -k -i \
+            -X POST https://localhost:8443/api/v1/auth/register \
+            -H "Content-Type: application/json" \
+            -d "{\"firstName\":\"E2E\",\"lastName\":\"User\",\"address\":\"E2E Test Address\",\"email\":\"${E2E_EMAIL}\",\"password\":\"${E2E_PASSWORD}\",\"creditCardId\":\"12345678901011121314\",\"creditCardFirstName\":\"E2E\",\"creditCardLastName\":\"User\",\"creditCardExpiration\":\"2030-12-15\"}" || true
+
+          echo "Testing E2E login endpoint directly..."
           curl -k -i \
             -X POST https://localhost:8443/api/v1/auth/login \
             -H "Content-Type: application/json" \
-            -d '{"email":"jbrown@ics185.edu","password":"keyboard"}' || true
+            -d "{\"email\":\"${E2E_EMAIL}\",\"password\":\"${E2E_PASSWORD}\"}"
 
-      # ---------- Frontend ----------
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -186,15 +192,16 @@ jobs:
           tail -n 300 frontend/frontend.log || true
           exit 1
 
-      # ---------- E2E ----------
       - name: Run Playwright tests
         working-directory: frontend
         env:
           CI: true
           FRONTEND_URL: https://localhost:4200
+          BACKEND_URL: https://localhost:8443
+          E2E_EMAIL: e2e.checkout@test.com
+          E2E_PASSWORD: 123456
         run: npx playwright test --trace on
 
-      # ---------- Debug Artifacts ----------
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
@@ -204,7 +211,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: always()
         with:
           name: test-results
           path: frontend/test-results

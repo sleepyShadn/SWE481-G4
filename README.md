@@ -33,6 +33,7 @@ frontend/               # Angular frontend project
 db/                     # Database scripts
   ├── createtable.sql   # Schema creation
   └── movie-data.sql    # Dataset loading
+  └── performance-indexes  # Database Indexing
 config/
   └── .env.example      # Template for local environment variables
 README.md
@@ -255,6 +256,8 @@ Authentication is controlled by the backend session instead.
 ---
 
 ## Database Setup PostgreSQL
+
+> **Note:** After Phase 6, the credit card encryption enhancement requires a larger column size for encrypted credit card values. The `creditcards.id` column and the related `customers.ccid` reference column should both use `VARCHAR(500)`. If your local PostgreSQL schema was created before this update, open **pgAdmin** and update both columns from their previous `character varying` length to `500` to avoid checkout or customer credit card reference errors.
 
 ### 1. Install PostgreSQL
 

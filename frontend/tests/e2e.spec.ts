@@ -3,25 +3,53 @@ import { test, expect } from '@playwright/test';
 const FRONTEND = process.env['FRONTEND_URL'] || 'https://localhost:4200';
 const BACKEND = process.env['BACKEND_URL'] || 'https://localhost:8443';
 
-const TEST_EMAIL = 'mylove.shahad@gmail.com';
-const TEST_PASSWORD = '123456';
+const TEST_EMAIL = process.env['E2E_EMAIL'] || 'e2e.checkout@test.com';
+const TEST_PASSWORD = process.env['E2E_PASSWORD'] || '123456';
+
+const TEST_FIRST_NAME = 'E2E';
+const TEST_LAST_NAME = 'User';
+const TEST_CARD_NUMBER = '12345678901011121315';
+const TEST_CARD_EXPIRATION = '2030-12-15';
 
 test.setTimeout(120000);
 
-test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', async ({ page }) => {
-  page.on('dialog', async (dialog) => {
-    await dialog.accept().catch(() => {});
+async function ensureE2EUserExists(page: import('@playwright/test').Page): Promise<void> {
+  const response = await page.request.post(`${BACKEND}/api/v1/auth/register`, {
+    data: {
+      firstName: TEST_FIRST_NAME,
+      lastName: TEST_LAST_NAME,
+      address: 'E2E Test Address',
+      email: TEST_EMAIL,
+      password: TEST_PASSWORD,
+      creditCardId: TEST_CARD_NUMBER,
+      creditCardFirstName: TEST_FIRST_NAME,
+      creditCardLastName: TEST_LAST_NAME,
+      creditCardExpiration: TEST_CARD_EXPIRATION,
+    },
   });
 
-  page.on('console', (msg) => {
-    console.log(`[browser:${msg.type()}] ${msg.text()}`);
-  });
+  const body = await response.text().catch(() => '');
 
-  page.on('pageerror', (err) => {
-    console.log(`[pageerror] ${err.message}`);
-  });
+  console.log(`Seed register status: ${response.status()}`);
+  console.log(`Seed register body: ${body}`);
 
-  // 1) Login
+  // 200/201 = created successfully.
+  // 400/409 with "Email already exists" = fine, user already exists.
+  if ([200, 201].includes(response.status())) {
+    return;
+  }
+
+  if (
+    [400, 409].includes(response.status()) &&
+    body.toLowerCase().includes('email already exists')
+  ) {
+    return;
+  }
+
+  throw new Error(`Failed to seed E2E user. Status=${response.status()} Body=${body}`);
+}
+
+async function login(page: import('@playwright/test').Page): Promise<void> {
   await page.goto(`${FRONTEND}/login`);
   await expect(page.locator('h2')).toContainText('Login');
 
@@ -45,13 +73,28 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
   expect(loginStatus, `Login failed. Body: ${loginBody}`).toBe(200);
 
   await page.waitForURL(/\/movies/i, { timeout: 30000 });
+}
 
-  // 2) Movies page
+test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', async ({ page }) => {
+  page.on('dialog', async (dialog) => {
+    await dialog.accept().catch(() => {});
+  });
+
+  page.on('console', (msg) => {
+    console.log(`[browser:${msg.type()}] ${msg.text()}`);
+  });
+
+  page.on('pageerror', (err) => {
+    console.log(`[pageerror] ${err.message}`);
+  });
+
+  await ensureE2EUserExists(page);
+  await login(page);
+
   await expect(page.locator('h1')).toContainText('Search', {
     timeout: 15000,
   });
 
-  // 3) Search movie
   const searchInput = page
     .locator('[data-testid="search-title"], input[name="title"], input')
     .first();
@@ -70,7 +113,6 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     timeout: 20000,
   });
 
-  // 4) Open first movie details
   const firstMovieLink = page.locator('a[href*="/movies/"]').first();
 
   await expect(firstMovieLink).toBeVisible({ timeout: 20000 });
@@ -82,7 +124,6 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     timeout: 20000,
   });
 
-  // 5) Add to cart
   const addToCartButton = page
     .locator('button:has-text("Add to Cart"), button:has-text("Add")')
     .first();
@@ -96,12 +137,10 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     await page.goto(`${FRONTEND}/cart`);
   }
 
-  // 6) Cart page
   await expect(page.locator('body')).toContainText(/Cart|Shopping Cart|Checkout|Total/i, {
     timeout: 20000,
   });
 
-  // 7) Go to checkout
   const checkoutButton = page
     .locator(
       'button:has-text("Checkout"), a:has-text("Checkout"), a:has-text("Proceed to Checkout")',
@@ -115,18 +154,16 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     timeout: 20000,
   });
 
-  // 8) Fill checkout form
-  await page.getByLabel(/First name/i).fill('Test');
-  await page.getByLabel(/Last name/i).fill('User');
-  await page.getByLabel(/Credit card/i).fill('1234567890123');
+  await page.getByLabel(/First name/i).fill(TEST_FIRST_NAME);
+  await page.getByLabel(/Last name/i).fill(TEST_LAST_NAME);
+  await page.getByLabel(/Credit card/i).fill(TEST_CARD_NUMBER);
 
   const expiration = page.getByLabel(/Expiration date/i);
 
-  await expiration.fill('2028-12-31').catch(async () => {
-    await expiration.fill('12/31/2028');
+  await expiration.fill(TEST_CARD_EXPIRATION).catch(async () => {
+    await expiration.fill('12/15/2030');
   });
 
-  // 9) Pay
   const payButton = page
     .locator('button:has-text("Pay Now"), button:has-text("Pay"), button[type="submit"]')
     .first();
@@ -138,14 +175,12 @@ test('E2E: login -> movies -> add -> details -> cart -> checkout -> logout', asy
     timeout: 20000,
   });
 
-  // 10) Back to movies
   await page.goto(`${FRONTEND}/movies`);
 
   await expect(page.locator('h1')).toContainText('Search', {
     timeout: 15000,
   });
 
-  // 11) Logout from UI if the button exists
   const logoutButton = page.locator('button:has-text("Logout"), a:has-text("Logout")').first();
 
   if ((await logoutButton.count()) > 0) {
@@ -162,19 +197,17 @@ test('E2E: protected cart API requires login session', async ({ page }) => {
     console.log(`[pageerror] ${err.message}`);
   });
 
-  // 1) Protected cart API should be blocked before login
   const cartBeforeLogin = await page.request.get(`${BACKEND}/api/v1/cart`);
   console.log(`Cart before login status: ${cartBeforeLogin.status()}`);
 
   expect([401, 403]).toContain(cartBeforeLogin.status());
 
-  // 2) Protected checkout API should be blocked before login
   const checkoutBeforeLogin = await page.request.post(`${BACKEND}/api/v1/cart/checkout`, {
     data: {
-      firstName: 'Test',
-      lastName: 'User',
-      creditCardNumber: '1234567890123',
-      expirationDate: '2028-12-31',
+      firstName: TEST_FIRST_NAME,
+      lastName: TEST_LAST_NAME,
+      cardNumber: TEST_CARD_NUMBER,
+      expirationDate: TEST_CARD_EXPIRATION,
     },
   });
 
@@ -182,59 +215,30 @@ test('E2E: protected cart API requires login session', async ({ page }) => {
 
   expect([401, 403]).toContain(checkoutBeforeLogin.status());
 
-  // 3) Login through the frontend
-  await page.goto(`${FRONTEND}/login`);
+  await ensureE2EUserExists(page);
+  await login(page);
 
-  await expect(page.locator('h2')).toContainText('Login', {
-    timeout: 15000,
-  });
-
-  await page.fill('#email', TEST_EMAIL);
-  await page.fill('#password', TEST_PASSWORD);
-
-  const loginResponsePromise = page.waitForResponse(
-    (response) => response.url().includes('/api/v1/auth/login'),
-    { timeout: 30000 },
-  );
-
-  await page.click('button[type="submit"]');
-
-  const loginResponse = await loginResponsePromise;
-  const loginStatus = loginResponse.status();
-  const loginBody = await loginResponse.text().catch(() => '');
-
-  console.log(`Protected test login status: ${loginStatus}`);
-  console.log(`Protected test login body: ${loginBody}`);
-
-  expect(loginStatus, `Login failed. Body: ${loginBody}`).toBe(200);
-
-  await page.waitForURL(/\/movies/i, { timeout: 30000 });
-
-  // 4) Protected cart API should be accessible after login
   const cartAfterLogin = await page.request.get(`${BACKEND}/api/v1/cart`);
   console.log(`Cart after login status: ${cartAfterLogin.status()}`);
 
   expect(cartAfterLogin.status()).toBe(200);
 
-  // 5) Logout using backend API to invalidate the server-side session
   const logoutResponse = await page.request.post(`${BACKEND}/api/v1/auth/logout`);
   console.log(`Logout status: ${logoutResponse.status()}`);
 
   expect([200, 204]).toContain(logoutResponse.status());
 
-  // 6) Protected cart API should be blocked again after logout
   const cartAfterLogout = await page.request.get(`${BACKEND}/api/v1/cart`);
   console.log(`Cart after logout status: ${cartAfterLogout.status()}`);
 
   expect([401, 403]).toContain(cartAfterLogout.status());
 
-  // 7) Protected checkout API should be blocked again after logout
   const checkoutAfterLogout = await page.request.post(`${BACKEND}/api/v1/cart/checkout`, {
     data: {
-      firstName: 'Test',
-      lastName: 'User',
-      creditCardNumber: '1234567890123',
-      expirationDate: '2028-12-31',
+      firstName: TEST_FIRST_NAME,
+      lastName: TEST_LAST_NAME,
+      cardNumber: TEST_CARD_NUMBER,
+      expirationDate: TEST_CARD_EXPIRATION,
     },
   });
 
