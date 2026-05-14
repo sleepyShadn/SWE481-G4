@@ -8,7 +8,7 @@ import java.time.LocalDate;
 public class CreditCard {
 
     @Id
-    @Column(name = "id", length = 20)
+    @Column(name = "id", length = 500)
     private String id;
 
     @Column(name = "firstname", nullable = false, length = 50)

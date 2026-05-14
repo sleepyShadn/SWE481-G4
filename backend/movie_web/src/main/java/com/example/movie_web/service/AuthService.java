@@ -39,13 +39,16 @@ public class AuthService {
 
     private final CustomerRepository customerRepository;
     private final CreditCardRepository creditCardRepository;
+    private final EncryptionService encryptionService;
 
     public AuthService(
             CustomerRepository customerRepository,
-            CreditCardRepository creditCardRepository
+            CreditCardRepository creditCardRepository,
+            EncryptionService encryptionService
     ) {
         this.customerRepository = customerRepository;
         this.creditCardRepository = creditCardRepository;
+        this.encryptionService = encryptionService;
     }
 
     /**
@@ -69,11 +72,24 @@ public class AuthService {
             throw new RuntimeException("Email already exists");
         }
 
+        /*
+         * Encrypt the submitted credit card number before storing or searching.
+         * The encrypted value will be used as the stored credit card ID.
+         */
+        String encryptedCardNumber =
+                encryptionService.encrypt(req.getCreditCardId());
+
         CreditCard creditCard = creditCardRepository
-                .findById(req.getCreditCardId())
+                .findById(encryptedCardNumber)
                 .orElseGet(() -> {
                     CreditCard newCreditCard = new CreditCard();
-                    newCreditCard.setId(req.getCreditCardId());
+
+                    /*
+                     * Store the encrypted credit card number instead of the
+                     * plain-text card number for improved security.
+                     */
+                    newCreditCard.setId(encryptedCardNumber);
+
                     newCreditCard.setFirstName(req.getCreditCardFirstName());
                     newCreditCard.setLastName(req.getCreditCardLastName());
                     newCreditCard.setExpiration(req.getCreditCardExpiration());
@@ -84,7 +100,12 @@ public class AuthService {
         Customer customer = new Customer();
         customer.setFirstName(req.getFirstName());
         customer.setLastName(req.getLastName());
+
+        /*
+         * The customer references the encrypted credit card ID.
+         */
         customer.setCcId(creditCard.getId());
+
         customer.setAddress(req.getAddress());
         customer.setEmail(req.getEmail());
         customer.setPassword(req.getPassword());

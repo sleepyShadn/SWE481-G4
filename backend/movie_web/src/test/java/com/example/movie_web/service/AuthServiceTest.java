@@ -28,16 +28,19 @@ class AuthServiceTest {
 
     private CustomerRepository customerRepository;
     private CreditCardRepository creditCardRepository;
+    private EncryptionService encryptionService;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         customerRepository = mock(CustomerRepository.class);
         creditCardRepository = mock(CreditCardRepository.class);
+        encryptionService = new EncryptionService();
 
         authService = new AuthService(
                 customerRepository,
-                creditCardRepository
+                creditCardRepository,
+                encryptionService
         );
     }
 

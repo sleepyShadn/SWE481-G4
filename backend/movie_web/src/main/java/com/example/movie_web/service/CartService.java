@@ -33,17 +33,20 @@ public class CartService {
     private final CustomerRepository customerRepository;
     private final SaleRepository saleRepository;
     private final CreditCardRepository creditCardRepository;
+    private final EncryptionService encryptionService;
 
     public CartService(
             MovieRepository movieRepository,
             CustomerRepository customerRepository,
             SaleRepository saleRepository,
-            CreditCardRepository creditCardRepository
+            CreditCardRepository creditCardRepository,
+            EncryptionService encryptionService
     ) {
         this.movieRepository = movieRepository;
         this.customerRepository = customerRepository;
         this.saleRepository = saleRepository;
         this.creditCardRepository = creditCardRepository;
+        this.encryptionService = encryptionService;
     }
 
     public ResponseEntity<?> getCart(HttpSession session) {
@@ -213,20 +216,38 @@ public class CartService {
          * Step 1:
          * Validate the card against creditcards table.
          * This checks the card holder name, card number, and expiration date.
+         *
+         * Since the card number is stored in encrypted form, the system cannot
+         * directly search by the submitted card number. Instead, it first finds
+         * possible matching cards using the cardholder name and expiration date.
          */
-        CreditCard creditCard = creditCardRepository
-                .findByIdAndFirstNameIgnoreCaseAndLastNameIgnoreCaseAndExpiration(
-                        req.getCardNumber().trim(),
+        List<CreditCard> matchingCards = creditCardRepository
+                .findByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndExpiration(
                         req.getFirstName().trim(),
                         req.getLastName().trim(),
                         req.getExpirationDate()
-                )
-                .orElse(null);
+                );
+
+        CreditCard creditCard = null;
+
+        /*
+         * Each possible card is decrypted and compared with the card number
+         * entered by the user during checkout. If a match is found, the card is
+         * considered valid and the checkout process continues.
+         */
+        for (CreditCard card : matchingCards) {
+            String decryptedCardNumber = encryptionService.decrypt(card.getId());
+
+            if (decryptedCardNumber.equals(req.getCardNumber().trim())) {
+                creditCard = card;
+                break;
+            }
+        }
 
         if (creditCard == null) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
-                    "message", "Credit card information is invalid"
+                    "message", "Credit card number is incorrect"
             ));
         }
 
@@ -263,9 +284,14 @@ public class CartService {
          * Optional safety check.
          * The logged-in customer must be linked to the submitted card ID.
          * This prevents one user from checking out using a random card from the database.
+         *
+         * After encryption, the submitted card number should not be compared
+         * directly with the customer's stored card reference. Instead, the system
+         * compares the customer's stored card ID with the encrypted card ID that
+         * was matched and retrieved from the creditcards table.
          */
         if (customer.getCcId() == null ||
-                !customer.getCcId().trim().equalsIgnoreCase(req.getCardNumber().trim())) {
+                !customer.getCcId().trim().equalsIgnoreCase(creditCard.getId().trim())) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
                     "message", "This credit card does not belong to the logged-in customer"

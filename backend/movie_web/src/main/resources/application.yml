@@ -11,18 +11,17 @@ spring:
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/moviedb}
-    username: ${DB_USERNAME:postgres}
+    username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: none
-    show-sql: false
+    show-sql: true
     properties:
       hibernate:
-        format_sql: false
-        default_batch_fetch_size: 50
+        format_sql: true
 
 server:
   port: ${BACKEND_PORT:8443}
@@ -56,8 +55,8 @@ logging:
           converter:
             json: DEBUG
     org.springframework.web: DEBUG
-    org.hibernate.SQL: INFO
-    org.hibernate.orm.jdbc.bind: OFF
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
     org.springframework.orm.jpa: DEBUG
 
 app:
