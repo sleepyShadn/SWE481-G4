@@ -64,42 +64,69 @@ export class MovieListComponent implements OnInit {
     private readonly movieSearchStateService: MovieSearchStateService,
   ) {}
 
-  ngOnInit(): void {
-    this.buildTitleCharacters();
-    this.loadGenres();
+ngOnInit(): void {
+  this.buildTitleCharacters();
+  this.loadGenres();
 
-    const savedState = this.movieSearchStateService.getState();
+  const savedState = this.movieSearchStateService.getState();
 
-    if (savedState) {
-      this.searchTitle = savedState.title;
-      this.searchYear = savedState.year;
-      this.searchDirector = savedState.director;
-      this.searchStar = savedState.star;
+  if (savedState) {
+    this.searchTitle = savedState.title;
+    this.searchYear = savedState.year;
+    this.searchDirector = savedState.director;
+    this.searchStar = savedState.star;
 
-      this.sortBy = savedState.sortBy;
-      this.sortDirection = savedState.sortDirection;
-      this.currentPage = savedState.page;
-      this.pageSize = savedState.pageSize;
+    this.sortBy = savedState.sortBy;
+    this.sortDirection = savedState.sortDirection;
+    this.currentPage = savedState.page;
+    this.pageSize = savedState.pageSize;
 
-      this.movies = savedState.movies;
-      this.totalElements = savedState.totalElements;
-      this.totalPages = savedState.totalPages;
-      this.hasRequestedResults = savedState.hasRequestedResults;
+    this.movies = savedState.movies;
+    this.totalElements = savedState.totalElements;
+    this.totalPages = savedState.totalPages;
+    this.hasRequestedResults = savedState.hasRequestedResults;
 
-      this.currentMode = savedState.mode;
-      this.selectedGenreId = savedState.selectedGenreId;
-      this.selectedGenreName = savedState.selectedGenreName;
-      this.selectedTitleChar = savedState.selectedTitleChar;
+    this.currentMode = savedState.mode;
+    this.selectedGenreId = savedState.selectedGenreId;
+    this.selectedGenreName = savedState.selectedGenreName;
+    this.selectedTitleChar = savedState.selectedTitleChar;
 
-      this.loading = false;
-      this.error = '';
+    this.loading = false;
+    this.error = '';
 
-      this.cdr.detectChanges();
-      return;
-    }
+    this.cdr.detectChanges();
 
-    this.loadAllMovies();
+    // Automatically logout the user after session timeout
+    setTimeout(() => {
+      this.authService.logout().subscribe({
+        next: () => {
+          this.router.navigate(['/login']);
+        },
+        error: () => {
+          alert('Your session has expired. Please login again.');
+          this.router.navigate(['/login']);
+        },
+      });
+    }, 3600000);
+
+    return;
   }
+
+  this.loadAllMovies();
+
+  // Automatically logout the user after session timeout
+  setTimeout(() => {
+    this.authService.logout().subscribe({
+      next: () => {
+        this.router.navigate(['/login']);
+      },
+      error: () => {
+        alert('Your session has expired. Please login again.');
+        this.router.navigate(['/login']);
+      },
+    });
+  }, 3600000);
+}
 
   loadAllMovies(resetPage = true): void {
     if (this.loading) return;
