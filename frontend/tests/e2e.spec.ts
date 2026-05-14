@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
 
 const FRONTEND = process.env['FRONTEND_URL'] || 'https://localhost:4200';
 const BACKEND = process.env['BACKEND_URL'] || 'https://localhost:8443';
@@ -8,12 +8,12 @@ const TEST_PASSWORD = process.env['E2E_PASSWORD'] || '123456';
 
 const TEST_FIRST_NAME = 'E2E';
 const TEST_LAST_NAME = 'User';
-const TEST_CARD_NUMBER = '12345678901011121315';
+const TEST_CARD_NUMBER = '12345678901011121314';
 const TEST_CARD_EXPIRATION = '2030-12-15';
 
 test.setTimeout(120000);
 
-async function ensureE2EUserExists(page: import('@playwright/test').Page): Promise<void> {
+async function ensureE2EUserExists(page: Page): Promise<void> {
   const response = await page.request.post(`${BACKEND}/api/v1/auth/register`, {
     data: {
       firstName: TEST_FIRST_NAME,
@@ -29,27 +29,28 @@ async function ensureE2EUserExists(page: import('@playwright/test').Page): Promi
   });
 
   const body = await response.text().catch(() => '');
+  const lowerBody = body.toLowerCase();
 
   console.log(`Seed register status: ${response.status()}`);
   console.log(`Seed register body: ${body}`);
 
-  // 200/201 = created successfully.
-  // 400/409 with "Email already exists" = fine, user already exists.
-  if ([200, 201].includes(response.status())) {
+  /*
+   * Backend currently returns 500 when email already exists.
+   * That is not ideal backend behavior, but for E2E setup it is acceptable:
+   * if the user already exists, we can continue and login.
+   */
+  if (response.ok()) {
     return;
   }
 
-  if (
-    [400, 409].includes(response.status()) &&
-    body.toLowerCase().includes('email already exists')
-  ) {
+  if (lowerBody.includes('email already exists')) {
     return;
   }
 
   throw new Error(`Failed to seed E2E user. Status=${response.status()} Body=${body}`);
 }
 
-async function login(page: import('@playwright/test').Page): Promise<void> {
+async function login(page: Page): Promise<void> {
   await page.goto(`${FRONTEND}/login`);
   await expect(page.locator('h2')).toContainText('Login');
 
